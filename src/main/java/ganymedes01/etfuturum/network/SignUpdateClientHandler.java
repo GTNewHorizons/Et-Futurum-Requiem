@@ -11,10 +11,6 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.world.World;
 
-/**
- * Client-side handler for sign text updates relayed from the server.
- * Updates the client-side tile entity and triggers a re-render.
- */
 public class SignUpdateClientHandler implements IMessageHandler<SignUpdateMessage, IMessage> {
 
 	@Override

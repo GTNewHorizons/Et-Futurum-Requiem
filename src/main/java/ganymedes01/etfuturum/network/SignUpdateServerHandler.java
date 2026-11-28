@@ -13,7 +13,7 @@ import net.minecraft.world.chunk.Chunk;
 
 /**
  * Server-side handler for sign text updates.
- * Receives text from a player, applies it to the tile entity, and relays to all nearby players.
+ * Receives text from a player, applies it to the tile entity, and relays to every player tracking the chunk.
  */
 public class SignUpdateServerHandler implements IMessageHandler<SignUpdateMessage, IMessage> {
 

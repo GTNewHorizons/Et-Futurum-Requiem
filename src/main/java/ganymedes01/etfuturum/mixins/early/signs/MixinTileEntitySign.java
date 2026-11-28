@@ -70,9 +70,6 @@ public abstract class MixinTileEntitySign implements ISign {
 
 	@Inject(method = "readFromNBT", at = @At("TAIL"))
 	private void onReadFromNBT(NBTTagCompound nbt, CallbackInfo ci) {
-		TileEntitySign self = (TileEntitySign) (Object) this;
-
-		// Read custom fields
 		waxed = nbt.getBoolean("Waxed");
 		dyeId = nbt.hasKey("DyeId") ? nbt.getInteger("DyeId") : -1;
 		if (signBackText == null) {
@@ -81,11 +78,6 @@ public abstract class MixinTileEntitySign implements ISign {
 		for (int i = 0; i < 4; i++) {
 			String key = "BackText" + (i + 1);
 			signBackText[i] = nbt.hasKey(key) ? nbt.getString(key) : "";
-		}
-
-		// Trigger client re-render so waxed/dyed signs show correctly after chunk load
-		if (self.getWorldObj() != null && self.getWorldObj().isRemote) {
-			self.getWorldObj().func_147479_m(self.xCoord, self.yCoord, self.zCoord);
 		}
 	}
 }

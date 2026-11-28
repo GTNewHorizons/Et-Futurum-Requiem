@@ -21,7 +21,7 @@ import net.minecraftforge.common.util.FakePlayer;
 import org.spongepowered.asm.mixin.Mixin;
 
 /**
- * Backports modern sign features - editing, waxing
+ * Backports modern sign features - editing, waxing, dyeing
  * Much of waxing code is taken from copper code
  *
  * @author mosesyu1028
@@ -40,7 +40,6 @@ public class MixinBlockSign extends Block {
 			return false;
 		}
 
-		// Waxed signs
 		ISign iSign = (ISign) tileEntity;
 
 		if (iSign.isWaxed()) {
@@ -52,7 +51,6 @@ public class MixinBlockSign extends Block {
 
 		ItemStack heldStack = player.getCurrentEquippedItem();
 		if (heldStack != null && IDegradable.isWaxableMaterial(heldStack)) {
-			// Wax the sign
 			if (!world.isRemote) {
 				iSign.setWaxed(true);
 				tileEntity.markDirty();
@@ -68,7 +66,6 @@ public class MixinBlockSign extends Block {
 			return true;
 		}
 
-		// Dye the sign
 		if (heldStack != null) {
 			int dyeId = getDyeColorFromStack(heldStack);
 			// Undyed signs are already black (15)
@@ -95,7 +92,6 @@ public class MixinBlockSign extends Block {
 			return true;
 		}
 
-		// Route all signs through custom GUI for double-sided editing
 		WoodSignOpenMessage.openEditor((EntityPlayerMP) player, (TileEntitySign) tileEntity, isPlayerOnFrontSide(world, x, y, z, player));
 		return true;
 	}

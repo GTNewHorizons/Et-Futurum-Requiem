@@ -99,7 +99,6 @@ public class TileEntityWoodSignRenderer extends TileEntitySpecialRenderer {
 			return;
 		}
 
-		// Render back text
 		String[] backText = iSign.getSignText(false);
 		GL11.glPushMatrix();
 		GL11.glTranslatef(0.0F, 0.5F * f1, -0.07F * f1);
@@ -116,10 +115,8 @@ public class TileEntityWoodSignRenderer extends TileEntitySpecialRenderer {
 			fontrenderer.drawString(s, -fontrenderer.getStringWidth(s) / 2, i * 10 - backText.length * 5, b0);
 		}
 		GL11.glDepthMask(true);
-		GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 		GL11.glPopMatrix();
-
 
 		GL11.glPopMatrix();
 	}

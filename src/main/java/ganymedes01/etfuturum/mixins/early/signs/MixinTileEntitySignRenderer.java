@@ -54,7 +54,6 @@ public class MixinTileEntitySignRenderer {
 		if (!(te instanceof TileEntitySign sign) || !(te instanceof ISign iSign))
 			return;
 
-		// Restore original front text and lineBeingEdited
 		if (etfuturum$originalSignText != null) {
 			for (int i = 0; i < 4; i++) {
 				sign.signText[i] = etfuturum$originalSignText[i];
@@ -87,7 +86,6 @@ public class MixinTileEntitySignRenderer {
 			GL11.glTranslatef(0.0F, -0.3125F, -0.4375F);
 		}
 
-		// Back face text
 		float f3 = 0.016666668F * f1;
 		GL11.glTranslatef(0.0F, 0.5F * f1, -0.07F * f1);
 		GL11.glScalef(f3, -f3, f3);
@@ -107,7 +105,6 @@ public class MixinTileEntitySignRenderer {
 		}
 
 		GL11.glDepthMask(true);
-		GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 		GL11.glPopMatrix();
 	}

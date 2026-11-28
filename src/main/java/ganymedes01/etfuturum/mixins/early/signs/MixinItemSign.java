@@ -27,8 +27,7 @@ import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Allow replacing replaceable blocks matching modded signs.
- * Janky implementation of ItemBlockSign logic
+ * Replaceable-block placement, place sound and EFR editor for vanilla signs, matching ItemBlockSign
  * 
  * @author mosesyu1028
  */

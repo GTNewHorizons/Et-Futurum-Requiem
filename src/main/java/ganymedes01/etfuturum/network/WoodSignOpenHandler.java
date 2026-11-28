@@ -6,6 +6,7 @@ import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import ganymedes01.etfuturum.blocks.BlockWoodSign;
 import ganymedes01.etfuturum.client.gui.inventory.GuiEditWoodSign;
 import ganymedes01.etfuturum.tileentities.TileEntityWoodSign;
 import net.minecraft.block.Block;
@@ -28,8 +29,7 @@ public class WoodSignOpenHandler implements IMessageHandler<WoodSignOpenMessage,
 
 		if (!(tileEntity instanceof TileEntitySign)) {
 			Block block = Block.getBlockById(message.id);
-			tileEntity = block instanceof ganymedes01.etfuturum.blocks.BlockWoodSign
-					? new TileEntityWoodSign() : new TileEntitySign();
+			tileEntity = block instanceof BlockWoodSign ? new TileEntityWoodSign() : new TileEntitySign();
 			tileEntity.blockType = block;
 			tileEntity.setWorldObj(world);
 			tileEntity.xCoord = message.tileX;

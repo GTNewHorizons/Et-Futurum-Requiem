@@ -21,13 +21,7 @@ public class GuiEditWoodSign extends GuiScreen {
 	 * Reference to the sign object.
 	 */
 	private final TileEntitySign tileSign;
-	/**
-	 * Whether the front of the sign is being edited.
-	 */
 	private final boolean front;
-	/** 
-	 * Get the text for the side of the sign currently being edited.
-	 */
 	private final String[] editingText;
 	/**
 	 * Counts the number of screen updates.
@@ -48,6 +42,9 @@ public class GuiEditWoodSign extends GuiScreen {
 		this.editingText = tileSign instanceof ISign iSign ? iSign.getSignText(front) : tileSign.signText;
 	}
 
+	/**
+	 * Adds the buttons (and other controls) to the screen in question.
+	 */
 	@Override
 	public void initGui() {
 		this.buttonList.clear();
@@ -73,7 +70,6 @@ public class GuiEditWoodSign extends GuiScreen {
 			System.arraycopy(this.editingText, 0, iSign.getSignText(this.front), 0, 4);
 			this.tileSign.getWorldObj().func_147479_m(this.tileSign.xCoord, this.tileSign.yCoord, this.tileSign.zCoord);
 
-			// Sync to server
 			EtFuturum.networkWrapper.sendToServer(new SignUpdateMessage(
 					this.tileSign.xCoord, this.tileSign.yCoord, this.tileSign.zCoord, iSign.getSignText(true), iSign.getSignText(false)));
 		}
