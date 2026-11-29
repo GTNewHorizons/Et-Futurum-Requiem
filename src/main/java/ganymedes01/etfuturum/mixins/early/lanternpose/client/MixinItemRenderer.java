@@ -1,5 +1,7 @@
 package ganymedes01.etfuturum.mixins.early.lanternpose.client;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import cpw.mods.fml.common.Loader;
 import ganymedes01.etfuturum.ModBlocks;
 import ganymedes01.etfuturum.client.renderer.item.ItemLanternRenderer;
 import net.minecraft.block.Block;
@@ -16,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import xonin.backhand.client.utils.BackhandRenderHelper;
 
 /**
  * First person: when holding a lantern, render the player's empty-hand arm instead of the
@@ -23,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * nulling the held item so vanilla renders the arm exactly as for an empty hand, then
  * restoring it. Only active when the held-lantern pose is enabled.
  */
-@Mixin(ItemRenderer.class)
+@Mixin(value = ItemRenderer.class, priority = 900)
 public abstract class MixinItemRenderer {
 
 	@Shadow
@@ -37,12 +40,9 @@ public abstract class MixinItemRenderer {
 
 	@Inject(method = "renderItemInFirstPerson", at = @At("HEAD"))
 	private void etfu$armInsteadOfLantern(float partialTicks, CallbackInfo ci) {
-		// Only hijack the player's own hand. Offhand mods (Backhand) render through their own
-		// ItemRenderer instance, where the empty-hand arm branch never runs, so hijacking there would
-		// hide the lantern entirely. Flag it instead, and the renderer leaves that view to the
-		// default item rendering.
 		ItemLanternRenderer.firstPersonMainHand = (Object) this == Minecraft.getMinecraft().entityRenderer.itemRenderer;
-		if (!ItemLanternRenderer.firstPersonMainHand) {
+		if (!ItemLanternRenderer.firstPersonMainHand
+				&& !(Loader.isModLoaded("backhand") && (Object) this == BackhandRenderHelper.itemRenderer)) {
 			return;
 		}
 		ItemStack held = this.itemToRender;
@@ -56,8 +56,14 @@ public abstract class MixinItemRenderer {
 		// Make vanilla render the empty-hand arm; keep the stack to restore afterwards.
 		this.etfu$heldLantern = held;
 		this.itemToRender = null;
-		// Tell MixinModelBiped to leave the first person arm alone while it renders below.
-		ItemLanternRenderer.renderingFirstPersonArm = true;
+	}
+
+	@ModifyExpressionValue(
+			method = "renderItemInFirstPerson",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/EntityClientPlayerMP;isInvisible()Z"))
+	private boolean etfu$allowLanternArm(boolean invisible) {
+		return this.etfu$heldLantern == null || ItemLanternRenderer.firstPersonMainHand
+				? invisible : Minecraft.getMinecraft().thePlayer.isInvisible();
 	}
 
 	/**
@@ -80,9 +86,12 @@ public abstract class MixinItemRenderer {
 		}
 		// Raise/extend the arm; this offset moves the lantern too so they stay together.
 		ItemLanternRenderer.applyFirstPersonArmOffset();
-		// The arm tilt itself is applied to the model pose in MixinModelBiped, so it changes the arm
-		// without touching the lantern.
-		renderPlayer.renderFirstPersonArm(player);
+		ItemLanternRenderer.renderingFirstPersonArm = true;
+		try {
+			renderPlayer.renderFirstPersonArm(player);
+		} finally {
+			ItemLanternRenderer.renderingFirstPersonArm = false;
+		}
 		Block block = Block.getBlockFromItem(this.etfu$heldLantern.getItem());
 		if (block != null) {
 			ItemLanternRenderer.drawFirstPersonHangingLantern(this.etfu$renderBlocks, block);
@@ -95,6 +104,5 @@ public abstract class MixinItemRenderer {
 			this.itemToRender = this.etfu$heldLantern;
 			this.etfu$heldLantern = null;
 		}
-		ItemLanternRenderer.renderingFirstPersonArm = false;
 	}
 }
