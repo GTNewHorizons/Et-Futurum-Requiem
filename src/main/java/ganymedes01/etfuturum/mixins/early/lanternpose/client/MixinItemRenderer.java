@@ -20,12 +20,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xonin.backhand.client.utils.BackhandRenderHelper;
 
-/**
- * First person: when holding a lantern, render the player's empty-hand arm instead of the
- * floating item, then draw the 3D lantern gripped in that hand. Achieved by temporarily
- * nulling the held item so vanilla renders the arm exactly as for an empty hand, then
- * restoring it. Only active when the held-lantern pose is enabled.
- */
+/** Renders a held lantern in the first-person arm frame. */
 @Mixin(value = ItemRenderer.class, priority = 900)
 public abstract class MixinItemRenderer {
 
@@ -46,7 +41,7 @@ public abstract class MixinItemRenderer {
 			return;
 		}
 		ItemStack held = this.itemToRender;
-		if (held == null) {
+		if (held == null || Minecraft.getMinecraft().thePlayer.isInvisible()) {
 			return;
 		}
 		Block block = Block.getBlockFromItem(held.getItem());
@@ -66,13 +61,7 @@ public abstract class MixinItemRenderer {
 				? invisible : Minecraft.getMinecraft().thePlayer.isInvisible();
 	}
 
-	/**
-	 * Replaces the empty-hand arm draw (ordinal 1; ordinal 0 is the map branch, which never runs
-	 * with a null item). When holding a lantern: raise and extend the arm, draw it, then hang the
-	 * 3D lantern in the same frame so both move together. One redirect keeps the ordering explicit
-	 * instead of stacking a BEFORE and an AFTER inject on the same call, where the BEFORE one did
-	 * not take effect. With no lantern held it just draws the arm as vanilla would.
-	 */
+	/** Draws the first-person arm and attaches the lantern when held. */
 	@Redirect(
 			method = "renderItemInFirstPerson",
 			at = @At(
@@ -84,7 +73,6 @@ public abstract class MixinItemRenderer {
 			renderPlayer.renderFirstPersonArm(player);
 			return;
 		}
-		// Raise/extend the arm; this offset moves the lantern too so they stay together.
 		ItemLanternRenderer.applyFirstPersonArmOffset();
 		ItemLanternRenderer.renderingFirstPersonArm = true;
 		try {

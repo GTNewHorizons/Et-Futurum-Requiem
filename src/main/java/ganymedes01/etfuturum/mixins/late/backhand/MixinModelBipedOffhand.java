@@ -16,21 +16,19 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xonin.backhand.api.core.BackhandUtils;
 
-/**
- * When a player carries a lantern in the Backhand offhand, extend the left arm nearly horizontal so
- * it mirrors the main-hand pose (carrying the lantern out in front). Late mixin: only applied when
- * Backhand is present, so the BackhandUtils reference is safe.
- */
+/** Mirrors the third-person lantern pose for Backhand's offhand. */
 @Mixin(ModelBiped.class)
 public class MixinModelBipedOffhand {
 
 	@Shadow
 	public ModelRenderer bipedLeftArm;
 
+	@Shadow
+	public boolean aimedBow;
+
 	@Inject(method = "setRotationAngles", at = @At("RETURN"))
 	private void etfu$holdOffhandLanternOut(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scaleFactor, Entity entityIn, CallbackInfo ci) {
-		// Leave the first person arm alone (handled separately) and only pose players.
-		if (ItemLanternRenderer.renderingFirstPersonArm || !(entityIn instanceof EntityPlayer)) {
+		if (ItemLanternRenderer.renderingFirstPersonArm || this.aimedBow || !(entityIn instanceof EntityPlayer)) {
 			return;
 		}
 		ItemStack offhand = BackhandUtils.getOffhandItem((EntityPlayer) entityIn);
@@ -39,13 +37,11 @@ public class MixinModelBipedOffhand {
 		}
 		Block block = Block.getBlockFromItem(offhand.getItem());
 		if (block == ModBlocks.LANTERN.get() || block == ModBlocks.SOUL_LANTERN.get()) {
-			// Mirror of the main-hand pose and sway in the early MixinModelBiped. The sideways (Z)
-			// component is negated so the left arm sways symmetrically to the right one.
-			float sway = ItemLanternRenderer.armSwaySpeed * ageInTicks;
+			float sway = ItemLanternRenderer.ARM_SWAY_SPEED * ageInTicks;
 			this.bipedLeftArm.rotateAngleX = ItemLanternRenderer.LANTERN_ARM_PITCH
-					+ MathHelper.sin(sway) * ItemLanternRenderer.armSwayAmount
-					+ MathHelper.cos(limbSwing * 0.6662F) * limbSwingAmount * ItemLanternRenderer.armWalkSwayAmount;
-			this.bipedLeftArm.rotateAngleZ = -MathHelper.cos(sway) * ItemLanternRenderer.armSwayAmount;
+					+ MathHelper.sin(sway) * ItemLanternRenderer.ARM_SWAY_AMOUNT
+					+ MathHelper.cos(limbSwing * 0.6662F) * limbSwingAmount * ItemLanternRenderer.ARM_WALK_SWAY_AMOUNT;
+			this.bipedLeftArm.rotateAngleZ = -MathHelper.cos(sway) * ItemLanternRenderer.ARM_SWAY_AMOUNT;
 		}
 	}
 }

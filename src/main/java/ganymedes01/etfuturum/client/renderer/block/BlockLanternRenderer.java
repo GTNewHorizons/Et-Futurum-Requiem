@@ -57,15 +57,7 @@ public class BlockLanternRenderer extends BlockModelBase {
 		return true;
 	}
 
-	/**
-	 * Draws the lantern geometry at local origin, independent of any world/blockAccess,
-	 * so it can be used for held-item rendering. The caller is responsible for binding
-	 * the terrain texture and for the surrounding Tessellator batch (startDrawingQuads/draw),
-	 * as well as the tessellator color and brightness.
-	 *
-	 * @param meta selects the chain style: an even value crosses two links on top,
-	 *             an odd value extends the chain upwards (used when the lantern hangs).
-	 */
+	/** Draws lantern geometry into a batch using the bound terrain atlas. */
 	public static void drawLanternModel(RenderBlocks renderer, Block block, int meta) {
 		IIcon icon = block.getIcon(0, meta);
 		float yoffset = meta % 2 == 0 ? 0 : 0.0625F;
@@ -105,10 +97,7 @@ public class BlockLanternRenderer extends BlockModelBase {
 		}
 	}
 
-	/**
-	 * Double-sided chain quad at local origin, mirroring renderRawDoubleSidedFace (rotate 0)
-	 * but without querying blockAccess for brightness. UV arguments are in texels (0-16).
-	 */
+	/** Adds a double-sided chain quad with UVs in atlas texels. */
 	private static void drawChainQuad(double startX, double endX, double startY, double endY,
 									  double startZ, double endZ, double startU, double startV,
 									  double endU, double endV, IIcon icon) {

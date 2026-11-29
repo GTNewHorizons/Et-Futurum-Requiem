@@ -15,29 +15,24 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Poses the right arm when the entity is holding a lantern. In third person the arm extends to
- * nearly horizontal so it reads as carrying the lantern out in front. When the first person arm is
- * being drawn (flagged by ItemLanternRenderer.renderingFirstPersonArm) it instead applies a small
- * tilt to the arm pose, so the first person hand tilts without affecting the lantern.
- */
+/** Poses the right arm while carrying a lantern. */
 @Mixin(ModelBiped.class)
 public class MixinModelBiped {
 
 	@Shadow
 	public ModelRenderer bipedRightArm;
 
+	@Shadow
+	public boolean aimedBow;
+
 	@Inject(method = "setRotationAngles", at = @At("RETURN"))
 	private void etfu$holdLanternOut(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scaleFactor, Entity entityIn, CallbackInfo ci) {
-		// First person arm: renderFirstPersonArm reuses this same setRotationAngles, so the third
-		// person horizontal pose must not run here. Instead apply the first person tilt to the arm
-		// pose at the shoulder joint - a real pose change, unlike a GL rotation of the whole frame,
-		// and it does not move the lantern.
+		// The first-person arm shares this model, so skip the third-person pose during its draw.
 		if (ItemLanternRenderer.renderingFirstPersonArm) {
-			this.bipedRightArm.rotateAngleZ += ItemLanternRenderer.firstPersonArmTilt;
+			this.bipedRightArm.rotateAngleZ += ItemLanternRenderer.FIRST_PERSON_ARM_TILT;
 			return;
 		}
-		if (!(entityIn instanceof EntityLivingBase)) {
+		if (this.aimedBow || !(entityIn instanceof EntityLivingBase)) {
 			return;
 		}
 		ItemStack held = ((EntityLivingBase) entityIn).getHeldItem();
@@ -46,14 +41,11 @@ public class MixinModelBiped {
 		}
 		Block block = Block.getBlockFromItem(held.getItem());
 		if (block == ModBlocks.LANTERN.get() || block == ModBlocks.SOUL_LANTERN.get()) {
-			// Arm nearly horizontal, pointing forward. A gentle time-based sway keeps it from looking
-			// frozen, and a walk-cycle bob adds movement while moving. The lantern follows the hand, so
-			// it sways slightly too, which reads naturally for something hanging.
-			float sway = ItemLanternRenderer.armSwaySpeed * ageInTicks;
+			float sway = ItemLanternRenderer.ARM_SWAY_SPEED * ageInTicks;
 			this.bipedRightArm.rotateAngleX = ItemLanternRenderer.LANTERN_ARM_PITCH
-					+ MathHelper.sin(sway) * ItemLanternRenderer.armSwayAmount
-					+ MathHelper.cos(limbSwing * 0.6662F) * limbSwingAmount * ItemLanternRenderer.armWalkSwayAmount;
-			this.bipedRightArm.rotateAngleZ = MathHelper.cos(sway) * ItemLanternRenderer.armSwayAmount;
+					+ MathHelper.sin(sway) * ItemLanternRenderer.ARM_SWAY_AMOUNT
+					+ MathHelper.cos(limbSwing * 0.6662F) * limbSwingAmount * ItemLanternRenderer.ARM_WALK_SWAY_AMOUNT;
+			this.bipedRightArm.rotateAngleZ = MathHelper.cos(sway) * ItemLanternRenderer.ARM_SWAY_AMOUNT;
 		}
 	}
 }

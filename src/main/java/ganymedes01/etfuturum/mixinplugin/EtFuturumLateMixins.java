@@ -29,7 +29,6 @@ public class EtFuturumLateMixins implements ILateMixinLoader {
 				&& ConfigTweaks.heldLanternPose
 				&& ConfigBlocksItems.enableLantern
 				&& loadedMods.contains("backhand")) {
-			// Extend and sway the left arm in third person when a lantern is carried in the offhand.
 			mixins.add("backhand.MixinModelBipedOffhand");
 		}
 

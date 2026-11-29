@@ -74,6 +74,7 @@ import ganymedes01.etfuturum.compat.CompatDashboard;
 import ganymedes01.etfuturum.compat.ModsList;
 import ganymedes01.etfuturum.configuration.configs.ConfigFunctions;
 import ganymedes01.etfuturum.configuration.configs.ConfigMixins;
+import ganymedes01.etfuturum.configuration.configs.ConfigTweaks;
 import ganymedes01.etfuturum.core.handlers.ClientEventHandler;
 
 import ganymedes01.etfuturum.entities.EntityArmourStand;
@@ -155,12 +156,14 @@ public class ClientProxy extends CommonProxy {
 		MinecraftForgeClient.registerItemRenderer(Items.skull, new ItemSkullRenderer());
 		MinecraftForgeClient.registerItemRenderer(Items.bow, new ItemBowRenderer());
 		MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.SHULKER_BOX.get()), new ItemShulkerBoxRenderer());
-		ItemLanternRenderer lanternRenderer = new ItemLanternRenderer();
-		if (ModBlocks.LANTERN.isEnabled()) {
-			MinecraftForgeClient.registerItemRenderer(ModBlocks.LANTERN.getItem(), lanternRenderer);
-		}
-		if (ModBlocks.SOUL_LANTERN.isEnabled()) {
-			MinecraftForgeClient.registerItemRenderer(ModBlocks.SOUL_LANTERN.getItem(), lanternRenderer);
+		if (ConfigTweaks.heldLanternPose) {
+			ItemLanternRenderer lanternRenderer = new ItemLanternRenderer();
+			if (ModBlocks.LANTERN.isEnabled()) {
+				MinecraftForgeClient.registerItemRenderer(ModBlocks.LANTERN.getItem(), lanternRenderer);
+			}
+			if (ModBlocks.SOUL_LANTERN.isEnabled()) {
+				MinecraftForgeClient.registerItemRenderer(ModBlocks.SOUL_LANTERN.getItem(), lanternRenderer);
+			}
 		}
 		if (ConfigFunctions.inventoryBedModels) {
 			MinecraftForgeClient.registerItemRenderer(Items.bed, new Item3DBedRenderer((BlockBed) Blocks.bed));
