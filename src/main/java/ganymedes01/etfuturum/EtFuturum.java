@@ -873,11 +873,8 @@ public class EtFuturum {
 		config.addSoundEvent(ver, "music_disc.tears", "record");
 		config.addSoundEvent(ver, "music_disc.lava_chicken", "record");
 		config.addSoundEvent(ver, "music_disc.5", "record");
-
-		// Bounce (26.2) and Flurry (26.4) only exist in newer asset indexes
-		String latestVer = Reference.MCAssetVerLatest.split("_")[1];
-		config.addSoundEvent(latestVer, "music_disc.bounce", "record");
-		config.addSoundEvent(latestVer, "music_disc.flurry", "record");
+		config.addSoundEvent(ver, "music_disc.bounce", "record");
+		config.addSoundEvent(ver, "music_disc.flurry", "record");
 
 		config.addSoundEvent(ver, "item.elytra.flying", "player");
 		config.addSoundEvent(ver, "enchant.thorns.hit", "player");
