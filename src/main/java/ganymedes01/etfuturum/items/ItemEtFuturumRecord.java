@@ -7,8 +7,15 @@ import net.minecraft.util.ResourceLocation;
 
 public class ItemEtFuturumRecord extends ItemRecord {
 
+	private final String assetVer;
+
 	public ItemEtFuturumRecord(String recordName) {
+		this(recordName, Reference.MCAssetVer);
+	}
+
+	public ItemEtFuturumRecord(String recordName, String assetVer) {
 		super(recordName);
+		this.assetVer = assetVer;
 		setTextureName("music_disc_" + recordName);
 		setUnlocalizedName("record");
 		setCreativeTab(EtFuturum.creativeTabItems);
@@ -16,7 +23,7 @@ public class ItemEtFuturumRecord extends ItemRecord {
 
 	@Override
 	public ResourceLocation getRecordResource(String name) {
-		return new ResourceLocation(Reference.MCAssetVer + ":music_disc." + recordName);
+		return new ResourceLocation(assetVer + ":music_disc." + recordName);
 	}
 
 }

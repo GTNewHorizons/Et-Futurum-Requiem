@@ -397,6 +397,16 @@ public class EtFuturum {
 			ChestGenHooks.addItem(ChestGenHooks.DUNGEON_CHEST, new WeightedRandomChestContent(ModItems.CREATOR_RECORD.get(), 0, 1, 1, 1));
 		}
 
+		if (ConfigBlocksItems.enableBounce) {
+			ChestGenHooks.addItem(ChestGenHooks.STRONGHOLD_CORRIDOR, new WeightedRandomChestContent(ModItems.BOUNCE_RECORD.get(), 0, 1, 1, 1));
+			ChestGenHooks.addItem(ChestGenHooks.DUNGEON_CHEST, new WeightedRandomChestContent(ModItems.BOUNCE_RECORD.get(), 0, 1, 1, 1));
+		}
+
+		if (ConfigBlocksItems.enableFlurry) {
+			ChestGenHooks.addItem(ChestGenHooks.STRONGHOLD_CORRIDOR, new WeightedRandomChestContent(ModItems.FLURRY_RECORD.get(), 0, 1, 1, 1));
+			ChestGenHooks.addItem(ChestGenHooks.DUNGEON_CHEST, new WeightedRandomChestContent(ModItems.FLURRY_RECORD.get(), 0, 1, 1, 1));
+		}
+
 		if (ConfigBlocksItems.enable5) {
 			ChestGenHooks.addItem(ChestGenHooks.STRONGHOLD_CORRIDOR, new WeightedRandomChestContent(ModItems.DISC_FRAGMENT_5.get(), 0, 1, 1, 1));
 			ChestGenHooks.addItem(ChestGenHooks.DUNGEON_CHEST, new WeightedRandomChestContent(ModItems.DISC_FRAGMENT_5.get(), 0, 1, 1, 1));
@@ -863,6 +873,11 @@ public class EtFuturum {
 		config.addSoundEvent(ver, "music_disc.tears", "record");
 		config.addSoundEvent(ver, "music_disc.lava_chicken", "record");
 		config.addSoundEvent(ver, "music_disc.5", "record");
+
+		// Bounce (26.2) and Flurry (26.4) only exist in newer asset indexes
+		String latestVer = Reference.MCAssetVerLatest.split("_")[1];
+		config.addSoundEvent(latestVer, "music_disc.bounce", "record");
+		config.addSoundEvent(latestVer, "music_disc.flurry", "record");
 
 		config.addSoundEvent(ver, "item.elytra.flying", "player");
 		config.addSoundEvent(ver, "enchant.thorns.hit", "player");
