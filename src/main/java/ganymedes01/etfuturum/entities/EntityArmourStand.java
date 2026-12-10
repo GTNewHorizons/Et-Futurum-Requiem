@@ -211,6 +211,18 @@ public class EntityArmourStand extends EntityLiving {
 
 	public boolean interact(EntityPlayer player, Vec3 hitPos) {
 		if (!worldObj.isRemote) {
+			if (player.isSneaking()) {
+				for (int slot = 1; slot <= 4; slot++) {
+					ItemStack standArmor = getEquipmentInSlot(slot);
+					if (standArmor != null && standArmor.getItem() != null && (standArmor.stackSize != 1 || !standArmor.getItem().isValidArmor(standArmor, 4 - slot, player))) {
+						continue;
+					}
+					this.setCurrentItemOrArmor(slot, player.getEquipmentInSlot(slot));
+					player.setCurrentItemOrArmor(slot, standArmor);
+				}
+				return true;
+			}
+
 			byte b0 = 0;
 			ItemStack itemstack = player.getCurrentEquippedItem();
 			if (itemstack != null) {
