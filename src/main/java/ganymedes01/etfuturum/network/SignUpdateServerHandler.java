@@ -50,6 +50,8 @@ public class SignUpdateServerHandler implements IMessageHandler<SignUpdateMessag
 			return null;
 		}
 
+		signTile.func_145912_a(null);
+
 		if (!areLinesValid(message.frontLines) || !areLinesValid(message.backLines)) {
 			Logger.warn("Player " + player.getCommandSenderName() + " sent invalid sign text");
 			return null;
