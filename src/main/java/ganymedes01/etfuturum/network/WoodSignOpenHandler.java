@@ -24,6 +24,11 @@ public class WoodSignOpenHandler implements IMessageHandler<WoodSignOpenMessage,
 
 	@SideOnly(Side.CLIENT)
 	private void handleMessage(WoodSignOpenMessage message) {
+		// Prevent laggy players from opening sign gui twice
+		if (FMLClientHandler.instance().getClient().currentScreen instanceof GuiEditWoodSign) {
+			return;
+		}
+
 		World world = FMLClientHandler.instance().getClient().theWorld;
 		TileEntity tileEntity = world.getTileEntity(message.tileX, message.tileY, message.tileZ);
 
