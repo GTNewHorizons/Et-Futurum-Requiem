@@ -240,6 +240,15 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
 			mixins.add("laddertrapdoors.MixinBlockTrapdoor");
 		}
 
+		if (ConfigMixins.signs) {
+			mixins.add("signs.MixinBlockSign");
+			mixins.add("signs.MixinItemSign");
+			mixins.add("signs.MixinTileEntitySign");
+			if (side == MixinEnvironment.Side.CLIENT) {
+				mixins.add("signs.MixinTileEntitySignRenderer");
+			}
+		}
+
 		if (ConfigMixins.betterPistons) {
 			mixins.add("backinslime.MixinBlockPistonBase");
 		}
