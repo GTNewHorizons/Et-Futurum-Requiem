@@ -36,6 +36,7 @@ public class WorldGenRuinedPortal extends WorldGenerator {
     private static final int GIANT_PORTAL_COUNT = 3;
     private static final float GIANT_PORTAL_CHANCE = 0.05F;
     private static final int MIN_Y = 15;
+    private static final int MAX_TERRAIN_DROP = 3;
     private static final float COLD_TEMPERATURE = 0.15F;
     // Chance to place netherrack by distance (Manhattan) from the portal center
     private static final float[] SPREAD_PROBABILITY = {1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 0.9F, 0.9F, 0.8F, 0.7F, 0.6F, 0.4F, 0.2F};
@@ -85,6 +86,7 @@ public class WorldGenRuinedPortal extends WorldGenerator {
         int height = surfaceTop(world, x, z, oceanFloor);
         int placeY = findSuitableY(world, rand, setup.placement, height, size.getY(), minX, maxX, minZ, maxZ);
         if (placeY < 1 || placeY + size.getY() > world.getActualHeight()) return false;
+        if (!hasSuitableTerrain(world, setup.placement, placeY, minX, maxX, minZ, maxZ)) return false;
 
         boolean cold = setup.canBeCold && biome.getFloatTemperature(x, placeY, z) < COLD_TEMPERATURE;
         Build build = new Build(world, rand, setup, airPocket, cold, x, z, minX, placeY, minZ, maxX, placeY + size.getY() - 1, maxZ);
@@ -99,6 +101,30 @@ public class WorldGenRuinedPortal extends WorldGenerator {
         build.addDripColumns();
         build.addVinesAndLeaves();
         build.addBubbleColumns();
+        return true;
+    }
+
+    private static boolean hasSuitableTerrain(World world, Placement placement, int y, int minX, int maxX, int minZ, int maxZ) {
+        boolean oceanFloor = placement == Placement.ON_OCEAN_FLOOR;
+        boolean surface = placement == Placement.ON_LAND_SURFACE || oceanFloor;
+        int lowest = y;
+        int highest = y;
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (surface) {
+                    int top = surfaceTop(world, x, z, oceanFloor);
+                    lowest = Math.min(lowest, top);
+                    highest = Math.max(highest, top);
+                    if (highest - lowest > MAX_TERRAIN_DROP) return false;
+                } else {
+                    int ground = y;
+                    while (!isGround(world, x, ground, z, false)) {
+                        if (y - ground >= MAX_TERRAIN_DROP) return false;
+                        ground--;
+                    }
+                }
+            }
+        }
         return true;
     }
 
