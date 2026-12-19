@@ -390,6 +390,11 @@ public class ModRecipes {
 			}
 		}
 
+        if (ConfigBlocksItems.enableNewBoats && ConfigBlocksItems.replaceOldBoats) {
+            // The vanilla boat item is treated as the Oak Boat, so it also needs to be added to the "boatWood" OreDict
+            registerOre("boatWood", new ItemStack(Items.boat));
+        }
+
 		for (String waxString : IDegradable.waxStrings) {
 			registerOre(waxString, ModItems.HONEYCOMB.get());
 		}
