@@ -1990,7 +1990,9 @@ public class ServerEventHandler {
 
 	@SubscribeEvent
 	public void loadWorldEvent(WorldEvent.Load event) {
-		event.world.addWorldAccess(new EtFuturumWorldListener(event.world));
+		if (!event.world.isRemote) {
+			event.world.addWorldAccess(new EtFuturumWorldListener(event.world));
+		}
 
 		if (ConfigMixins.enableDoWeatherCycle) {
 			DoWeatherCycle.registerGamerule(event.world);
