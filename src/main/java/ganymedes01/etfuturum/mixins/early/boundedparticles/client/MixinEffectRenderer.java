@@ -1,94 +1,91 @@
 package ganymedes01.etfuturum.mixins.early.boundedparticles.client;
 
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.minecraft.block.Block;
 import net.minecraft.client.particle.EffectRenderer;
-import net.minecraft.client.particle.EntityDiggingFX;
 import net.minecraft.client.particle.EntityFX;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Makes block break particles start inside the shape of the block, with fewer particles for a smaller shape.
+ */
 @Mixin(EffectRenderer.class)
-public class MixinEffectRenderer {
+public abstract class MixinEffectRenderer {
 
 	@Shadow
 	protected World worldObj;
 
-	@Shadow
-	public void addEffect(EntityFX p_78873_1_) {
+	@WrapWithCondition(
+			method = "addBlockDestroyEffects",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/particle/EffectRenderer;addEffect(Lnet/minecraft/client/particle/EntityFX;)V"))
+	private boolean etfu$fitToShape(EffectRenderer instance, EntityFX particle, int x, int y, int z, Block block, int meta,
+			@Share("boxes") LocalRef<List<AxisAlignedBB>> boxesRef) {
+		List<AxisAlignedBB> boxes = boxesRef.get();
+		if (boxes == null) {
+			boxes = etfu$getBoxes(x, y, z, block);
+			boxesRef.set(boxes);
+		}
+		if (boxes.isEmpty()) {
+			return true;
+		}
+
+		int wantedParticles = 0;
+		for (AxisAlignedBB box : boxes) {
+			wantedParticles += etfu$countParticles(box);
+		}
+		// pick a box by its share of the particles, or none when the shape wants fewer than the 64 of vanilla
+		int roll = worldObj.rand.nextInt(Math.max(64, wantedParticles));
+		for (AxisAlignedBB box : boxes) {
+			roll -= etfu$countParticles(box);
+			if (roll < 0) {
+				particle.setPosition(
+						box.minX + (particle.posX - x) * Math.min(1, box.maxX - box.minX),
+						box.minY + (particle.posY - y) * Math.min(1, box.maxY - box.minY),
+						box.minZ + (particle.posZ - z) * Math.min(1, box.maxZ - box.minZ));
+				return true;
+			}
+		}
+		return false;
 	}
 
-
-	/**
-	 * The addBlockDestroyEffects code from 1.18, ported to 1.7.10. Makes block destroy particles stay within the outline of the block.
-	 * Code found by makamys and ported by Roadhog360.
-	 * <p>
-	 * Injects at head and returns after the custom code.
-	 * This is because we're rewriting it, but @Overwrite is conflict-prone, so we'll do this to soft-fail instead.
-	 * We also use the original code in specific cases where all of our fallbacks fail.
-	 *
-	 * @author Roadhog360
-	 * @author makamys
-	 */
-	@Inject(method = "addBlockDestroyEffects", at = @At(value = "HEAD"), cancellable = true)
-	public void addNewBlockDestroyEffects(int x, int y, int z, Block block, int p_147215_5_, CallbackInfo ci) {
-		if (!block.isAir(worldObj, x, y, z) && !block.addDestroyEffects(worldObj, x, y, z, p_147215_5_, (EffectRenderer) (Object) this)) {
-			AxisAlignedBB FULL_AABB = AxisAlignedBB.getBoundingBox(x, y, z, (double) x + 1, (double) y + 1, (double) z + 1);
-			List<AxisAlignedBB> list = new ArrayList<>();
-			try {
-				//Check if the block's collision boxes are within a single block estate.
-				block.addCollisionBoxesToList(worldObj, x, y, z, FULL_AABB, list, null);
-			} catch (NullPointerException e) {
-				list.clear(); //If any elements were already added to the list, let's clear them so we don't get half-assed breaking particles
-			}
-			//If it throws an NPE (the collision code wanted an entity) or has no collision that means we cannot reasonably determine the block's bounds.
-			//In that case this just falls back to code similar to the old one which only bounds it by the block's selection bounding box.
-			if (list.isEmpty()) {
-				AxisAlignedBB aabb = block.getSelectedBoundingBoxFromPool(worldObj, x, y, z);
-				if (aabb != null) {
-					list.add(aabb);
-				} else {
-					//This will skip the callbackinfo return at the end, which will cause the original code to run.
-					//This can only be reached if there were no collisions, the block's collision logic requires a collider, AND the block has no selection box.
-					return;
-				}
-			}
-			for (AxisAlignedBB box : list) {
-				box.minX -= x;
-				box.maxX -= x;
-				box.minY -= y;
-				box.maxY -= y;
-				box.minZ -= z;
-				box.maxZ -= z;
-				double d = Math.min(1.0, box.maxX - box.minX);
-				double e = Math.min(1.0, box.maxY - box.minY);
-				double f = Math.min(1.0, box.maxZ - box.minZ);
-				int i = Math.max(2, MathHelper.ceiling_double_int(d * 4));
-				int j = Math.max(2, MathHelper.ceiling_double_int(e * 4));
-				int k = Math.max(2, MathHelper.ceiling_double_int(f * 4));
-				for (int l = 0; l < i; ++l) {
-					for (int m = 0; m < j; ++m) {
-						for (int n = 0; n < k; ++n) {
-							double g = ((double) l + 0.5D) / (double) i;
-							double h = ((double) m + 0.5D) / (double) j;
-							double o = ((double) n + 0.5D) / (double) k;
-							double p = g * d + box.minX;
-							double q = h * e + box.minY;
-							double r = o * f + box.minZ;
-							this.addEffect(new EntityDiggingFX(this.worldObj, x + p, y + q, z + r, g - 0.5, h - 0.5, o - 0.5, block, p_147215_5_).applyColourMultiplier(x, y, z));
-						}
-					}
-				}
-			}
-			ci.cancel();
+	@Unique
+	private List<AxisAlignedBB> etfu$getBoxes(int x, int y, int z, Block block) {
+		List<AxisAlignedBB> boxes = new ArrayList<>();
+		try {
+			block.addCollisionBoxesToList(worldObj, x, y, z, AxisAlignedBB.getBoundingBox(x, y, z, x + 1D, y + 1D, z + 1D), boxes, null);
+		} catch (NullPointerException e) {
+			// thrown by a block that needs the entity, which is null here. Drop any boxes it added first
+			boxes.clear();
 		}
+		if (boxes.isEmpty()) {
+			AxisAlignedBB selectedBox = block.getSelectedBoundingBoxFromPool(worldObj, x, y, z);
+			if (selectedBox != null) {
+				boxes.add(selectedBox);
+			}
+		}
+		return boxes;
+	}
+
+	@Unique
+	private static int etfu$countParticles(AxisAlignedBB box) {
+		return etfu$getSteps(box.maxX - box.minX) * etfu$getSteps(box.maxY - box.minY) * etfu$getSteps(box.maxZ - box.minZ);
+	}
+
+	@Unique
+	private static int etfu$getSteps(double size) {
+		return MathHelper.clamp_int(MathHelper.ceiling_double_int(size * 4), 2, 4);
 	}
 }
