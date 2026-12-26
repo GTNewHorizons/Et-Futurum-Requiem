@@ -3,11 +3,14 @@ package ganymedes01.etfuturum.blocks;
 import ganymedes01.etfuturum.EtFuturum;
 import ganymedes01.etfuturum.ModBlocks;
 import ganymedes01.etfuturum.client.sound.ModSounds;
+import ganymedes01.etfuturum.compat.ExternalContent;
+import ganymedes01.etfuturum.compat.ModsList;
 import ganymedes01.etfuturum.core.utils.Utils;
 import ganymedes01.etfuturum.lib.RenderIDs;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockFence;
+import net.minecraft.block.BlockPane;
 import net.minecraft.block.BlockSlab;
 import net.minecraft.block.BlockStairs;
 import net.minecraft.block.BlockWall;
@@ -61,7 +64,9 @@ public class BlockLantern extends Block {
 		Block above = world.getBlock(x, y + 1, z);
 		int aboveMeta = world.getBlockMetadata(x, y + 1, z);
 		return world.isSideSolid(x, y + 1, z, ForgeDirection.DOWN) || (above == ModBlocks.CHAIN.get() && world.getBlockMetadata(x, y + 1, z) == 0)
-				|| above instanceof BlockFence || above instanceof BlockWall || (above instanceof BlockSlab && aboveMeta < 8) || (above instanceof BlockStairs && aboveMeta < 4);
+				|| above instanceof BlockFence || above instanceof BlockWall || above instanceof BlockPane
+				|| (above instanceof BlockSlab && aboveMeta < 8) || (above instanceof BlockStairs && aboveMeta < 4)
+				|| (ModsList.CARPENTERS_BLOCKS.isLoaded() && above == ExternalContent.Blocks.CARPENTERS_BARRIER.get());
 	}
 
 	private boolean canPlaceBelow(World world, int x, int y, int z) {
