@@ -20,7 +20,6 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.world.IWorldAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
-import net.minecraftforge.common.util.ForgeDirection;
 
 import java.util.Map;
 
@@ -96,20 +95,20 @@ public class EtFuturumWorldListener implements IWorldAccess {
 			return;
 		}
 
-		if (ModBlocks.BASALT.isEnabled()) {
-			handleBasaltFromLava(x, y, z);
-		}
-
-		for (ForgeDirection dir : Utils.FORGE_DIRECTIONS) {
-			handleBubbleColumnCreation(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ);
-		}
-
-		if (replacements.isEmpty()) {
+		final Block block = world.getBlock(x, y, z);
+		if (block.getMaterial() == Material.lava) {
+			if (ModBlocks.BASALT.isEnabled()) {
+				handleBasaltFromLava(x, y, z);
+			}
 			return;
 		}
 
-		final Block replacement;
-		if ((replacement = replacements.get(world.getBlock(x, y, z))) == null) {
+		if (ModBlocks.BUBBLE_COLUMN.isEnabled()) {
+			handleBubbleColumnCreation(block, x, y, z);
+		}
+
+		final Block replacement = replacements.get(block);
+		if (replacement == null) {
 			return;
 		}
 
@@ -134,20 +133,18 @@ public class EtFuturumWorldListener implements IWorldAccess {
 	}
 
 	private void handleBasaltFromLava(int x, int y, int z) { //Don't support Netherlicious blocks, this can be handled on their end
-		if (world.getBlock(x, y, z).getMaterial() == Material.lava) {
-			Block soulsand = ModBlocks.SOUL_SOIL.isEnabled() ? ModBlocks.SOUL_SOIL.get() : Blocks.soul_sand;
-			if (world.getBlock(x, y - 1, z) == soulsand) {
-				Block ice = ModBlocks.BLUE_ICE.isEnabled() ? ModBlocks.BLUE_ICE.get() : Blocks.packed_ice;
-				for (EnumFacing facing : Utils.ENUM_FACING_VALUES) {
-					if (facing == EnumFacing.DOWN) continue;
-					if (world.getBlock(x + facing.getFrontOffsetX(), y + facing.getFrontOffsetY(), z + facing.getFrontOffsetZ()) == ice) {
-						world.playSoundEffect((float) x + 0.5F, (float) y + 0.5F, (float) z + 0.5F, "random.fizz", 0.5F, 2.6F + (world.rand.nextFloat() - world.rand.nextFloat()) * 0.8F);
-						if (world instanceof WorldServer worldServer) {
-							worldServer.func_147487_a("largesmoke", x + 0.5D, y + 1.2D, z + 0.5D, 8, 0.25D, 0.0D, 0.25D, 0.0D);
-						}
-						world.setBlock(x, y, z, ModBlocks.BASALT.get());
-						return;
+		final Block soulsand = ModBlocks.SOUL_SOIL.isEnabled() ? ModBlocks.SOUL_SOIL.get() : Blocks.soul_sand;
+		if (world.getBlock(x, y - 1, z) == soulsand) {
+			final Block ice = ModBlocks.BLUE_ICE.isEnabled() ? ModBlocks.BLUE_ICE.get() : Blocks.packed_ice;
+			for (EnumFacing facing : Utils.ENUM_FACING_VALUES) {
+				if (facing == EnumFacing.DOWN) continue;
+				if (world.getBlock(x + facing.getFrontOffsetX(), y + facing.getFrontOffsetY(), z + facing.getFrontOffsetZ()) == ice) {
+					world.playSoundEffect((float) x + 0.5F, (float) y + 0.5F, (float) z + 0.5F, "random.fizz", 0.5F, 2.6F + (world.rand.nextFloat() - world.rand.nextFloat()) * 0.8F);
+					if (world instanceof WorldServer worldServer) {
+						worldServer.func_147487_a("largesmoke", x + 0.5D, y + 1.2D, z + 0.5D, 8, 0.25D, 0.0D, 0.25D, 0.0D);
 					}
+					world.setBlock(x, y, z, ModBlocks.BASALT.get());
+					return;
 				}
 			}
 		}
@@ -157,14 +154,17 @@ public class EtFuturumWorldListener implements IWorldAccess {
 	 * This is only needed to create the initial bubble column above the magma or soul sand or custom column above another block.
 	 * The column itself handles the creation of the remainder of the column, as well as destroying itself.
 	 */
-	private void handleBubbleColumnCreation(int x, int y, int z) {
-		if (!bubbleColumnMap.isEmpty() && world.blockExists(x, y, z)) {
-			if (BlockBubbleColumn.isFullVanillaWater(world.getBlock(x, y + 1, z), world.getBlockMetadata(x, y + 1, z))) {
-				Integer meta = bubbleColumnMap.get(world.getBlock(x, y, z));
-				if (meta != null && ModBlocks.BUBBLE_COLUMN.isEnabled()) {
-					world.setBlock(x, y + 1, z, ModBlocks.BUBBLE_COLUMN.get(), meta, 3);
-				}
-			}
+	private void handleBubbleColumnCreation(Block block, int x, int y, int z) {
+		if (block == Blocks.water || block == Blocks.flowing_water) {
+			createBubbleColumn(bubbleColumnMap.get(world.getBlock(x, y - 1, z)), x, y, z);
+		} else {
+			createBubbleColumn(bubbleColumnMap.get(block), x, y + 1, z);
+		}
+	}
+
+	private void createBubbleColumn(Integer meta, int x, int y, int z) {
+		if (meta != null && BlockBubbleColumn.isFullVanillaWater(world.getBlock(x, y, z), world.getBlockMetadata(x, y, z))) {
+			world.setBlock(x, y, z, ModBlocks.BUBBLE_COLUMN.get(), meta, 3);
 		}
 	}
 
