@@ -1,11 +1,10 @@
 package ganymedes01.etfuturum.mixins.early.stepfix;
 
-import com.llamalad7.mixinextras.sugar.Local;
-import com.llamalad7.mixinextras.sugar.Share;
-import com.llamalad7.mixinextras.sugar.ref.LocalDoubleRef;
-import com.llamalad7.mixinextras.sugar.ref.LocalRef;
+import java.util.List;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.util.AxisAlignedBB;
+
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,10 +14,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.List;
+import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalDoubleRef;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 
 @Mixin(Entity.class)
 public class MixinEntity {
+
     @Shadow
     @Final
     public AxisAlignedBB boundingBox;
@@ -26,11 +29,21 @@ public class MixinEntity {
     @Shadow
     public float stepHeight;
 
-    @Inject(method = "moveEntity",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/AxisAlignedBB;setBB(Lnet/minecraft/util/AxisAlignedBB;)V", ordinal = 0, shift = At.Shift.AFTER),
-            slice = @Slice(from = @At(value = "FIELD", opcode = Opcodes.GETFIELD, target = "Lnet/minecraft/entity/Entity;stepHeight:F", ordinal = 1))
-    )
-    private void captureStepContext(double x, double y, double z, CallbackInfo ci, @Share("preMoveBB") LocalRef<AxisAlignedBB> ref) {
+    @Inject(
+        method = "moveEntity",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/util/AxisAlignedBB;setBB(Lnet/minecraft/util/AxisAlignedBB;)V",
+            ordinal = 0,
+            shift = At.Shift.AFTER),
+        slice = @Slice(
+            from = @At(
+                value = "FIELD",
+                opcode = Opcodes.GETFIELD,
+                target = "Lnet/minecraft/entity/Entity;stepHeight:F",
+                ordinal = 1)))
+    private void captureStepContext(double x, double y, double z, CallbackInfo ci,
+        @Share("preMoveBB") LocalRef<AxisAlignedBB> ref) {
         ref.set(this.boundingBox.copy());
     }
 
@@ -45,30 +58,22 @@ public class MixinEntity {
      */
     @SuppressWarnings("ForLoopReplaceableByForEach")
     @Inject(
-            method = "moveEntity",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/util/AxisAlignedBB;offset(DDD)Lnet/minecraft/util/AxisAlignedBB;",
-                    ordinal = 3,
-                    shift = At.Shift.AFTER
-            ),
-            slice = @Slice(
-                    from = @At(
-                            value = "FIELD",
-                            opcode = Opcodes.GETFIELD,
-                            target = "Lnet/minecraft/entity/Entity;stepHeight:F",
-                            ordinal = 1
-                    )
-            )
-    )
-    private void runAlternateStepCollision(CallbackInfo ci,
-                                           @Local(ordinal = 0, argsOnly = true) LocalDoubleRef x,
-                                           @Local(ordinal = 1, argsOnly = true) LocalDoubleRef y,
-                                           @Local(ordinal = 2, argsOnly = true) LocalDoubleRef z,
-                                           @Local(ordinal = 6) double d6,
-                                           @Local(ordinal = 8) double d8,
-                                           @Local(ordinal = 0) List list,
-                                           @Share("preMoveBB") LocalRef<AxisAlignedBB> ref) {
+        method = "moveEntity",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/util/AxisAlignedBB;offset(DDD)Lnet/minecraft/util/AxisAlignedBB;",
+            ordinal = 3,
+            shift = At.Shift.AFTER),
+        slice = @Slice(
+            from = @At(
+                value = "FIELD",
+                opcode = Opcodes.GETFIELD,
+                target = "Lnet/minecraft/entity/Entity;stepHeight:F",
+                ordinal = 1)))
+    private void runAlternateStepCollision(CallbackInfo ci, @Local(ordinal = 0, argsOnly = true) LocalDoubleRef x,
+        @Local(ordinal = 1, argsOnly = true) LocalDoubleRef y, @Local(ordinal = 2, argsOnly = true) LocalDoubleRef z,
+        @Local(ordinal = 6) double d6, @Local(ordinal = 8) double d8, @Local(ordinal = 0) List list,
+        @Share("preMoveBB") LocalRef<AxisAlignedBB> ref) {
         AxisAlignedBB preMoveBB = ref.get();
 
         // Approach A: Y offset uses the expanded BB

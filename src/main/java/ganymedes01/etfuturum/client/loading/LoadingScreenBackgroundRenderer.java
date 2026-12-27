@@ -11,7 +11,8 @@ public class LoadingScreenBackgroundRenderer {
     }
 
     private void renderDefaultBackground(Minecraft mc, int width, int height) {
-        mc.getTextureManager().bindTexture(Gui.optionsBackground);
+        mc.getTextureManager()
+            .bindTexture(Gui.optionsBackground);
         drawTexturedQuad(width, height, 32.0F, 0.0F, 0xFF404040);
     }
 

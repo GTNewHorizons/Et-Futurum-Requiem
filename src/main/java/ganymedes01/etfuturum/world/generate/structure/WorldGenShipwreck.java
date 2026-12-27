@@ -1,21 +1,21 @@
 package ganymedes01.etfuturum.world.generate.structure;
 
-import ganymedes01.etfuturum.core.utils.helpers.BlockPos;
-import ganymedes01.etfuturum.core.utils.structurenbt.BlockStateContainer;
-import ganymedes01.etfuturum.core.utils.structurenbt.EFRBlockStateConverter;
-import ganymedes01.etfuturum.core.utils.structurenbt.NBTStructure;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.BlockTrapDoor;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.WorldGenerator;
 import net.minecraftforge.common.ChestGenHooks;
 import net.minecraftforge.common.util.ForgeDirection;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
+import ganymedes01.etfuturum.core.utils.helpers.BlockPos;
+import ganymedes01.etfuturum.core.utils.structurenbt.BlockStateContainer;
+import ganymedes01.etfuturum.core.utils.structurenbt.EFRBlockStateConverter;
+import ganymedes01.etfuturum.core.utils.structurenbt.NBTStructure;
 
 public class WorldGenShipwreck extends WorldGenerator {
 
@@ -23,18 +23,12 @@ public class WorldGenShipwreck extends WorldGenerator {
     public static final String SHIPWRECK_TREASURE = "shipwreck_treasure";
     public static final String SHIPWRECK_MAP = "shipwreck_map";
 
-    private static final String[] VARIANTS = {
-        "rightsideup_backhalf", "rightsideup_backhalf_degraded",
-        "rightsideup_fronthalf", "rightsideup_fronthalf_degraded",
-        "rightsideup_full", "rightsideup_full_degraded",
-        "sideways_backhalf", "sideways_backhalf_degraded",
-        "sideways_fronthalf", "sideways_fronthalf_degraded",
-        "sideways_full", "sideways_full_degraded",
-        "upsidedown_backhalf", "upsidedown_backhalf_degraded",
-        "upsidedown_fronthalf", "upsidedown_fronthalf_degraded",
-        "upsidedown_full", "upsidedown_full_degraded",
-        "with_mast", "with_mast_degraded"
-    };
+    private static final String[] VARIANTS = { "rightsideup_backhalf", "rightsideup_backhalf_degraded",
+        "rightsideup_fronthalf", "rightsideup_fronthalf_degraded", "rightsideup_full", "rightsideup_full_degraded",
+        "sideways_backhalf", "sideways_backhalf_degraded", "sideways_fronthalf", "sideways_fronthalf_degraded",
+        "sideways_full", "sideways_full_degraded", "upsidedown_backhalf", "upsidedown_backhalf_degraded",
+        "upsidedown_fronthalf", "upsidedown_fronthalf_degraded", "upsidedown_full", "upsidedown_full_degraded",
+        "with_mast", "with_mast_degraded" };
 
     private final List<ShipwreckStructure> structures = new ArrayList<>();
 
@@ -68,10 +62,13 @@ public class WorldGenShipwreck extends WorldGenerator {
         }
 
         @Override
-        protected void setBlockState(World world, Random rand, int x, int y, int z, BlockStateContainer state, float integrity) {
+        protected void setBlockState(World world, Random rand, int x, int y, int z, BlockStateContainer state,
+            float integrity) {
             Block block = state.getBlock();
-            // MalisisDoors replaces vanilla doors and trapdoors with tile entity blocks. Reading the empty NBT into them
-            // wipes their descriptor, which removes collision and selection, so place them without touching the tile entity.
+            // MalisisDoors replaces vanilla doors and trapdoors with tile entity blocks. Reading the empty NBT into
+            // them
+            // wipes their descriptor, which removes collision and selection, so place them without touching the tile
+            // entity.
             if (block instanceof BlockTrapDoor || block instanceof BlockDoor) {
                 boolean wasWater = isWaterSource(world, x, y, z);
                 world.setBlock(x, y, z, block, state.getMeta(), 2);
@@ -83,7 +80,8 @@ public class WorldGenShipwreck extends WorldGenerator {
 
         // Structure blocks are placed directly above chests and contain the loot table identifier
         @Override
-        public BlockStateContainer setStructureBlockAction(BlockPos pos, BlockStateContainer below, String data, ForgeDirection dir) {
+        public BlockStateContainer setStructureBlockAction(BlockPos pos, BlockStateContainer below, String data,
+            ForgeDirection dir) {
             if (below == null) return null;
             ChestGenHooks hooks = null;
             switch (data) {

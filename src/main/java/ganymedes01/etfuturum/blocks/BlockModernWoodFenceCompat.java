@@ -1,8 +1,7 @@
 package ganymedes01.etfuturum.blocks;
 
-import cpw.mods.fml.common.registry.GameRegistry;
-import ganymedes01.etfuturum.EtFuturum;
-import ganymedes01.etfuturum.configuration.configs.ConfigFunctions;
+import java.util.List;
+
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.creativetab.CreativeTabs;
@@ -13,12 +12,15 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-import java.util.List;
+import ganymedes01.etfuturum.EtFuturum;
+import ganymedes01.etfuturum.configuration.configs.ConfigFunctions;
 
 public class BlockModernWoodFenceCompat extends BlockModernWoodFence {
+
     String[] elements;
     int add;
     Block block;
+
     public BlockModernWoodFenceCompat(String mod, Block block, String... woods) {
         setHardness(2.0F);
         setResistance(5.0F);
@@ -33,7 +35,7 @@ public class BlockModernWoodFenceCompat extends BlockModernWoodFence {
 
     @Override
     public void getSubBlocks(Item itemIn, CreativeTabs tab, List<ItemStack> list) {
-        for(int i = 0; i < elements.length; i++) {
+        for (int i = 0; i < elements.length; i++) {
             list.add(new ItemStack(itemIn, 1, i));
         }
     }
@@ -44,8 +46,7 @@ public class BlockModernWoodFenceCompat extends BlockModernWoodFence {
     }
 
     @Override
-    public void registerBlockIcons(IIconRegister ignored) {
-    }
+    public void registerBlockIcons(IIconRegister ignored) {}
 
     @Override
     public int getDamageValue(World worldIn, int x, int y, int z) {
