@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Serves the textures downloaded by {@link MojangAssets}, and the ones made by {@link WoolRecolor}, {@link LayeredTextures}
- * and {@link ModdedBoats}, under the names they would have in our jar.
+ * Serves the textures downloaded by {@link MojangAssets}, and the ones made by {@link WoolRecolor}, {@link LayeredTextures},
+ * {@link ModdedBoats} and {@link ModdedWood}, under the names they would have in our jar.
  */
 public class MojangAssetsResourcePack implements IResourcePack {
 
@@ -68,6 +68,10 @@ public class MojangAssetsResourcePack implements IResourcePack {
 		return root.isEmpty() && ModdedBoats.has(resLoc);
 	}
 
+	private boolean isModdedWood(ResourceLocation resLoc) {
+		return root.isEmpty() && ModdedWood.has(resLoc);
+	}
+
 	@Override
 	public InputStream getInputStream(ResourceLocation resLoc) throws IOException {
 		if (isBed(resLoc)) {
@@ -79,6 +83,9 @@ public class MojangAssetsResourcePack implements IResourcePack {
 		if (isModdedBoat(resLoc)) {
 			return ModdedBoats.create(resLoc);
 		}
+		if (isModdedWood(resLoc)) {
+			return ModdedWood.create(resLoc);
+		}
 		InputStream in = MojangAssets.open(getPath(resLoc));
 		if (in == null) {
 			throw new FileNotFoundException(getPath(resLoc));
@@ -88,7 +95,7 @@ public class MojangAssetsResourcePack implements IResourcePack {
 
 	@Override
 	public boolean resourceExists(ResourceLocation resLoc) {
-		return isBed(resLoc) || isLayered(resLoc) || isModdedBoat(resLoc) || MojangAssets.has(getPath(resLoc));
+		return isBed(resLoc) || isLayered(resLoc) || isModdedBoat(resLoc) || isModdedWood(resLoc) || MojangAssets.has(getPath(resLoc));
 	}
 
 	@Override
