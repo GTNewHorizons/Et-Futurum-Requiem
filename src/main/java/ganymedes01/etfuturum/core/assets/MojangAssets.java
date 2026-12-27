@@ -119,7 +119,7 @@ public final class MojangAssets {
 	private static List<Entry> readManifest(byte[] manifest, Predicate<String> wanted) {
 		List<Entry> entries = new ArrayList<>();
 		String url = null;
-		for (String line : new String(manifest, StandardCharsets.UTF_8).split("\n")) {
+		for (String line : new String(manifest, StandardCharsets.UTF_8).split("\r?\n")) {
 			String[] parts = line.split("\t");
 			if (parts[0].equals("jar")) {
 				url = parts[2];
