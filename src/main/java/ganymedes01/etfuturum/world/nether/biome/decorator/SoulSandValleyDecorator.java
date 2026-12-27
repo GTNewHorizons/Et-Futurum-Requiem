@@ -2,6 +2,7 @@ package ganymedes01.etfuturum.world.nether.biome.decorator;
 
 import ganymedes01.etfuturum.ModBlocks;
 import ganymedes01.etfuturum.configuration.configs.ConfigWorld;
+import ganymedes01.etfuturum.core.assets.MojangAssets;
 import ganymedes01.etfuturum.world.generate.feature.WorldGenBasaltPillars;
 import ganymedes01.etfuturum.world.generate.feature.WorldGenNetherFossil;
 import net.minecraft.util.MathHelper;
@@ -35,11 +36,11 @@ public class SoulSandValleyDecorator extends NetherBiomeDecorator {
 
 	@Override
 	public void decorate(World world, Random rand, int chunkX, int chunkZ) {
-		if (netherFossilGenerator == null && ConfigWorld.fossilBlock != null) {
+		if (netherFossilGenerator == null && ConfigWorld.fossilBlock != null && MojangAssets.hasFolder("data/structure/nether_fossils/")) {
 			netherFossilGenerator = new WorldGenNetherFossil();
 		}
 
-		if (ConfigWorld.fossilBlock != null) {
+		if (netherFossilGenerator != null) {
 			for (int attempt = 0; attempt < 3; attempt++) {
 				int x = chunkX + rand.nextInt(16) + 8;
 				int y = MathHelper.getRandomIntegerInRange(rand, 32, world.provider.getActualHeight() - 8);

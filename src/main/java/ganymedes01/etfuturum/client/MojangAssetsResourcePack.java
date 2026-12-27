@@ -1,0 +1,91 @@
+package ganymedes01.etfuturum.client;
+
+import com.google.common.collect.ImmutableSet;
+import ganymedes01.etfuturum.core.assets.MojangAssets;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.IResourcePack;
+import net.minecraft.client.resources.SimpleReloadableResourceManager;
+import net.minecraft.client.resources.data.IMetadataSection;
+import net.minecraft.client.resources.data.IMetadataSerializer;
+import net.minecraft.util.ResourceLocation;
+
+import java.awt.image.BufferedImage;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Serves the textures downloaded by {@link MojangAssets} under the names they would have in our jar.
+ */
+public class MojangAssetsResourcePack implements IResourcePack {
+
+	private final String root;
+
+	private MojangAssetsResourcePack(String root) {
+		this.root = root;
+	}
+
+	/** Adds the regular textures right above vanilla, so any mod can override them and their .mcmeta files in our jar still apply. */
+	@SuppressWarnings("unchecked")
+	public static void inject() {
+		MojangAssetsResourcePack pack = new MojangAssetsResourcePack("");
+		Minecraft.getMinecraft().defaultResourcePacks.add(1, pack);
+		reload(pack);
+	}
+
+	/** Adds the textures of a {@link BuiltInResourcePack}. Must be called right before that pack is registered. */
+	@SuppressWarnings("unchecked")
+	public static void injectBuiltIn(String id) {
+		MojangAssetsResourcePack pack = new MojangAssetsResourcePack("resourcepacks/" + id + "/");
+		Minecraft.getMinecraft().defaultResourcePacks.add(pack);
+		reload(pack);
+	}
+
+	private static void reload(IResourcePack pack) {
+		IResourceManager resMan = Minecraft.getMinecraft().getResourceManager();
+		if (resMan instanceof SimpleReloadableResourceManager) {
+			((SimpleReloadableResourceManager) resMan).reloadResourcePack(pack);
+		}
+	}
+
+	private String getPath(ResourceLocation resLoc) {
+		return root + "assets/" + resLoc.getResourceDomain() + "/" + resLoc.getResourcePath();
+	}
+
+	@Override
+	public InputStream getInputStream(ResourceLocation resLoc) throws IOException {
+		InputStream in = MojangAssets.open(getPath(resLoc));
+		if (in == null) {
+			throw new FileNotFoundException(getPath(resLoc));
+		}
+		return in;
+	}
+
+	@Override
+	public boolean resourceExists(ResourceLocation resLoc) {
+		return MojangAssets.has(getPath(resLoc));
+	}
+
+	@Override
+	public Set<String> getResourceDomains() {
+		return ImmutableSet.of("minecraft", "etfuturum");
+	}
+
+	@Override
+	public IMetadataSection getPackMetadata(IMetadataSerializer serializer, String section) {
+		return null;
+	}
+
+	@Override
+	public BufferedImage getPackImage() {
+		return null;
+	}
+
+	@Override
+	public String getPackName() {
+		return "Et Futurum Requiem Mojang assets";
+	}
+}

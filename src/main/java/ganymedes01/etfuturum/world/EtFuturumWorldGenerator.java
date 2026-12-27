@@ -8,6 +8,7 @@ import ganymedes01.etfuturum.command.CommandLocate;
 import ganymedes01.etfuturum.command.LocateTarget;
 import ganymedes01.etfuturum.compat.ModsList;
 import ganymedes01.etfuturum.configuration.configs.ConfigWorld;
+import ganymedes01.etfuturum.core.assets.MojangAssets;
 import ganymedes01.etfuturum.core.utils.Utils;
 import ganymedes01.etfuturum.world.end.dimension.WorldProviderEFREnd;
 import ganymedes01.etfuturum.world.generate.WorldGenDeepslateLayerBlob;
@@ -104,7 +105,7 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
 			amethystGen = new WorldGenGeode(ConfigWorld.amethystOuterBlock, ConfigWorld.amethystMiddleBlock);
 		}
 
-		if (ConfigWorld.enableFossils && ConfigWorld.fossilBlock != null) {
+		if (ConfigWorld.enableFossils && ConfigWorld.fossilBlock != null && MojangAssets.hasFolder("data/structure/fossil/")) {
 			//Add biomes that are only hot, AND dry AND sandy, and add all swamps.
 			BiomeGenBase[] fossilBiomesArray = BiomeDictionary.getBiomesForType(Type.SANDY);
 			for (BiomeGenBase biome : fossilBiomesArray) {
@@ -182,7 +183,7 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
 			}
 		}
 
-		if (ConfigWorld.enableShipwrecks) {
+		if (ConfigWorld.enableShipwrecks && MojangAssets.hasFolder("data/structure/shipwreck/")) {
 			BiomeGenBase[] shipwreckBiomeArray = BiomeDictionary.getBiomesForType(Type.OCEAN);
 			shipwreckBiomeArray = Utils.excludeBiomesFromTypes(shipwreckBiomeArray, Type.NETHER, Type.END, Type.RIVER);
 			shipwreckBiomes = Arrays.asList(shipwreckBiomeArray);
@@ -216,7 +217,7 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
 			});
 		}
 
-		if (ConfigWorld.enableRuinedPortals) {
+		if (ConfigWorld.enableRuinedPortals && MojangAssets.hasFolder("data/structure/ruined_portal/")) {
 			ruinedPortalGen = new WorldGenRuinedPortal();
 			CommandLocate.register(new LocateTarget() {
 				@Override

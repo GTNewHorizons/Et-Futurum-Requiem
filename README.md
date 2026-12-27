@@ -18,6 +18,11 @@ and other really good contributions.
 The mod uses MCLib's AssetDirector module to download assets from Mojang's servers.
 Check [its wiki page](https://github.com/makamys/MCLib/wiki/AssetDirector) for more information.
 
+Textures and structures that are Mojang's own files are not in this repo either. On first start the mod downloads only the
+parts of Mojang's client jars it needs (about 2 MB) and caches them. Don't add Mojang files to `src/main/resources`: add a line
+to `tools/mojang_assets.txt` (version, path in that version's client jar, path in the mod) and run
+`java tools/MojangAssetManifest.java`.
+
 ## Dependencies
 
 The mod requires [UniMixins](https://modrinth.com/mod/unimixins), more specifically, the GTNH module.

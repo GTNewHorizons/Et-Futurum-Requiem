@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import ganymedes01.etfuturum.EtFuturum;
 import ganymedes01.etfuturum.compat.CompatLiquidLogged;
 import ganymedes01.etfuturum.compat.ModsList;
+import ganymedes01.etfuturum.core.assets.MojangAssets;
 import ganymedes01.etfuturum.core.utils.Logger;
 import ganymedes01.etfuturum.core.utils.helpers.BlockPos;
 import net.minecraft.block.Block;
@@ -63,7 +64,10 @@ public class NBTStructure {
 	public NBTStructure(String loc, BlockStateConverter converter) {
 		this.converter = converter;
 		try {
-			InputStream file = EtFuturum.class.getResourceAsStream(loc);
+			InputStream file = MojangAssets.open(loc.substring(1));
+			if (file == null) {
+				file = EtFuturum.class.getResourceAsStream(loc);
+			}
 			compound = CompressedStreamTools.readCompressed(file);
 			file.close();
 		} catch (Exception e) {

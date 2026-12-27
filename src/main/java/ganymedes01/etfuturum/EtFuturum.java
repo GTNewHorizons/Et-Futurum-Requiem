@@ -3,6 +3,7 @@ package ganymedes01.etfuturum;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.Mod.EventHandler;
 import cpw.mods.fml.common.Mod.Instance;
+import cpw.mods.fml.common.ProgressManager;
 import cpw.mods.fml.common.SidedProxy;
 
 import cpw.mods.fml.common.event.FMLConstructionEvent;
@@ -37,6 +38,7 @@ import ganymedes01.etfuturum.blocks.BlockSponge;
 import ganymedes01.etfuturum.client.BuiltInResourcePack;
 import ganymedes01.etfuturum.client.DynamicSoundsResourcePack;
 import ganymedes01.etfuturum.client.GrayscaleWaterResourcePack;
+import ganymedes01.etfuturum.client.MojangAssetsResourcePack;
 import ganymedes01.etfuturum.client.sound.ModSounds;
 import ganymedes01.etfuturum.command.CommandFill;
 import ganymedes01.etfuturum.command.CommandLocate;
@@ -56,6 +58,7 @@ import ganymedes01.etfuturum.configuration.configs.ConfigExperiments;
 import ganymedes01.etfuturum.configuration.configs.ConfigFunctions;
 import ganymedes01.etfuturum.configuration.configs.ConfigModCompat;
 import ganymedes01.etfuturum.configuration.configs.ConfigSounds;
+import ganymedes01.etfuturum.core.assets.MojangAssets;
 import ganymedes01.etfuturum.core.handlers.ServerEventHandler;
 import ganymedes01.etfuturum.core.handlers.WorldEventHandler;
 import ganymedes01.etfuturum.core.proxy.CommonProxy;
@@ -229,6 +232,8 @@ public class EtFuturum {
 			Logger.info(MOD_ID + " is in snapshot mode. Disabling update checker... Other features may also be different.");
 		}
 
+		proxy.startLoadingMojangAssets();
+
 		MCLib.init();
 
 		ADConfig config = new ADConfig();
@@ -276,7 +281,14 @@ public class EtFuturum {
 
 		if (event.getSide() == Side.CLIENT) {
 
+			ProgressManager.ProgressBar bar = ProgressManager.push("Et Futurum Requiem", 1);
+			bar.step("Loading Mojang assets");
+			MojangAssets.waitUntilLoaded();
+			ProgressManager.pop(bar);
+			MojangAssetsResourcePack.inject();
+
 			if (ConfigFunctions.enableNewTextures || ConfigFunctions.enableLangReplacements) {
+				MojangAssetsResourcePack.injectBuiltIn("vanilla_overrides");
 				BuiltInResourcePack.register("vanilla_overrides");
 			}
 

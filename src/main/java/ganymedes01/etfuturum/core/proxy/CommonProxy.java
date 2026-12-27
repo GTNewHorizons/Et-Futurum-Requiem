@@ -2,6 +2,7 @@ package ganymedes01.etfuturum.core.proxy;
 
 import cpw.mods.fml.client.FMLClientHandler;
 import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.network.IGuiHandler;
 import cpw.mods.fml.common.registry.EntityRegistry;
 import cpw.mods.fml.common.registry.GameRegistry;
@@ -23,6 +24,7 @@ import ganymedes01.etfuturum.configuration.configs.ConfigEntities;
 import ganymedes01.etfuturum.configuration.configs.ConfigMixins;
 import ganymedes01.etfuturum.configuration.configs.ConfigTweaks;
 import ganymedes01.etfuturum.configuration.configs.ConfigWorld;
+import ganymedes01.etfuturum.core.assets.MojangAssets;
 import ganymedes01.etfuturum.core.handlers.EntityEventHandler;
 import ganymedes01.etfuturum.core.handlers.SculkEventHandler;
 import ganymedes01.etfuturum.core.handlers.ServerEventHandler;
@@ -90,11 +92,18 @@ import net.minecraftforge.common.BiomeDictionary.Type;
 import net.minecraftforge.common.MinecraftForge;
 import org.apache.commons.lang3.ArrayUtils;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 public class CommonProxy implements IGuiHandler {
+
+	/** Dedicated servers only need the structures. */
+	public void startLoadingMojangAssets() {
+		File serverDir = Loader.instance().getConfigDir().getParentFile();
+		MojangAssets.startLoading(new File(serverDir, "mojang_assets"), path -> path.startsWith("data/"));
+	}
 
 	public void registerEvents() {
 		MinecraftForge.EVENT_BUS.register(EntityEventHandler.INSTANCE);

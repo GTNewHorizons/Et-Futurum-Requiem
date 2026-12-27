@@ -75,6 +75,7 @@ import ganymedes01.etfuturum.compat.ModsList;
 import ganymedes01.etfuturum.configuration.configs.ConfigFunctions;
 import ganymedes01.etfuturum.configuration.configs.ConfigMixins;
 import ganymedes01.etfuturum.configuration.configs.ConfigTweaks;
+import ganymedes01.etfuturum.core.assets.MojangAssets;
 import ganymedes01.etfuturum.core.handlers.ClientEventHandler;
 
 import ganymedes01.etfuturum.entities.EntityArmourStand;
@@ -121,6 +122,12 @@ import java.io.File;
 public class ClientProxy extends CommonProxy {
 
 	public static boolean isRenderingInventoryPlayer = false;
+
+	/** Cached next to the game's own assets, which launchers share between instances. */
+	@Override
+	public void startLoadingMojangAssets() {
+		MojangAssets.startLoading(new File(Minecraft.getMinecraft().fileAssets, "etfuturum"), path -> true);
+	}
 
 	@Override
 	public void registerEvents() {
