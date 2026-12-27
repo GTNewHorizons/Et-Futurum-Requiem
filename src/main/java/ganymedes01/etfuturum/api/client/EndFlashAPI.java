@@ -10,17 +10,17 @@ import ganymedes01.etfuturum.core.handlers.ClientEventHandler;
 @SideOnly(Side.CLIENT)
 public final class EndFlashAPI {
 
-	private EndFlashAPI() {}
+    private EndFlashAPI() {}
 
-	public static float getIntensity(float partialTicks) {
-		return ClientEventHandler.getEndFlashIntensity(partialTicks);
-	}
+    public static float getIntensity(float partialTicks) {
+        return ClientEventHandler.getEndFlashIntensity(partialTicks);
+    }
 
-	public static float getXAngle() {
-		return ClientEventHandler.getEndFlashXAngle();
-	}
+    public static float getXAngle() {
+        return ClientEventHandler.getEndFlashXAngle();
+    }
 
-	public static float getYAngle() {
-		return ClientEventHandler.getEndFlashYAngle();
-	}
+    public static float getYAngle() {
+        return ClientEventHandler.getEndFlashYAngle();
+    }
 }

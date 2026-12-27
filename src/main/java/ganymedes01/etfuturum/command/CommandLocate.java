@@ -1,5 +1,9 @@
 package ganymedes01.etfuturum.command;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
@@ -11,10 +15,6 @@ import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.IChatComponent;
 import net.minecraft.world.World;
-
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 public class CommandLocate extends CommandBase {
 
@@ -37,7 +37,8 @@ public class CommandLocate extends CommandBase {
 
     private static IChatComponent message(EnumChatFormatting color, String key, Object... args) {
         IChatComponent component = new ChatComponentTranslation(LANG_PREFIX + key, args);
-        component.getChatStyle().setColor(color);
+        component.getChatStyle()
+            .setColor(color);
         return component;
     }
 
@@ -59,7 +60,10 @@ public class CommandLocate extends CommandBase {
     @Override
     public List addTabCompletionOptions(ICommandSender sender, String[] args) {
         if (args.length == 1) {
-            return getListOfStringsMatchingLastWord(args, TARGETS.keySet().toArray(new String[0]));
+            return getListOfStringsMatchingLastWord(
+                args,
+                TARGETS.keySet()
+                    .toArray(new String[0]));
         }
         return null;
     }
@@ -100,8 +104,7 @@ public class CommandLocate extends CommandBase {
         double bestDistSq = Double.MAX_VALUE;
 
         // Spiral search outward from player chunk
-        outer:
-        for (int radius = 0; radius <= MAX_SEARCH_RADIUS; radius++) {
+        outer: for (int radius = 0; radius <= MAX_SEARCH_RADIUS; radius++) {
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
                     if (Math.abs(dx) != radius && Math.abs(dz) != radius) continue; // only check ring
@@ -114,8 +117,8 @@ public class CommandLocate extends CommandBase {
                     int candidateX = pos[0];
                     int candidateZ = pos[1];
 
-                    double distSq = (double)(candidateX - playerX) * (candidateX - playerX)
-                                  + (double)(candidateZ - playerZ) * (candidateZ - playerZ);
+                    double distSq = (double) (candidateX - playerX) * (candidateX - playerX)
+                        + (double) (candidateZ - playerZ) * (candidateZ - playerZ);
                     if (distSq < bestDistSq) {
                         bestDistSq = distSq;
                         foundX = candidateX;
@@ -138,13 +141,15 @@ public class CommandLocate extends CommandBase {
                 .setColor(EnumChatFormatting.WHITE)
                 .setUnderlined(true)
                 .setChatClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, teleport))
-                .setChatHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ChatComponentTranslation(LANG_PREFIX + "click")));
+                .setChatHoverEvent(
+                    new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ChatComponentTranslation(LANG_PREFIX + "click")));
             IChatComponent found = message(EnumChatFormatting.GREEN, id + ".found", coords);
             found.appendSibling(message(EnumChatFormatting.GRAY, "distance", distance));
             sender.addChatMessage(found);
             if (sender instanceof EntityPlayer) {
                 IChatComponent command = new ChatComponentText(teleport);
-                command.getChatStyle().setColor(EnumChatFormatting.YELLOW);
+                command.getChatStyle()
+                    .setColor(EnumChatFormatting.YELLOW);
                 sender.addChatMessage(message(EnumChatFormatting.GRAY, "tip", command));
             }
         }

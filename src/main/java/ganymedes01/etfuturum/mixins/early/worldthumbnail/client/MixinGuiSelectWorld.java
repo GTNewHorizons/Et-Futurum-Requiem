@@ -1,12 +1,16 @@
 package ganymedes01.etfuturum.mixins.early.worldthumbnail.client;
 
-import ganymedes01.etfuturum.client.WorldIconManager;
-import ganymedes01.etfuturum.configuration.configs.ConfigMixins;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiSelectWorld;
 import net.minecraft.client.gui.GuiSlot;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.world.storage.SaveFormatComparator;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -14,10 +18,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
+import ganymedes01.etfuturum.client.WorldIconManager;
+import ganymedes01.etfuturum.configuration.configs.ConfigMixins;
 
 @Mixin(GuiSelectWorld.class)
 public abstract class MixinGuiSelectWorld extends GuiScreen {
@@ -50,8 +52,7 @@ public abstract class MixinGuiSelectWorld extends GuiScreen {
             etfu$allWorlds = new ArrayList(field_146639_s);
         }
 
-        etfu$searchBox = new GuiTextField(this.fontRendererObj,
-                this.width / 2 - 100, 33, 200, 14);
+        etfu$searchBox = new GuiTextField(this.fontRendererObj, this.width / 2 - 100, 33, 200, 14);
         etfu$searchBox.setMaxStringLength(50);
 
         try {
@@ -120,8 +121,10 @@ public abstract class MixinGuiSelectWorld extends GuiScreen {
                 if (name == null) name = "";
                 String id = save.getFileName();
                 if (id == null) id = "";
-                if (name.toLowerCase(Locale.ROOT).contains(lower)
-                        || id.toLowerCase(Locale.ROOT).contains(lower)) {
+                if (name.toLowerCase(Locale.ROOT)
+                    .contains(lower)
+                    || id.toLowerCase(Locale.ROOT)
+                        .contains(lower)) {
                     filtered.add(save);
                 }
             }

@@ -1,19 +1,5 @@
 package ganymedes01.etfuturum.client;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiIngameMenu;
-import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.shader.Framebuffer;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.storage.SaveFormatOld;
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-
-import javax.imageio.ImageIO;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -22,6 +8,22 @@ import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
 
+import javax.imageio.ImageIO;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiIngameMenu;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.shader.Framebuffer;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.storage.SaveFormatOld;
+
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
+
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 
 @SideOnly(Side.CLIENT)
 public class WorldIconManager {
@@ -30,7 +32,9 @@ public class WorldIconManager {
     public static final int ICON_OFFSET = 35;
     private static final int ICON_FILE_SIZE = 64;
     private static final long INITIAL_DELAY_MS = 5_000;
-    private static final ResourceLocation MISSING_ICON = new ResourceLocation("minecraft", "textures/misc/unknown_pack.png");
+    private static final ResourceLocation MISSING_ICON = new ResourceLocation(
+        "minecraft",
+        "textures/misc/unknown_pack.png");
 
     private static final Map<String, ResourceLocation> iconCache = new HashMap<>();
 
@@ -50,8 +54,9 @@ public class WorldIconManager {
             BufferedImage img = ImageIO.read(iconFile);
             if (img == null) return MISSING_ICON;
             DynamicTexture tex = new DynamicTexture(img);
-            ResourceLocation loc = Minecraft.getMinecraft().getTextureManager()
-                    .getDynamicTextureLocation("etfu_world_icon_" + worldFolderName, tex);
+            ResourceLocation loc = Minecraft.getMinecraft()
+                .getTextureManager()
+                .getDynamicTextureLocation("etfu_world_icon_" + worldFolderName, tex);
             iconCache.put(worldFolderName, loc);
             return loc;
         } catch (Exception e) {
@@ -60,7 +65,9 @@ public class WorldIconManager {
     }
 
     public static void drawIcon(ResourceLocation icon, int x, int y) {
-        Minecraft.getMinecraft().getTextureManager().bindTexture(icon);
+        Minecraft.getMinecraft()
+            .getTextureManager()
+            .bindTexture(icon);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
@@ -79,7 +86,8 @@ public class WorldIconManager {
     public static void clearCache() {
         Minecraft mc = Minecraft.getMinecraft();
         for (ResourceLocation loc : iconCache.values()) {
-            mc.getTextureManager().deleteTexture(loc);
+            mc.getTextureManager()
+                .deleteTexture(loc);
         }
         iconCache.clear();
     }
@@ -91,12 +99,15 @@ public class WorldIconManager {
         Minecraft mc = Minecraft.getMinecraft();
         if (!(mc.currentScreen instanceof GuiIngameMenu)) return;
         if (!mc.isIntegratedServerRunning() || mc.getIntegratedServer() == null
-                || mc.getIntegratedServer().isServerStopped()) return;
+            || mc.getIntegratedServer()
+                .isServerStopped())
+            return;
 
         BufferedImage icon = grabIcon();
         if (icon != null) {
             heldGrab = icon;
-            heldGrabFolder = mc.getIntegratedServer().getFolderName();
+            heldGrabFolder = mc.getIntegratedServer()
+                .getFolderName();
         }
     }
 
@@ -104,7 +115,8 @@ public class WorldIconManager {
         Minecraft mc = Minecraft.getMinecraft();
 
         if (!mc.isIntegratedServerRunning() || mc.getIntegratedServer() == null
-                || mc.getIntegratedServer().isServerStopped()) {
+            || mc.getIntegratedServer()
+                .isServerStopped()) {
             // back on the title screen, reset the session state
             worldLoadTime = 0;
             startPlaceholderDone = false;
@@ -133,7 +145,9 @@ public class WorldIconManager {
 
         // only try the placeholder once per session, success or fail
         startPlaceholderDone = true;
-        File iconFile = iconFileFor(mc.getIntegratedServer().getFolderName());
+        File iconFile = iconFileFor(
+            mc.getIntegratedServer()
+                .getFolderName());
         if (iconFile == null || iconFile.exists()) return;
 
         BufferedImage icon = grabIcon();

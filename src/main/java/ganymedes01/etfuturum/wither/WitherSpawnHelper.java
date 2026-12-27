@@ -1,8 +1,6 @@
 package ganymedes01.etfuturum.wither;
 
-import ganymedes01.etfuturum.blocks.BlockSoulSoil;
 import static net.minecraft.block.Block.getBlockById;
-
 
 import net.minecraft.entity.boss.EntityWither;
 import net.minecraft.entity.player.EntityPlayer;
@@ -13,7 +11,10 @@ import net.minecraft.tileentity.TileEntitySkull;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 
+import ganymedes01.etfuturum.blocks.BlockSoulSoil;
+
 public class WitherSpawnHelper {
+
     // spotless:off
     private static final int[][] PATTERN_BASE = {
         {0,2,-1}, {0,2,0}, {0,2,1}, // Top row of skulls
@@ -54,8 +55,7 @@ public class WitherSpawnHelper {
             int wz = oz + dy * u[2] + dz * f[2];
 
             boolean isHead = i < 3;
-            if (isHead ? !isWitherSkull(w, wx, wy, wz)
-                    : !isSoulSand(w, wx, wy, wz)) {
+            if (isHead ? !isWitherSkull(w, wx, wy, wz) : !isSoulSand(w, wx, wy, wz)) {
                 return false;
             }
         }
@@ -92,8 +92,7 @@ public class WitherSpawnHelper {
     private static boolean isWitherSkull(World w, int x, int y, int z) {
         if (w.getBlock(x, y, z) != Blocks.skull) return false;
         TileEntity te = w.getTileEntity(x, y, z);
-        return te instanceof TileEntitySkull
-                && ((TileEntitySkull) te).func_145904_a() == 1;
+        return te instanceof TileEntitySkull && ((TileEntitySkull) te).func_145904_a() == 1;
     }
 
     private static boolean isSoulSand(World w, int x, int y, int z) {
@@ -105,15 +104,21 @@ public class WitherSpawnHelper {
             int dy = PATTERN_BASE[i][1];
             int dz = PATTERN_BASE[i][2];
             if (i < 3) {
-                w.setBlock(ox + dy * u[0] + dz * f[0],
-                        oy + dy * u[1] + dz * f[1],
-                        oz + dy * u[2] + dz * f[2],
-                        getBlockById(0), 8, 2);
-            }
-            w.setBlock(ox + dy * u[0] + dz * f[0],
+                w.setBlock(
+                    ox + dy * u[0] + dz * f[0],
                     oy + dy * u[1] + dz * f[1],
                     oz + dy * u[2] + dz * f[2],
-                    getBlockById(0), 0, 2);
+                    getBlockById(0),
+                    8,
+                    2);
+            }
+            w.setBlock(
+                ox + dy * u[0] + dz * f[0],
+                oy + dy * u[1] + dz * f[1],
+                oz + dy * u[2] + dz * f[2],
+                getBlockById(0),
+                0,
+                2);
         }
 
         if (w.isRemote) return;
@@ -129,28 +134,32 @@ public class WitherSpawnHelper {
         entityWither.renderYawOffset = yaw;
         entityWither.func_82206_m();
 
-        for (Object obj : w.getEntitiesWithinAABB(EntityPlayer.class,
-                entityWither.boundingBox.expand(50.0, 50.0, 50.0))) {
+        for (Object obj : w
+            .getEntitiesWithinAABB(EntityPlayer.class, entityWither.boundingBox.expand(50.0, 50.0, 50.0))) {
             ((EntityPlayer) obj).triggerAchievement(AchievementList.field_150963_I);
         }
 
         w.spawnEntityInWorld(entityWither);
 
         for (int i = 0; i < 120; i++) {
-            w.spawnParticle("snowballpoof",
-                    sx + w.rand.nextDouble(),
-                    sy - 2 + w.rand.nextDouble() * 3.9,
-                    sz + w.rand.nextDouble(),
-                    0, 0, 0);
+            w.spawnParticle(
+                "snowballpoof",
+                sx + w.rand.nextDouble(),
+                sy - 2 + w.rand.nextDouble() * 3.9,
+                sz + w.rand.nextDouble(),
+                0,
+                0,
+                0);
         }
 
         for (int i = 0; i < PATTERN_BASE.length; i++) {
             int dy = PATTERN_BASE[i][1];
             int dz = PATTERN_BASE[i][2];
-            w.notifyBlockChange(ox + dy * u[0] + dz * f[0],
-                    oy + dy * u[1] + dz * f[1],
-                    oz + dy * u[2] + dz * f[2],
-                    getBlockById(0));
+            w.notifyBlockChange(
+                ox + dy * u[0] + dz * f[0],
+                oy + dy * u[1] + dz * f[1],
+                oz + dy * u[2] + dz * f[2],
+                getBlockById(0));
         }
     }
 
