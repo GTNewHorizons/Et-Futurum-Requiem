@@ -48,6 +48,7 @@ public class ExternalContent {
 		AE2_CHARGED_CERTUS_QUARTZ_ORE("appliedenergistics2", "tile.OreQuartzCharged"),
 
 		IRON_CHEST("IronChest", "BlockIronChest"),
+		CARPENTERS_BARRIER("CarpentersBlocks", "blockCarpentersBarrier"),
 
 		ARS_MAGICA_2_ORE("arsmagica2", "vinteumOre"),
 
