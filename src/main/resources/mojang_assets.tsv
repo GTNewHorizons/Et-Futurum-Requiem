@@ -219,26 +219,6 @@ file	assets/minecraft/textures/gui/container/shulker_box.png	4982523	591	920	8	f
 file	assets/minecraft/textures/particle/glow.png	7209083	234	232	8	8be960e1c844d87fbca1d37553eff08e813bfb7d
 jar	1.20.1	https://piston-data.mojang.com/v1/objects/0c3ec587af28e5a785c0b4a7b8a30f9a8f78f838/client.jar
 file	assets/minecraft/textures/blocks/bamboo_fence_gate.png	6172179	294	289	8	70bde48d05ff6f4fd382fb6a8073eac55c728aa0
-file	data/structure/end_city/base_floor.nbt	9666032	1397	1685	8	8c7bd7ae5ef815cb98e71b27588ec623d3974ca5
-file	data/structure/end_city/base_roof.nbt	9667523	811	1180	8	395aca86d4f19256c4e3e742e4ac7e6616576e4a
-file	data/structure/end_city/bridge_end.nbt	9668429	480	475	8	6df4f0b6cad664a6c606d4ae86b6337356d19e6e
-file	data/structure/end_city/bridge_gentle_stairs.nbt	9669014	1080	1141	8	b7460b203b245d4b0b835623b51b0c1aca7d844d
-file	data/structure/end_city/bridge_piece.nbt	9670191	552	598	8	5d4dd63c960d93d3d65dc4a2d8470bccca4c43b1
-file	data/structure/end_city/bridge_steep_stairs.nbt	9670847	717	712	8	db57612f6903b2ea42d8c86f2521a8790363f311
-file	data/structure/end_city/fat_tower_base.nbt	9671663	1710	2337	8	54ced3abd934623e51af3c70aacd2345757b2e95
-file	data/structure/end_city/fat_tower_middle.nbt	9673474	2803	4467	8	bd0427322b09b9aa2d3286f2ccf3c762e535f0fc
-file	data/structure/end_city/fat_tower_top.nbt	9676375	3973	5959	8	6585e6148efca30ba4f999ebd74c188cfe3b4f4d
-file	data/structure/end_city/second_floor_1.nbt	9680447	2169	3715	8	49293985dc62295e81f245358f10120272a61738
-file	data/structure/end_city/second_floor_2.nbt	9682715	2391	3970	8	7032fe7abe90f3ecde6298b48fae6419fd645e0a
-file	data/structure/end_city/second_roof.nbt	9685202	833	1425	8	c8be56ad3419c31563732aa54c3ab221f1a4d966
-file	data/structure/end_city/ship.nbt	9686124	9643	26428	8	cda709c0020044ca8314ef5761510265125b650f
-file	data/structure/end_city/third_floor_1.nbt	9695865	2401	4787	8	3c6e6505cc645084b0707d81e2555a25388123ba
-file	data/structure/end_city/third_floor_2.nbt	9698364	3396	5159	8	2f47cd88a1d6fb99db1791467b2210e39658d9ec
-file	data/structure/end_city/third_roof.nbt	9701855	948	1831	8	37bbdab73b3dbb342aff60320d47530c64fb5192
-file	data/structure/end_city/tower_base.nbt	9702898	927	933	8	2d997fd1c665334e9cdf512ddfe2761c093b7fb4
-file	data/structure/end_city/tower_floor.nbt	9703921	966	979	8	ee93216b33e3231d962aa9f1434b3627eb5946fd
-file	data/structure/end_city/tower_piece.nbt	9704983	882	897	8	5206e259c114978d5d9321ced0dcb7c73546db6b
-file	data/structure/end_city/tower_top.nbt	9705959	1845	2021	8	b8c06131ed4def6236ce029cbc2d5b899b43ded4
 file	data/structure/fossil/skull_1.nbt	9707894	447	442	8	04dc37ad5681ed3dcdc495b1857bc30ec95c70a3
 file	data/structure/fossil/skull_1_coal.nbt	9708436	394	396	8	f8fea81330b2b79b28101ff2f0b79321b21f08e6
 file	data/structure/fossil/skull_2.nbt	9708920	403	398	8	6c109823b06ae476c9735d063e4f074e9677b6d4
@@ -880,3 +860,4 @@ file	assets/minecraft/textures/items/music_disc_lava_chicken.png	9418786	192	195
 file	assets/minecraft/textures/items/music_disc_tears.png	9459803	180	185	8	638857b3ac3782055e0c429760486cc22c944ba7
 jar	a1.2.6	https://piston-data.mojang.com/v1/objects/a68c817afd6c05c253ba5462287c2c19bbb57935/client.jar
 file	assets/minecraft/textures/blocks/old_gravel.png	565024	32919	33669	8	12aebbcead53671e651b3ac4fd3b94e6c61d400b	48,16
+file	assets/etfuturum/textures/blocks/flower_rose.png	565024	32919	33669	8	12aebbcead53671e651b3ac4fd3b94e6c61d400b	192,0

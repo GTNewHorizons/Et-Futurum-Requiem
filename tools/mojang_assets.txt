@@ -769,26 +769,6 @@
 1.17.1	assets/minecraft/textures/gui/container/shulker_box.png	assets/minecraft/textures/gui/container/shulker_box.png
 1.17.1	assets/minecraft/textures/particle/glow.png	assets/minecraft/textures/particle/glow.png
 1.20.1	assets/minecraft/textures/block/bamboo_fence_gate.png	assets/minecraft/textures/blocks/bamboo_fence_gate.png
-1.20.1	data/minecraft/structures/end_city/base_floor.nbt	data/structure/end_city/base_floor.nbt
-1.20.1	data/minecraft/structures/end_city/base_roof.nbt	data/structure/end_city/base_roof.nbt
-1.20.1	data/minecraft/structures/end_city/bridge_end.nbt	data/structure/end_city/bridge_end.nbt
-1.20.1	data/minecraft/structures/end_city/bridge_gentle_stairs.nbt	data/structure/end_city/bridge_gentle_stairs.nbt
-1.20.1	data/minecraft/structures/end_city/bridge_piece.nbt	data/structure/end_city/bridge_piece.nbt
-1.20.1	data/minecraft/structures/end_city/bridge_steep_stairs.nbt	data/structure/end_city/bridge_steep_stairs.nbt
-1.20.1	data/minecraft/structures/end_city/fat_tower_base.nbt	data/structure/end_city/fat_tower_base.nbt
-1.20.1	data/minecraft/structures/end_city/fat_tower_middle.nbt	data/structure/end_city/fat_tower_middle.nbt
-1.20.1	data/minecraft/structures/end_city/fat_tower_top.nbt	data/structure/end_city/fat_tower_top.nbt
-1.20.1	data/minecraft/structures/end_city/second_floor_1.nbt	data/structure/end_city/second_floor_1.nbt
-1.20.1	data/minecraft/structures/end_city/second_floor_2.nbt	data/structure/end_city/second_floor_2.nbt
-1.20.1	data/minecraft/structures/end_city/second_roof.nbt	data/structure/end_city/second_roof.nbt
-1.20.1	data/minecraft/structures/end_city/ship.nbt	data/structure/end_city/ship.nbt
-1.20.1	data/minecraft/structures/end_city/third_floor_1.nbt	data/structure/end_city/third_floor_1.nbt
-1.20.1	data/minecraft/structures/end_city/third_floor_2.nbt	data/structure/end_city/third_floor_2.nbt
-1.20.1	data/minecraft/structures/end_city/third_roof.nbt	data/structure/end_city/third_roof.nbt
-1.20.1	data/minecraft/structures/end_city/tower_base.nbt	data/structure/end_city/tower_base.nbt
-1.20.1	data/minecraft/structures/end_city/tower_floor.nbt	data/structure/end_city/tower_floor.nbt
-1.20.1	data/minecraft/structures/end_city/tower_piece.nbt	data/structure/end_city/tower_piece.nbt
-1.20.1	data/minecraft/structures/end_city/tower_top.nbt	data/structure/end_city/tower_top.nbt
 1.20.1	data/minecraft/structures/fossil/skull_1.nbt	data/structure/fossil/skull_1.nbt
 1.20.1	data/minecraft/structures/fossil/skull_1_coal.nbt	data/structure/fossil/skull_1_coal.nbt
 1.20.1	data/minecraft/structures/fossil/skull_2.nbt	data/structure/fossil/skull_2.nbt
@@ -859,6 +839,7 @@
 1.21.10	assets/minecraft/textures/item/music_disc_lava_chicken.png	assets/minecraft/textures/items/music_disc_lava_chicken.png
 1.21.10	assets/minecraft/textures/item/music_disc_tears.png	assets/minecraft/textures/items/music_disc_tears.png
 a1.2.6	terrain.png	assets/minecraft/textures/blocks/old_gravel.png	48,16
+a1.2.6	terrain.png	assets/etfuturum/textures/blocks/flower_rose.png	192,0
 1.14 programmer_art	assets/minecraft/textures/block/spruce_trapdoor.png	assets/minecraft/textures/blocks/spruce_trapdoor.png
 1.14 programmer_art	assets/minecraft/textures/block/stripped_acacia_log_top.png	assets/minecraft/textures/blocks/stripped_acacia_log_top.png
 1.14 programmer_art	assets/minecraft/textures/block/stripped_birch_log_top.png	assets/minecraft/textures/blocks/stripped_birch_log_top.png
