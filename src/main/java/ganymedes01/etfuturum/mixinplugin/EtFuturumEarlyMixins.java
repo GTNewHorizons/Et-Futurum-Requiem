@@ -78,6 +78,8 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
 
         List<String> mixins = new ArrayList<>();
 
+        mixins.add("villagerdoors.MixinEntityAIDoorInteract");
+
         if (ConfigMixins.endPortalFix) {
             mixins.add("endportal.MixinBlockEndPortal");
         }
