@@ -302,6 +302,9 @@ file	data/structure/shipwreck/upsidedown_full.nbt	9836003	3340	3469	8	6334b6b04e
 file	data/structure/shipwreck/upsidedown_full_degraded.nbt	9839453	3215	3299	8	cedbb5b707180a864aff93737a424b71eaa8f76f
 file	data/structure/shipwreck/with_mast.nbt	9842763	3784	3959	8	527e71fc1cbd6361db4796c243cd6ad3c1508cd0
 file	data/structure/shipwreck/with_mast_degraded.nbt	9846651	3543	3684	8	eea646f1b0947499732f6a0b32516d9b1202868b
+file	assets/etfuturum/textures/modern/stone.png	5936678	218	215	8	c65ec807fd64bfa8610bea4dfee93c206bac0271
+file	assets/etfuturum/textures/modern/netherrack.png	5852553	291	286	8	3557a06a2f832d309071edae5d2a1be5ab6d88d7
+file	assets/etfuturum/textures/modern/glass_bottle.png	6893087	164	165	8	6422fd548ff446160c8b206678689c43ed0948bb
 jar	1.21.1	https://piston-data.mojang.com/v1/objects/30c73b1c5da787909b2f73340419fdf13b9def88/client.jar
 file	assets/minecraft/textures/blocks/acacia_trapdoor.png	7133214	172	172	8	8beaead2545dbe57fe2ed80196fc42a1e8353255
 file	assets/minecraft/textures/blocks/amethyst_block.png	7217725	214	212	8	86aaf49cd6c83de68631fb295bf74c36dc6a5e23
@@ -309,6 +312,7 @@ file	assets/minecraft/textures/blocks/amethyst_cluster.png	7409228	212	215	8	e27
 file	assets/minecraft/textures/blocks/ancient_debris_side.png	7463830	206	207	8	285a4a0e2dfea9d0efbf1cc2fdeaea9794b2d1c4
 file	assets/minecraft/textures/blocks/ancient_debris_top.png	7288538	222	222	8	4713701eaa2086029be2333d1ce32b94a8736586
 file	assets/minecraft/textures/blocks/azalea_leaves.png	7336917	204	209	8	4a32c5e8451771074315fec8ef804fd03afa72fc
+file	assets/minecraft/textures/blocks/azalea_leaves_opaque.png	7336917	204	209	8	4a32c5e8451771074315fec8ef804fd03afa72fc
 file	assets/minecraft/textures/blocks/azalea_plant.png	7348066	245	248	8	c354c9226195710787ccfe0188352befe18a6b6e
 file	assets/minecraft/textures/blocks/azalea_side.png	7124985	197	201	8	0ae305c9007e8ccac5175ccfc52f2bd2872d1964
 file	assets/minecraft/textures/blocks/azalea_top.png	7287966	182	184	8	e3100a3ca7607be075bceed0e42eeb2afcea9fe9
@@ -359,6 +363,7 @@ file	assets/minecraft/textures/blocks/chain.png	7304405	120	122	8	03f84f1399a903
 file	assets/minecraft/textures/blocks/cherry_door_bottom.png	7075560	272	269	8	ef63a2580ca3e0bbeda9824b06dbcc8688c95e1f
 file	assets/minecraft/textures/blocks/cherry_door_top.png	7274619	273	273	8	7fd6f0235d91851eef98367668f62b5d5a512571
 file	assets/minecraft/textures/blocks/cherry_leaves.png	7309802	278	276	8	c92a7633a83494d01038d80116ad371a7e072741
+file	assets/minecraft/textures/blocks/cherry_leaves_opaque.png	7309802	278	276	8	c92a7633a83494d01038d80116ad371a7e072741
 file	assets/minecraft/textures/blocks/cherry_log.png	7414599	181	183	8	71d300effc6dfbd5fa5241b1a297e85b49da22f8
 file	assets/minecraft/textures/blocks/cherry_log_top.png	7414275	232	230	8	f6d6ab3ce507845b9e6bdb616a5b6615fab23ef9
 file	assets/minecraft/textures/blocks/cherry_sapling.png	7273438	230	234	8	7d83635524a41412b5f7b37ac1464e4d3102e79d
@@ -423,6 +428,7 @@ file	assets/minecraft/textures/blocks/fletching_table_front.png	7160696	295	290	
 file	assets/minecraft/textures/blocks/fletching_table_side.png	7220464	375	370	8	229dec553527aea8c1fd4ffa0d941dc1fa3e0d8c
 file	assets/minecraft/textures/blocks/fletching_table_top.png	7118094	260	255	8	1d57d20a8bfe3197037542a97ea65599e9233be6
 file	assets/minecraft/textures/blocks/flowering_azalea_leaves.png	7087405	230	232	8	019a5c8cd3909c2dbe62e0dfbdd892df50ed5623
+file	assets/minecraft/textures/blocks/flowering_azalea_leaves_opaque.png	7087405	230	232	8	019a5c8cd3909c2dbe62e0dfbdd892df50ed5623
 file	assets/minecraft/textures/blocks/flowering_azalea_side.png	7207624	216	219	8	ea7e57318162d9cc913cc2cdf83e051ef6eac079
 file	assets/minecraft/textures/blocks/flowering_azalea_top.png	7088362	221	221	8	62dfde67e4e0874c0aa6c94fef82c190f2b0ea2c
 file	assets/minecraft/textures/blocks/gilded_blackstone.png	7246192	241	240	8	654d41d6bdd57a45356a45bc6b47785e20d083d7
@@ -468,6 +474,7 @@ file	assets/minecraft/textures/blocks/loom_top.png	7369559	227	226	8	06d31194914
 file	assets/minecraft/textures/blocks/mangrove_door_bottom.png	7230564	235	236	8	8a2295f9eb1b80abcb6310902d3356e8a42fe59d
 file	assets/minecraft/textures/blocks/mangrove_door_top.png	7320895	233	234	8	e25eb0caa07bfab479958e1fd72f909283e67303
 file	assets/minecraft/textures/blocks/mangrove_leaves.png	7169475	219	221	8	f9a03c9ac3d6c2becf6129a682cc4e52877d918b
+file	assets/minecraft/textures/blocks/mangrove_leaves_opaque.png	7169475	219	221	8	f9a03c9ac3d6c2becf6129a682cc4e52877d918b
 file	assets/minecraft/textures/blocks/mangrove_log.png	7110565	180	182	8	896a51c8ecf3e42701f3300aabe7b3602b5cf27c
 file	assets/minecraft/textures/blocks/mangrove_log_top.png	7331363	235	235	8	0151df2f2c0e5a124567fdf51b5d3885266c9a8c
 file	assets/minecraft/textures/blocks/mangrove_propagule.png	7096982	160	160	8	18e85ad59f051bc42f300015f77c7e959bc50ab7
@@ -851,25 +858,25 @@ file	assets/minecraft/textures/entity/boat/dark_oak.png	7062022	1089	1084	8	f3ac
 file	assets/minecraft/textures/entity/boat/jungle.png	7058441	1122	1117	8	acdae344b347f1cee29bdc105f11d0a077cc79f0
 file	assets/minecraft/textures/entity/boat/oak.png	7059654	1089	1084	8	5eaf489ceeaaab0a9e658281ac34ed18b44a824d
 file	assets/minecraft/textures/entity/boat/spruce.png	7065573	1089	1084	8	c69b173757f34a39115b2c74c45c5e9e8e3ba05e
+file	assets/minecraft/textures/blocks/stripped_jungle_log.png	7227809	209	209	8	6c218d3b6ef2892502f93b5dbcc3029235e5c57d
+file	resourcepacks/vanilla_overrides/assets/minecraft/textures/blocks/log_big_oak_top.png	7136299	241	243	8	f6dd218d020e7179151ddcfd70a21d5c09972975
+file	assets/minecraft/textures/blocks/copper_ore.png	7384931	264	261	8	4e28a3fada6c92d42d290e587515bf0b75eed023
+file	assets/minecraft/textures/blocks/nether_gold_ore.png	7121286	256	255	8	910890488dfaba730ecae4cb0d956ad5ad81cf45
+file	assets/minecraft/textures/blocks/crimson_nylium_side.png	7443690	262	263	8	b5cdcfabcc3eef033ae3c4f236eca1225768162c
+file	assets/minecraft/textures/blocks/warped_nylium_side.png	7359812	261	260	8	ba7f41322a88ce105fd1096972885d2aa52a2993
+file	assets/minecraft/textures/blocks/quartz_bricks.png	7272177	195	194	8	b42ce9092dfc7a14f2be7be614e20f68d180288e
+file	assets/minecraft/textures/blocks/crying_obsidian.png	7081561	227	227	8	774d85b10267865ee18f360f340be5f64d2b58b2
+file	assets/minecraft/textures/items/honey_bottle.png	8606946	239	236	8	5bc0d5159ac1583500b53ea9d835f499d2b9d7fa
+file	assets/minecraft/textures/blocks/deepslate_coal_ore.png	7399994	225	225	8	f8086bee34631ed01e7556b04bc27d701b9a5cf3
+file	assets/minecraft/textures/blocks/deepslate_iron_ore.png	7195097	238	236	8	7dbeef9c2051fd2a6e529d32fea303dd27fd0dcd
+file	assets/minecraft/textures/blocks/deepslate_gold_ore.png	7432013	230	228	8	af64b5495cfd72dbdac3dbeeaaa95c01c9c677ee
+file	assets/minecraft/textures/blocks/deepslate_redstone_ore.png	7122886	272	270	8	d0fbb2755d46f2a14a15749ea91ce4502a510899
+file	assets/minecraft/textures/blocks/deepslate_lapis_ore.png	7437986	258	257	8	2d687f727291309b0f94922b361deeaeefe25115
+file	assets/minecraft/textures/blocks/deepslate_diamond_ore.png	7435149	255	253	8	b26725e24f8b7fc98c24ad23fa3d7f870b512f49
+file	assets/minecraft/textures/blocks/deepslate_emerald_ore.png	7179569	250	247	8	69cbfb3ac68f4c04ef5dd42e39d10f3a1c7e816c
 jar	1.21.10	https://piston-data.mojang.com/v1/objects/d3bdf582a7fa723ce199f3665588dcfe6bf9aca8/client.jar
 file	assets/minecraft/textures/environment/end_flash.png	8020411	1346	1341	8	76333ae1a8827917b17e0f8fbbd629223ad9ed61
 file	assets/minecraft/textures/items/music_disc_lava_chicken.png	9418786	192	195	8	98a64ba702e9dec323e2868c0319b19a4de16ade
 file	assets/minecraft/textures/items/music_disc_tears.png	9459803	180	185	8	638857b3ac3782055e0c429760486cc22c944ba7
-jar	1.7.10	https://piston-data.mojang.com/v1/objects/e80d9b3bf5085002218d4be59e668bac718abbc6/client.jar
-file	assets/minecraft/textures/blocks/black_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
-file	assets/minecraft/textures/blocks/blue_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
-file	assets/minecraft/textures/blocks/brown_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
-file	assets/minecraft/textures/blocks/cyan_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
-file	assets/minecraft/textures/blocks/gray_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
-file	assets/minecraft/textures/blocks/green_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
-file	assets/minecraft/textures/blocks/light_blue_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
-file	assets/minecraft/textures/blocks/light_gray_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
-file	assets/minecraft/textures/blocks/lime_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
-file	assets/minecraft/textures/blocks/magenta_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
-file	assets/minecraft/textures/blocks/orange_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
-file	assets/minecraft/textures/blocks/pink_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
-file	assets/minecraft/textures/blocks/purple_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
-file	assets/minecraft/textures/blocks/white_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
-file	assets/minecraft/textures/blocks/yellow_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
 jar	a1.2.6	https://piston-data.mojang.com/v1/objects/a68c817afd6c05c253ba5462287c2c19bbb57935/client.jar
 file	assets/minecraft/textures/blocks/old_gravel.png	565024	32919	33669	8	12aebbcead53671e651b3ac4fd3b94e6c61d400b	48,16

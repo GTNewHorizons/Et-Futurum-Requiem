@@ -18,7 +18,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Serves the textures downloaded by {@link MojangAssets} under the names they would have in our jar.
+ * Serves the textures downloaded by {@link MojangAssets}, and the ones made from vanilla by {@link WoolRecolor},
+ * under the names they would have in our jar.
  */
 public class MojangAssetsResourcePack implements IResourcePack {
 
@@ -55,18 +56,25 @@ public class MojangAssetsResourcePack implements IResourcePack {
 		return root + "assets/" + resLoc.getResourceDomain() + "/" + resLoc.getResourcePath();
 	}
 
+	private boolean isBed(ResourceLocation resLoc) {
+		return root.isEmpty() && resLoc.getResourceDomain().equals("minecraft") && WoolRecolor.isBed(resLoc.getResourcePath());
+	}
+
 	@Override
 	public InputStream getInputStream(ResourceLocation resLoc) throws IOException {
+		if (isBed(resLoc)) {
+			return WoolRecolor.createBed(resLoc.getResourcePath());
+		}
 		InputStream in = MojangAssets.open(getPath(resLoc));
 		if (in == null) {
 			throw new FileNotFoundException(getPath(resLoc));
 		}
-		return WoolRecolor.apply(resLoc.getResourcePath(), in);
+		return OldStyleTextures.apply(resLoc.getResourcePath(), WoolRecolor.apply(resLoc.getResourcePath(), in));
 	}
 
 	@Override
 	public boolean resourceExists(ResourceLocation resLoc) {
-		return MojangAssets.has(getPath(resLoc));
+		return isBed(resLoc) || MojangAssets.has(getPath(resLoc));
 	}
 
 	@Override
