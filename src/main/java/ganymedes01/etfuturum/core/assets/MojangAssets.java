@@ -1,11 +1,18 @@
 package ganymedes01.etfuturum.core.assets;
 
+import com.google.common.base.Throwables;
+import com.google.common.util.concurrent.Uninterruptibles;
 import ganymedes01.etfuturum.core.utils.Logger;
 import makamys.mclib.ext.assetdirector.AssetDownloadRedirector;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.IOUtils;
 
 import javax.imageio.ImageIO;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLHandshakeException;
+import javax.net.ssl.SSLSocketFactory;
+import javax.net.ssl.TrustManagerFactory;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -13,12 +20,17 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
+import java.net.URI;
 import java.net.URL;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
+import java.security.cert.CertificateFactory;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -32,6 +44,7 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
 import java.util.zip.ZipEntry;
@@ -48,9 +61,16 @@ public final class MojangAssets {
 	private static final String MANIFEST = "/mojang_assets.tsv";
 	/** Files closer together than this are downloaded in one request. */
 	private static final int MERGE_GAP = 64 * 1024;
-	private static final int THREADS = 6;
+	private static final int THREADS_PER_SERVER = 6;
 	private static final int ATTEMPTS = 3;
 	private static final int TIMEOUT_MS = 10000;
+	/**
+	 * How long to wait after each failed attempt to look up the server. Java remembers a failure for 10 seconds, and then
+	 * only one thread looks it up again while the others still get the old answer.
+	 */
+	private static final int[] LOOKUP_RETRY_SECONDS = {11, 1, 0};
+	/** The root certificate of Mojang's servers, which old Java versions like 8u51 do not know. */
+	private static final String ROOT_CERTIFICATE = "/digicert_global_root_g2.der";
 
 	private static FutureTask<Result> loading;
 
@@ -168,7 +188,7 @@ public final class MojangAssets {
 					files.put(entry.path, data);
 				}
 			}
-		} catch (IOException e) {
+		} catch (IOException | RuntimeException e) {
 			Logger.warn("Mojang asset cache " + cache + " is damaged, downloading what is missing: " + e);
 		}
 		return files;
@@ -199,22 +219,29 @@ public final class MojangAssets {
 		List<List<Entry>> spans = mergeIntoSpans(missing(entries, files));
 		Logger.info("Downloading Mojang assets in " + spans.size() + " requests");
 
-		AtomicBoolean offline = new AtomicBoolean();
-		ExecutorService executor = Executors.newFixedThreadPool(Math.min(THREADS, spans.size()));
-		for (List<Entry> span : spans) {
-			executor.execute(() -> {
-				try {
-					downloadSpan(span, files, offline);
-				} catch (IOException e) {
-					Logger.error("Failed to download " + span.size() + " Mojang assets from " + span.get(0).url + ": " + e);
-				}
-			});
+		Map<String, List<List<Entry>>> byServer = spans.stream().collect(Collectors.groupingBy(span -> URI.create(span.get(0).url).getHost()));
+		List<ExecutorService> executors = new ArrayList<>();
+		for (List<List<Entry>> serverSpans : byServer.values()) {
+			Server server = new Server();
+			ExecutorService executor = Executors.newFixedThreadPool(Math.min(THREADS_PER_SERVER, serverSpans.size()));
+			for (List<Entry> span : serverSpans) {
+				executor.execute(() -> {
+					try {
+						downloadSpan(span, files, server);
+					} catch (IOException e) {
+						Logger.error("Failed to download " + span.size() + " Mojang assets from " + span.get(0).url + ": " + e);
+					}
+				});
+			}
+			executor.shutdown();
+			executors.add(executor);
 		}
-		executor.shutdown();
 		try {
-			executor.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
+			for (ExecutorService executor : executors) {
+				executor.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
+			}
 		} catch (InterruptedException e) {
-			executor.shutdownNow();
+			executors.forEach(ExecutorService::shutdownNow);
 			Thread.currentThread().interrupt();
 		}
 	}
@@ -239,32 +266,42 @@ public final class MojangAssets {
 		return spans;
 	}
 
-	private static void downloadSpan(List<Entry> span, Map<String, byte[]> files, AtomicBoolean offline) throws IOException {
+	private static void downloadSpan(List<Entry> span, Map<String, byte[]> files, Server server) throws IOException {
 		long start = span.get(0).offset;
 		long end = span.stream().mapToLong(Entry::end).max().getAsLong();
 		IOException error = null;
-		for (int attempt = 0; attempt < ATTEMPTS && !offline.get(); attempt++) {
+		for (int attempt = 0; attempt < ATTEMPTS && !server.unreachable.get(); attempt++) {
 			try {
-				byte[] data = downloadRange(span.get(0).url, start, (int) (end - start));
+				byte[] data = downloadRange(span.get(0).url, start, (int) (end - start), server);
 				for (Entry entry : span) {
 					files.put(entry.path, entry.extract(data, (int) (entry.offset - start)));
 				}
 				return;
 			} catch (UnknownHostException e) {
-				// The other requests would fail the same way, so only report the first one
-				if (offline.getAndSet(true)) return;
-				throw e;
+				error = e;
+				Uninterruptibles.sleepUninterruptibly(LOOKUP_RETRY_SECONDS[attempt], TimeUnit.SECONDS);
+			} catch (SSLHandshakeException e) {
+				error = e;
+				server.sslFactory = createSslFactory();
 			} catch (IOException e) {
 				error = e;
 			}
 		}
-		if (error != null) {
-			throw error;
+		if (error == null) return;
+		// Some Java versions wrap timeouts in an SSLException
+		Throwable cause = Throwables.getRootCause(error);
+		if (cause instanceof UnknownHostException || cause instanceof SocketTimeoutException) {
+			// The other requests to this server would fail the same way, so only report the first one
+			if (server.unreachable.getAndSet(true)) return;
 		}
+		throw error;
 	}
 
-	private static byte[] downloadRange(String url, long start, int length) throws IOException {
+	private static byte[] downloadRange(String url, long start, int length, Server server) throws IOException {
 		HttpURLConnection connection = (HttpURLConnection) new URL(AssetDownloadRedirector.redirect(url)).openConnection();
+		if (server.sslFactory != null) {
+			((HttpsURLConnection) connection).setSSLSocketFactory(server.sslFactory);
+		}
 		connection.setConnectTimeout(TIMEOUT_MS);
 		connection.setReadTimeout(TIMEOUT_MS);
 		connection.setRequestProperty("Range", "bytes=" + start + "-" + (start + length - 1));
@@ -281,6 +318,28 @@ public final class MojangAssets {
 			IOUtils.readFully(in, data);
 		}
 		return data;
+	}
+
+	private static SSLSocketFactory createSslFactory() throws IOException {
+		try (InputStream in = MojangAssets.class.getResourceAsStream(ROOT_CERTIFICATE)) {
+			KeyStore certificates = KeyStore.getInstance(KeyStore.getDefaultType());
+			certificates.load(null, null);
+			certificates.setCertificateEntry("mojang", CertificateFactory.getInstance("X.509").generateCertificate(in));
+			TrustManagerFactory trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+			trust.init(certificates);
+			SSLContext context = SSLContext.getInstance("TLS");
+			context.init(null, trust.getTrustManagers(), null);
+			return context.getSocketFactory();
+		} catch (GeneralSecurityException e) {
+			throw new IOException("Could not load " + ROOT_CERTIFICATE, e);
+		}
+	}
+
+	/** What the requests to one server have found out about it so far. */
+	private static final class Server {
+		private final AtomicBoolean unreachable = new AtomicBoolean();
+		/** Null to use the certificates Java comes with. */
+		private volatile SSLSocketFactory sslFactory;
 	}
 
 	private static final class Result {
