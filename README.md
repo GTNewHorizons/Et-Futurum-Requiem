@@ -22,6 +22,8 @@ Textures and structures that are Mojang's own files are not in this repo either.
 parts of Mojang's client jars it needs (about 2 MB) and caches them. Don't add Mojang files to `src/main/resources`: add a line
 to `tools/mojang_assets.txt` (version, path in that version's client jar, path in the mod) and run
 `java tools/MojangAssetManifest.java`. Use `1.14 programmer_art` as the version for a file from Mojang's Programmer Art pack.
+If a texture is only partly Mojang's, ship just the part that differs in `textures/overlays` and let `LayeredTextures` combine
+them.
 
 ## Dependencies
 
