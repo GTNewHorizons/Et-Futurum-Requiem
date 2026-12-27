@@ -858,6 +858,9 @@ jar	1.21.10	https://piston-data.mojang.com/v1/objects/d3bdf582a7fa723ce199f36655
 file	assets/minecraft/textures/environment/end_flash.png	8020411	1346	1341	8	76333ae1a8827917b17e0f8fbbd629223ad9ed61
 file	assets/minecraft/textures/items/music_disc_lava_chicken.png	9418786	192	195	8	98a64ba702e9dec323e2868c0319b19a4de16ade
 file	assets/minecraft/textures/items/music_disc_tears.png	9459803	180	185	8	638857b3ac3782055e0c429760486cc22c944ba7
+jar	26.4	https://piston-data.mojang.com/v1/objects/4c2bf9e253762186ec9d85a4583ace96caa2a82e/client.jar
+file	assets/minecraft/textures/items/music_disc_bounce.png	14509486	217	218	8	5c2d5058a5c04205322e700657be69233d71ffc5
+file	assets/minecraft/textures/items/music_disc_flurry.png	14511234	207	210	8	f85ec89bcd0512b7b61d109a3937be1b58979411
 jar	a1.2.6	https://piston-data.mojang.com/v1/objects/a68c817afd6c05c253ba5462287c2c19bbb57935/client.jar
 file	assets/minecraft/textures/blocks/old_gravel.png	565024	32919	33669	8	12aebbcead53671e651b3ac4fd3b94e6c61d400b	48,16
 file	assets/etfuturum/textures/blocks/flower_rose.png	565024	32919	33669	8	12aebbcead53671e651b3ac4fd3b94e6c61d400b	192,0
