@@ -39,7 +39,7 @@ final class WoolRecolor {
 	/** Below this row, the shulker model's texture is the creature inside, which is not dyed. */
 	private static final int SHELL_HEIGHT = 52;
 	/** How much of the hue variation between pixels to keep, as the originals are more saturated. */
-	private static final double COLOR_CONTRAST = 0.5;
+	static final double COLOR_CONTRAST = 0.5;
 
 	private WoolRecolor() {}
 
@@ -186,7 +186,7 @@ final class WoolRecolor {
 		}
 	}
 
-	private static double[] toLab(int color) {
+	static double[] toLab(int color) {
 		return toLab(color >> 16 & 255, color >> 8 & 255, color & 255);
 	}
 
@@ -201,7 +201,7 @@ final class WoolRecolor {
 		return new double[]{116 * y - 16, 500 * (x - y), 200 * (y - z)};
 	}
 
-	private static int toRgb(double l, double a, double b) {
+	static int toRgb(double l, double a, double b) {
 		double fy = (l + 16) / 116;
 		double x = inverseLabCurve(fy + a / 500) * 0.95047;
 		double y = inverseLabCurve(fy);

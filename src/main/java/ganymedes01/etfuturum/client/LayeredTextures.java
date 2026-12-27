@@ -129,7 +129,7 @@ final class LayeredTextures {
 		}
 	}
 
-	private static BufferedImage read(InputStream in, String path) throws IOException {
+	static BufferedImage read(InputStream in, String path) throws IOException {
 		if (in == null) throw new FileNotFoundException(path);
 		try {
 			return ImageIO.read(in);

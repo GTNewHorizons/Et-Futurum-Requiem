@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Serves the textures downloaded by {@link MojangAssets}, and the ones made by {@link WoolRecolor} and
- * {@link LayeredTextures}, under the names they would have in our jar.
+ * Serves the textures downloaded by {@link MojangAssets}, and the ones made by {@link WoolRecolor}, {@link LayeredTextures}
+ * and {@link ModdedBoats}, under the names they would have in our jar.
  */
 public class MojangAssetsResourcePack implements IResourcePack {
 
@@ -64,6 +64,10 @@ public class MojangAssetsResourcePack implements IResourcePack {
 		return root.isEmpty() && LayeredTextures.has(resLoc);
 	}
 
+	private boolean isModdedBoat(ResourceLocation resLoc) {
+		return root.isEmpty() && ModdedBoats.has(resLoc);
+	}
+
 	@Override
 	public InputStream getInputStream(ResourceLocation resLoc) throws IOException {
 		if (isBed(resLoc)) {
@@ -71,6 +75,9 @@ public class MojangAssetsResourcePack implements IResourcePack {
 		}
 		if (isLayered(resLoc)) {
 			return LayeredTextures.create(resLoc);
+		}
+		if (isModdedBoat(resLoc)) {
+			return ModdedBoats.create(resLoc);
 		}
 		InputStream in = MojangAssets.open(getPath(resLoc));
 		if (in == null) {
@@ -81,12 +88,12 @@ public class MojangAssetsResourcePack implements IResourcePack {
 
 	@Override
 	public boolean resourceExists(ResourceLocation resLoc) {
-		return isBed(resLoc) || isLayered(resLoc) || MojangAssets.has(getPath(resLoc));
+		return isBed(resLoc) || isLayered(resLoc) || isModdedBoat(resLoc) || MojangAssets.has(getPath(resLoc));
 	}
 
 	@Override
 	public Set<String> getResourceDomains() {
-		return ImmutableSet.of("minecraft", "etfuturum", "ironshulkerbox");
+		return ImmutableSet.of("minecraft", "etfuturum", "ironshulkerbox", "biomesoplenty", "witchery");
 	}
 
 	@Override
