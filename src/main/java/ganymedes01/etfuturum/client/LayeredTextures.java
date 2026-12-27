@@ -25,7 +25,7 @@ final class LayeredTextures {
 	private static final Pattern IRON_SHULKER = Pattern.compile(
 			"ironshulkerbox:textures/model/(\\w+)/shulker_(?:\\w+_)?(iron|copper|silver|gold|diamond|crystal|obsidian)\\.png");
 	private static final Pattern DEEPSLATE_ORE = Pattern.compile("etfuturum:textures/blocks/(.*deepslate.*\\.png)");
-	private static final Pattern SCREEN = Pattern.compile("etfuturum:textures/gui/container/ironshulkerbox/(\\w+)container\\.png");
+	private static final Pattern SCREEN = Pattern.compile("etfuturum:textures/gui/container/iron(?:barrels|shulkerbox)/(\\w+)container\\.png");
 
 	private static final String DEEPSLATE = "textures/blocks/deepslate.png";
 	/** Container screen -> columns, rows */

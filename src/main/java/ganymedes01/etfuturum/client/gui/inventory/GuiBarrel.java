@@ -17,7 +17,7 @@ public class GuiBarrel extends GuiContainer {
 
 	private static final ResourceLocation[] backgrounds = Arrays.stream(BarrelType.VALUES)
 			.map(t -> t.getGuiTextureName() == null ? new ResourceLocation("textures/gui/container/generic_54.png") :
-					new ResourceLocation(String.format("etfuturum:textures/gui/container/ironshulkerbox/%s.png", t.getGuiTextureName())))
+					new ResourceLocation(String.format("etfuturum:textures/gui/container/ironbarrels/%s.png", t.getGuiTextureName())))
 			.toArray(ResourceLocation[]::new);
 	private final IInventory upperChestInventory;
 	private final IInventory lowerChestInventory;
