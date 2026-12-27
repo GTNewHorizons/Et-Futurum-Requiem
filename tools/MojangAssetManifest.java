@@ -22,6 +22,8 @@ import java.util.zip.Inflater;
 /**
  * Turns tools/mojang_assets.txt (version, path in that version's client jar, path in our mod) into
  * src/main/resources/mojang_assets.tsv, which tells the mod which bytes of which jar to download.
+ * "1.14 programmer_art" as the version reads that version's Programmer Art pack instead of its jar. An optional fourth
+ * column "x,y" takes a single 16x16 tile out of an old terrain.png.
  * Run from the repo root with Java 17+: java tools/MojangAssetManifest.java
  */
 public class MojangAssetManifest {
@@ -43,19 +45,28 @@ public class MojangAssetManifest {
 		StringBuilder out = new StringBuilder();
 		int count = 0;
 		for (Map.Entry<String, List<String[]>> version : byVersion.entrySet()) {
-			String id = version.getKey();
+			String source = version.getKey();
+			String id = source.split(" ")[0];
 			String meta = new String(read(find(versions, "\"id\":\\s*\"" + Pattern.quote(id) + "\"[^}]*?\"url\":\\s*\"([^\"]+)\"")), StandardCharsets.UTF_8);
-			String client = find(meta, "\"client\":\\s*(\\{[^}]*\"url\"[^}]*\\})");
-			String url = find(client, "\"url\":\\s*\"([^\"]+)\"")
-					.replace("https://launcher.mojang.com/", "https://piston-data.mojang.com/");
-			Path jar = download(id, url, find(client, "\"sha1\":\\s*\"([^\"]+)\""));
+			String url, sha1;
+			if (source.endsWith(" programmer_art")) {
+				String index = new String(read(find(meta, "\"assetIndex\":\\s*\\{[^}]*?\"url\":\\s*\"([^\"]+)\"")), StandardCharsets.UTF_8);
+				sha1 = find(index, "\"minecraft/resourcepacks/programmer_art\\.zip\":\\s*\\{[^}]*?\"hash\":\\s*\"([^\"]+)\"");
+				url = "https://resources.download.minecraft.net/" + sha1.substring(0, 2) + "/" + sha1;
+			} else {
+				String client = find(meta, "\"client\":\\s*(\\{[^}]*\"url\"[^}]*\\})");
+				url = find(client, "\"url\":\\s*\"([^\"]+)\"")
+						.replace("https://launcher.mojang.com/", "https://piston-data.mojang.com/");
+				sha1 = find(client, "\"sha1\":\\s*\"([^\"]+)\"");
+			}
+			Path jar = download(source, url, sha1);
 
-			out.append("jar\t").append(id).append('\t').append(url).append('\n');
+			out.append("jar\t").append(source).append('\t').append(url).append('\n');
 			try (RandomAccessFile file = new RandomAccessFile(jar.toFile(), "r")) {
 				Map<String, Entry> entries = readCentralDirectory(file);
 				for (String[] parts : version.getValue()) {
 					Entry entry = entries.get(parts[1]);
-					if (entry == null) throw new IOException(id + " has no " + parts[1]);
+					if (entry == null) throw new IOException(source + " has no " + parts[1]);
 					ByteBuffer header = read(file, entry.headerOffset, 30);
 					long offset = entry.headerOffset + 30 + (header.getShort(26) & 0xFFFF) + (header.getShort(28) & 0xFFFF);
 					byte[] data = read(file, offset, entry.compressedSize).array();
@@ -67,13 +78,14 @@ public class MojangAssetManifest {
 						inflater.end();
 					}
 					out.append("file\t").append(parts[2]).append('\t').append(offset).append('\t').append(entry.compressedSize)
-							.append('\t').append(entry.size).append('\t').append(entry.method).append('\t').append(sha1(data)).append('\n');
+							.append('\t').append(entry.size).append('\t').append(entry.method).append('\t').append(sha1(data))
+							.append(parts.length > 3 ? "\t" + parts[3] : "").append('\n');
 					count++;
 				}
 			}
 		}
 		Files.writeString(Path.of("src/main/resources/mojang_assets.tsv"), out);
-		System.out.println("Wrote " + count + " files from " + byVersion.size() + " versions");
+		System.out.println("Wrote " + count + " files from " + byVersion.size() + " sources");
 	}
 
 	private static Path download(String id, String url, String sha1) throws Exception {

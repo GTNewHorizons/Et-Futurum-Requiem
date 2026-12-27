@@ -192,6 +192,20 @@ file	resourcepacks/vanilla_overrides/assets/minecraft/textures/blocks/sponge.png
 file	resourcepacks/vanilla_overrides/assets/minecraft/textures/blocks/tallgrass.png	5578866	352	347	8	8571f68bd4fec8ff0e96e817741e6c295b908b0f
 file	resourcepacks/vanilla_overrides/assets/minecraft/textures/items/door_iron.png	2589334	136	140	8	f8e33275ae8fb6fa321ea899ebb5bca11b37c872
 file	resourcepacks/vanilla_overrides/assets/minecraft/textures/items/door_wood.png	2594288	142	146	8	3ac57d829ec58d0bd7ff7f07d3acaace8592b72d
+jar	1.14 programmer_art	https://resources.download.minecraft.net/46/46e888a8aef870e438963446fc1ff5553307db6d
+file	assets/minecraft/textures/blocks/spruce_trapdoor.png	1175143	257	257	0	fa70fac0b1d026531fb2497532458812ffb84f09
+file	assets/minecraft/textures/blocks/stripped_acacia_log_top.png	954274	365	365	0	bd1d9fb7eeefb44f73ffa060cd509bdc5bf5f5d4
+file	assets/minecraft/textures/blocks/stripped_birch_log_top.png	1219830	439	439	0	99ef9a74eaab95ab58ccd588cbfd3a0a6d9e48b4
+file	assets/minecraft/textures/blocks/stripped_dark_oak_log_top.png	1048281	364	364	0	29989388324a00a5a194222b0cb9e5557a46d326
+file	assets/minecraft/textures/blocks/stripped_jungle_log_top.png	1207625	401	401	0	b44be245dd6f01af1aaf43a402e095c02359a430
+file	assets/minecraft/textures/blocks/stripped_oak_log_top.png	1076487	395	395	0	16356c82bd3798834d5bfa217bcc173c284847a0
+file	assets/minecraft/textures/blocks/stripped_spruce_log_top.png	1208391	368	368	0	ef5a80c64d47b76a231cd3519e3be05b65cf78b2
+file	assets/minecraft/textures/mob_effect/blindness.png	1304277	179	179	8	3e9d5bb2193d1813c59a42d3ea0474dc826360c4
+file	assets/minecraft/textures/mob_effect/glowing.png	1305615	299	294	8	053d4e314a28d11173e5bc8b62faeba7c8b31121
+file	assets/minecraft/textures/mob_effect/health_boost.png	1306284	270	265	8	b501d341176eaf8170ef0839d7f2968086cabe1a
+file	assets/minecraft/textures/mob_effect/levitation.png	1307657	164	164	8	104737d77436efd420a5c3fefff41d1dc4d23723
+file	assets/minecraft/textures/mob_effect/luck.png	1307896	177	177	8	48f18c7ab02b6e772e8cd8e4974eae7fd726b5b6
+file	assets/minecraft/textures/mob_effect/unluck.png	1311582	207	206	8	e21e144bed58db524441d08a42201199a0b89c09
 jar	1.14.4	https://piston-data.mojang.com/v1/objects/8c325a0c5bd674dd747d6ebaa4c791fd363ad8a9/client.jar
 file	assets/minecraft/textures/blocks/barrel_bottom.png	16080187	267	262	8	71b7857f28aed2f61f363feb88c29f2acbb1e0f2
 file	assets/minecraft/textures/blocks/cartography_table_side1.png	16291007	361	356	8	4af9548135491e84edf010f808eaeaa7ee851129
@@ -770,3 +784,5 @@ file	assets/minecraft/textures/blocks/pink_bed_head_end.png	1110349	481	476	8	4a
 file	assets/minecraft/textures/blocks/purple_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
 file	assets/minecraft/textures/blocks/white_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
 file	assets/minecraft/textures/blocks/yellow_bed_head_end.png	1110349	481	476	8	4adf07c7da97029bed7559571bc1fa134b0bffb2
+jar	a1.2.6	https://piston-data.mojang.com/v1/objects/a68c817afd6c05c253ba5462287c2c19bbb57935/client.jar
+file	assets/minecraft/textures/blocks/old_gravel.png	565024	32919	33669	8	12aebbcead53671e651b3ac4fd3b94e6c61d400b	48,16

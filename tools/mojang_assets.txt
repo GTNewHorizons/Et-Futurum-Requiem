@@ -763,3 +763,17 @@
 1.21.10	assets/minecraft/textures/environment/end_flash.png	assets/minecraft/textures/environment/end_flash.png
 1.21.10	assets/minecraft/textures/item/music_disc_lava_chicken.png	assets/minecraft/textures/items/music_disc_lava_chicken.png
 1.21.10	assets/minecraft/textures/item/music_disc_tears.png	assets/minecraft/textures/items/music_disc_tears.png
+a1.2.6	terrain.png	assets/minecraft/textures/blocks/old_gravel.png	48,16
+1.14 programmer_art	assets/minecraft/textures/block/spruce_trapdoor.png	assets/minecraft/textures/blocks/spruce_trapdoor.png
+1.14 programmer_art	assets/minecraft/textures/block/stripped_acacia_log_top.png	assets/minecraft/textures/blocks/stripped_acacia_log_top.png
+1.14 programmer_art	assets/minecraft/textures/block/stripped_birch_log_top.png	assets/minecraft/textures/blocks/stripped_birch_log_top.png
+1.14 programmer_art	assets/minecraft/textures/block/stripped_dark_oak_log_top.png	assets/minecraft/textures/blocks/stripped_dark_oak_log_top.png
+1.14 programmer_art	assets/minecraft/textures/block/stripped_jungle_log_top.png	assets/minecraft/textures/blocks/stripped_jungle_log_top.png
+1.14 programmer_art	assets/minecraft/textures/block/stripped_oak_log_top.png	assets/minecraft/textures/blocks/stripped_oak_log_top.png
+1.14 programmer_art	assets/minecraft/textures/block/stripped_spruce_log_top.png	assets/minecraft/textures/blocks/stripped_spruce_log_top.png
+1.14 programmer_art	assets/minecraft/textures/mob_effect/blindness.png	assets/minecraft/textures/mob_effect/blindness.png
+1.14 programmer_art	assets/minecraft/textures/mob_effect/glowing.png	assets/minecraft/textures/mob_effect/glowing.png
+1.14 programmer_art	assets/minecraft/textures/mob_effect/health_boost.png	assets/minecraft/textures/mob_effect/health_boost.png
+1.14 programmer_art	assets/minecraft/textures/mob_effect/levitation.png	assets/minecraft/textures/mob_effect/levitation.png
+1.14 programmer_art	assets/minecraft/textures/mob_effect/luck.png	assets/minecraft/textures/mob_effect/luck.png
+1.14 programmer_art	assets/minecraft/textures/mob_effect/unluck.png	assets/minecraft/textures/mob_effect/unluck.png
