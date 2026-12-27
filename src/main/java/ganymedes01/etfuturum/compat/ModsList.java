@@ -46,6 +46,7 @@ public enum ModsList {
 	BACKHAND("backhand"),
 	LIQUIDLOGGED("liquidlogged"),
 	DASHBOARD("dashboard"),
+	CARPENTERS_BLOCKS("CarpentersBlocks"),
 
 	NOTFINE("notfine"),
 	NOT_ENOUGH_IDS("neid"),
