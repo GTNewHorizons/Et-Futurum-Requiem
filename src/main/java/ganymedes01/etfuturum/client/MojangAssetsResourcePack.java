@@ -61,7 +61,7 @@ public class MojangAssetsResourcePack implements IResourcePack {
 		if (in == null) {
 			throw new FileNotFoundException(getPath(resLoc));
 		}
-		return in;
+		return WoolRecolor.apply(resLoc.getResourcePath(), in);
 	}
 
 	@Override

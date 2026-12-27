@@ -164,6 +164,9 @@ public class ConfigFunctions extends ConfigBase {
 	public static boolean useStoneHardnessForDeepslate;
 	public static boolean enableDoorRecipeBuffs;
 	public static boolean inventoryBedModels;
+	public static boolean woolColoredConcrete;
+	public static boolean woolColoredConcretePowder;
+	public static boolean woolColoredShulkerBoxes;
 	public static boolean mobSpawnerEgging;
 	public static boolean fireworkRecipeFixes;
     public static boolean petDeathMessages;
@@ -238,6 +241,9 @@ public class ConfigFunctions extends ConfigBase {
 		enableNewTextures = getBoolean("enableNewTextures", catClient, true, "Replace tall grass and sponge textures with modern version");
 		enableLangReplacements = getBoolean("enableLangReplacements", catClient, true, "Replaces some lang keys with a more modern version, such as calling some old wood items \"oak\", calling beds \"Red Bed\", and so on. Full list of replaced keys can be seen in the mod jar at resources/resourcepacks/vanilla_overrides/assets/minecraft/lang");
 		inventoryBedModels = getBoolean("inventoryBedModels", catClient, true, "Render beds with a 3D inventory model instead of a 2D sprite.");
+		woolColoredConcrete = getBoolean("woolColoredConcrete", catClient, true, "Recolor concrete to match the 1.7.10 wool colors. Disable to use Mojang's own colors.");
+		woolColoredConcretePowder = getBoolean("woolColoredConcretePowder", catClient, true, "Recolor concrete powder to match the 1.7.10 wool colors. Disable to use Mojang's own colors.");
+		woolColoredShulkerBoxes = getBoolean("woolColoredShulkerBoxes", catClient, true, "Recolor dyed shulkers and shulker boxes to match the 1.7.10 wool colors. Disable to use Mojang's own colors.");
 
 		//commands
 		enableFillCommand = getBoolean("enableFillCommand", catCommands, true, "Enable the /fill command.");
