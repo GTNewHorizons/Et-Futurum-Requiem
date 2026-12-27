@@ -15,7 +15,6 @@ import cpw.mods.fml.relauncher.SideOnly;
 import ganymedes01.etfuturum.EtFuturum;
 import ganymedes01.etfuturum.client.sound.ModSounds;
 import ganymedes01.etfuturum.core.utils.Utils;
-import ganymedes01.etfuturum.lib.RenderIDs;
 
 public class BlockPointedDripstone extends Block {
 
@@ -143,7 +142,7 @@ public class BlockPointedDripstone extends Block {
 
     @Override
     public int getRenderType() {
-        return RenderIDs.POINTED_DRIPSTONE;
+        return 1;
     }
 
     @Override
