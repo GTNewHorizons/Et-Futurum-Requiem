@@ -229,6 +229,12 @@ public class ComposterHandler extends TemplateRecipeHandler implements ICrafting
         return 1;
     }
 
+    // NEI ignores the mouse below this height, so it has to reach the last loot row
+    @Override
+    public int getRecipeHeight(int recipe) {
+        return outputs.isEmpty() ? 100 : outputs.get(outputs.size() - 1).rely + 18;
+    }
+
     @Override
     public String getOverlayIdentifier() {
         return Reference.MOD_ID + ".composter";
