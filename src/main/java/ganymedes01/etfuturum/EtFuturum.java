@@ -454,6 +454,15 @@ public class EtFuturum {
                 new WeightedRandomChestContent(ModItems.FLURRY_RECORD.get(), 0, 1, 1, 1));
         }
 
+        if (ConfigBlocksItems.enableRelic) {
+            ChestGenHooks.addItem(
+                ChestGenHooks.STRONGHOLD_CORRIDOR,
+                new WeightedRandomChestContent(ModItems.RELIC_RECORD.get(), 0, 1, 1, 1));
+            ChestGenHooks.addItem(
+                ChestGenHooks.DUNGEON_CHEST,
+                new WeightedRandomChestContent(ModItems.RELIC_RECORD.get(), 0, 1, 1, 1));
+        }
+
         if (ConfigBlocksItems.enable5) {
             ChestGenHooks.addItem(
                 ChestGenHooks.STRONGHOLD_CORRIDOR,
@@ -950,6 +959,7 @@ public class EtFuturum {
         config.addSoundEvent(ver, "music_disc.5", "record");
         config.addSoundEvent(ver, "music_disc.bounce", "record");
         config.addSoundEvent(ver, "music_disc.flurry", "record");
+        config.addSoundEvent(ver, "music_disc.relic", "record");
 
         config.addSoundEvent(ver, "item.elytra.flying", "player");
         config.addSoundEvent(ver, "enchant.thorns.hit", "player");

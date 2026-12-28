@@ -416,6 +416,7 @@ public class ModRecipes {
         registerOre("record", ModItems.FIVE_RECORD.get());
         registerOre("record", ModItems.BOUNCE_RECORD.get());
         registerOre("record", ModItems.FLURRY_RECORD.get());
+        registerOre("record", ModItems.RELIC_RECORD.get());
 
         registerOre("gemAmethyst", ModItems.AMETHYST_SHARD.get());
         registerOre("blockGlassTinted", ModBlocks.TINTED_GLASS.newItemStack());
