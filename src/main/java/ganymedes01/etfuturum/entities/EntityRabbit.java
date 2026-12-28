@@ -1,152 +1,79 @@
 package ganymedes01.etfuturum.entities;
 
-import java.util.Arrays;
-import java.util.List;
-
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockCarrot;
+import net.minecraft.block.material.Material;
 import net.minecraft.entity.EntityAgeable;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackOnCollide;
-import net.minecraft.entity.ai.EntityAIAvoidEntity;
 import net.minecraft.entity.ai.EntityAIMate;
 import net.minecraft.entity.ai.EntityAIPanic;
 import net.minecraft.entity.ai.EntityAISwimming;
 import net.minecraft.entity.ai.EntityAITempt;
 import net.minecraft.entity.ai.EntityAIWander;
 import net.minecraft.entity.ai.EntityAIWatchClosest;
-import net.minecraft.entity.ai.EntityJumpHelper;
-import net.minecraft.entity.ai.EntityMoveHelper;
 import net.minecraft.entity.passive.EntityAnimal;
-import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.pathfinding.PathEntity;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraftforge.common.BiomeDictionary;
 
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import ganymedes01.etfuturum.ModItems;
-import ganymedes01.etfuturum.core.utils.helpers.BlockPos;
-import ganymedes01.etfuturum.entities.ai.EntityAIMoveToBlock;
+import ganymedes01.etfuturum.entities.ai.EntityAIRabbitEatCrops;
+import ganymedes01.etfuturum.entities.ai.EntityAIRabbitFlee;
 import ganymedes01.etfuturum.lib.Reference;
 
 public class EntityRabbit extends EntityAnimal {
 
-    private int jumpTicks = 0;
-    private int jumpDuration = 0;
-    boolean field_175536_bo = false;
-    private boolean wasOnGround = false;
-    private int currentMoveTypeDuration = 0;
-    private EntityRabbit.EnumMoveType moveType;
-    int carrotTicks;
+    // These numbers are saved
+    private static final int BROWN = 0;
+    private static final int WHITE = 1;
+    private static final int BLACK = 2;
+    private static final int WHITE_SPLOTCHED = 3;
+    private static final int GOLD = 4;
+    private static final int SALT = 5;
+
+    private static final int WATCHER_TYPE = 18;
+    private static final byte STATUS_HOP = 1;
+    private static final int HOP_ANIMATION_TICKS = 15;
+
+    private static final double WANDER_SPEED = 0.6D;
+    private static final double SWIM_SPEED = 1.5D;
+    private static final double FLEE_SPEED = 2.2D;
+
+    /** Counts down after a meal, it is hungry at 0. */
+    private int moreCarrotTicks;
+    private int ticksOnGround;
+    /** Whether it bumped into something since the last hop. */
+    private boolean blocked;
+    /** In ticksExisted, only known to the client. */
+    private int lastHop = -HOP_ANIMATION_TICKS;
 
     public EntityRabbit(World world) {
         super(world);
-        moveType = EntityRabbit.EnumMoveType.HOP;
-        carrotTicks = 0;
         setSize(0.4F, 0.5F);
-        jumpHelper = new EntityRabbit.RabbitJumpHelper(this);
-        moveHelper = new EntityRabbit.RabbitMoveHelper();
         getNavigator().setAvoidsWater(true);
-        // navigator.func_179678_a(2.5F);
+
+        // Lower numbers are more urgent
         tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new EntityRabbit.AIPanic(1.33D));
+        tasks.addTask(1, new EntityAIPanic(this, FLEE_SPEED));
         tasks.addTask(2, new EntityAIMate(this, 0.8D));
-        tasks.addTask(3, new EntityAITempt(this, 1.0D, Items.carrot, false));
-        tasks.addTask(5, new EntityRabbit.AIRaidFarm());
-        tasks.addTask(5, new EntityAIWander(this, 0.6D));
-        tasks.addTask(11, new EntityAIWatchClosest(this, EntityPlayer.class, 10.0F));
-        tasks.addTask(4, new EntityAIAvoidEntity(this, EntityWolf.class, 16.0F, 1.33D, 1.33D));
-        tasks.addTask(4, new EntityAIAvoidEntity(this, EntityPlayer.class, 16.0F, 0.8D, 1.33D));
-        setMovementSpeed(0.0D);
-    }
-
-    @Override
-    public EntityMoveHelper getMoveHelper() {
-        return super.getMoveHelper();
-    }
-
-    @Override
-    public EntityJumpHelper getJumpHelper() {
-        return super.getJumpHelper();
-    }
-
-    public void setMoveType(EntityRabbit.EnumMoveType type) {
-        moveType = type;
-    }
-
-    public float getJumpCompletion(float p_175521_1_) {
-        return jumpDuration == 0 ? 0.0F : (jumpTicks + p_175521_1_) / jumpDuration;
-    }
-
-    public void setMovementSpeed(double newSpeed) {
-        getNavigator().setSpeed(newSpeed);
-        getMoveHelper().setMoveTo(getMoveHelper().posX, getMoveHelper().posY, getMoveHelper().posZ, newSpeed);
-    }
-
-    public void setJumping(boolean jump, EntityRabbit.EnumMoveType moveTypeIn) {
-        super.setJumping(jump);
-
-        if (!jump) {
-            if (moveType == EntityRabbit.EnumMoveType.ATTACK) moveType = EntityRabbit.EnumMoveType.HOP;
-        } else {
-            setMovementSpeed(1.5D * moveTypeIn.getSpeed());
-            playSound(
-                getJumpingSound(),
-                getSoundVolume(),
-                ((rand.nextFloat() - rand.nextFloat()) * 0.2F + 1.0F) * 0.8F);
-        }
-
-        field_175536_bo = jump;
-    }
-
-    public void doMovementAction(EntityRabbit.EnumMoveType movetype) {
-        setJumping(true, movetype);
-        jumpDuration = movetype.func_180073_d();
-        jumpTicks = 0;
-    }
-
-    @Override
-    protected void entityInit() {
-        super.entityInit();
-        dataWatcher.addObject(18, (byte) 0);
-    }
-
-    @Override
-    public IEntityLivingData onSpawnWithEgg(IEntityLivingData livingdata) {
-        BiomeGenBase biome = worldObj.getBiomeGenForCoords((int) posX, (int) posZ);
-        List<BiomeDictionary.Type> types = Arrays.asList(BiomeDictionary.getTypesForBiome(biome));
-        if (types.contains(BiomeDictionary.Type.SANDY)) {
-            setRabbitType(RabbitTypes.GOLD.ordinal());
-        } else if (types.contains(BiomeDictionary.Type.SNOWY)) {
-            setRabbitType(rand.nextBoolean() ? RabbitTypes.WHITE.ordinal() : RabbitTypes.WHITE_SPLOTCHED.ordinal());
-        } else if (types.contains(BiomeDictionary.Type.PLAINS) || types.contains(BiomeDictionary.Type.FOREST)) {
-            int type = rand.nextInt(3);
-            switch (type) {
-                case 0:
-                    type = RabbitTypes.BLACK.ordinal();
-                    break;
-                case 1:
-                    type = RabbitTypes.BROWN.ordinal();
-                    break;
-                case 2:
-                    type = RabbitTypes.SALT.ordinal();
-                    break;
-            }
-            setRabbitType(type);
-        } else {
-            setRabbitType(rand.nextInt(6));
-        }
-        return super.onSpawnWithEgg(livingdata);
+        tasks.addTask(3, new EntityAITempt(this, 1D, Items.carrot, false));
+        tasks.addTask(3, new EntityAITempt(this, 1D, Items.golden_carrot, false));
+        tasks.addTask(3, new EntityAITempt(this, 1D, Item.getItemFromBlock(Blocks.yellow_flower), false));
+        tasks.addTask(4, new EntityAIRabbitFlee(this, FLEE_SPEED));
+        tasks.addTask(5, new EntityAIRabbitEatCrops(this, 0.7D));
+        tasks.addTask(6, new EntityAIWander(this, WANDER_SPEED));
+        tasks.addTask(7, new EntityAIWatchClosest(this, EntityPlayer.class, 10F));
     }
 
     @Override
@@ -155,401 +82,105 @@ public class EntityRabbit extends EntityAnimal {
     }
 
     @Override
-    public void updateAITasks() {
-        super.updateAITasks();
-
-        if (getMoveHelper().getSpeed() > 0.8D) setMoveType(EntityRabbit.EnumMoveType.SPRINT);
-        else if (moveType != EntityRabbit.EnumMoveType.ATTACK) setMoveType(EntityRabbit.EnumMoveType.HOP);
-
-        if (currentMoveTypeDuration > 0) currentMoveTypeDuration--;
-
-        if (carrotTicks > 0) {
-            carrotTicks -= rand.nextInt(3);
-
-            if (carrotTicks < 0) carrotTicks = 0;
-        }
-
-        if (onGround) {
-            if (!wasOnGround) {
-                setJumping(false, EntityRabbit.EnumMoveType.NONE);
-                checkLandingDelay();
-            }
-
-            EntityJumpHelper jumpHelper = getJumpHelper();
-
-            if (jumpHelper instanceof RabbitJumpHelper rabbitJumpHelper) {
-                if (!rabbitJumpHelper.getIsJumping()) {
-                    if (!getNavigator().noPath() && currentMoveTypeDuration == 0) {
-                        PathEntity pathentity = getNavigator().getPath();
-                        Vec3 vec3 = Vec3
-                            .createVectorHelper(getMoveHelper().posX, getMoveHelper().posY, getMoveHelper().posZ);
-
-                        if (pathentity != null && pathentity.getCurrentPathIndex() < pathentity.getCurrentPathLength())
-                            vec3 = pathentity.getPosition(this);
-
-                        calculateRotationYaw(vec3.xCoord, vec3.zCoord);
-                        doMovementAction(moveType);
-                    }
-                } else if (!rabbitJumpHelper.canJump()) {
-                    enableJumpControl();
-                }
-            }
-        }
-
-        wasOnGround = onGround;
-    }
-
-    private void calculateRotationYaw(double p_175533_1_, double p_175533_3_) {
-        rotationYaw = (float) (Math.atan2(p_175533_3_ - posZ, p_175533_1_ - posX) * 180.0D / Math.PI) - 90.0F;
-    }
-
-    private void enableJumpControl() {
-        if (getJumpHelper() instanceof RabbitJumpHelper rabbitJumpHelper) {
-            rabbitJumpHelper.setCanJump(true);
-        }
-    }
-
-    private void disableJumpControl() {
-        if (getJumpHelper() instanceof RabbitJumpHelper rabbitJumpHelper) {
-            rabbitJumpHelper.setCanJump(false);
-        }
-    }
-
-    private void updateMoveTypeDuration() {
-        currentMoveTypeDuration = getMoveTypeDuration();
-    }
-
-    private void checkLandingDelay() {
-        updateMoveTypeDuration();
-        disableJumpControl();
-    }
-
-    @Override
-    public void onLivingUpdate() {
-        super.onLivingUpdate();
-
-        if (jumpTicks != jumpDuration) {
-            if (jumpTicks == 0 && !worldObj.isRemote) worldObj.setEntityState(this, (byte) 1);
-
-            jumpTicks++;
-        } else if (jumpDuration != 0) {
-            jumpTicks = 0;
-            jumpDuration = 0;
-        }
-    }
-
-    @Override
     protected void applyEntityAttributes() {
         super.applyEntityAttributes();
-        getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(3.0);
-        getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(0.3);
+        getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(3D);
+        getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(0.3D);
     }
 
     @Override
-    public void writeEntityToNBT(NBTTagCompound nbt) {
-        super.writeEntityToNBT(nbt);
-        nbt.setInteger("RabbitType", getRabbitType());
-        nbt.setInteger("MoreCarrotTicks", carrotTicks);
+    protected void entityInit() {
+        super.entityInit();
+        dataWatcher.addObject(WATCHER_TYPE, BROWN);
+    }
+
+    public int getRabbitType() {
+        return dataWatcher.getWatchableObjectInt(WATCHER_TYPE);
+    }
+
+    private void setRabbitType(int type) {
+        dataWatcher.updateObject(WATCHER_TYPE, type);
     }
 
     @Override
-    public void readEntityFromNBT(NBTTagCompound nbt) {
-        super.readEntityFromNBT(nbt);
-        setRabbitType(nbt.getInteger("RabbitType"));
-        carrotTicks = nbt.getInteger("MoreCarrotTicks");
-    }
-
-    protected String getJumpingSound() {
-        return Reference.MCAssetVer + ":entity.rabbit.jump";
+    public void writeEntityToNBT(NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        tag.setInteger("RabbitType", getRabbitType());
+        tag.setInteger("MoreCarrotTicks", moreCarrotTicks);
     }
 
     @Override
-    protected String getLivingSound() {
-        return Reference.MCAssetVer + ":entity.rabbit.ambient";
+    public void readEntityFromNBT(NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        setRabbitType(tag.getInteger("RabbitType"));
+        moreCarrotTicks = tag.getInteger("MoreCarrotTicks");
     }
+
+    // Spawning and breeding
 
     @Override
-    protected String getHurtSound() {
-        return Reference.MCAssetVer + ":entity.rabbit.hurt";
+    public boolean getCanSpawnHere() {
+        int x = MathHelper.floor_double(posX);
+        int y = MathHelper.floor_double(boundingBox.minY);
+        int z = MathHelper.floor_double(posZ);
+        Block ground = worldObj.getBlock(x, y - 1, z);
+        return (ground == Blocks.grass || ground == Blocks.sand || ground == Blocks.snow || ground == Blocks.snow_layer)
+            && worldObj.getFullBlockLightValue(x, y, z) > 8
+            && worldObj.checkNoEntityCollision(boundingBox)
+            && worldObj.getCollidingBoundingBoxes(this, boundingBox)
+                .isEmpty()
+            && !worldObj.isAnyLiquid(boundingBox);
     }
 
+    /** The first of a group picks the colour, the others are its young. */
     @Override
-    protected String getDeathSound() {
-        return Reference.MCAssetVer + ":entity.rabbit.death";
+    public IEntityLivingData onSpawnWithEgg(IEntityLivingData data) {
+        data = super.onSpawnWithEgg(data);
+        if (data instanceof SpawnGroup) {
+            setGrowingAge(-24000);
+        } else {
+            data = new SpawnGroup(pickTypeForBiome());
+        }
+        setRabbitType(((SpawnGroup) data).type);
+        return data;
     }
 
-    @Override
-    protected void dropFewItems(boolean hitRencently, int fortune) {
-        int j = rand.nextInt(2) + rand.nextInt(1 + fortune);
+    private static class SpawnGroup implements IEntityLivingData {
 
-        for (int i = 0; i < j; i++) dropItem(ModItems.RABBIT_HIDE.get(), 1);
+        private final int type;
 
-        j = rand.nextInt(2);
-
-        for (int i = 0; i < j; i++) if (isBurning()) dropItem(ModItems.RABBIT_COOKED.get(), 1);
-        else dropItem(ModItems.RABBIT_RAW.get(), 1);
-
-        if (rand.nextInt(100) <= 10 + fortune) entityDropItem(new ItemStack(ModItems.RABBIT_FOOT.get()), 0.0F);
+        private SpawnGroup(int type) {
+            this.type = type;
+        }
     }
 
-    private boolean isRabbitBreedingItem(Item item) {
-        return item == Items.carrot || item == Items.golden_carrot
-            || item == Item.getItemFromBlock(Blocks.yellow_flower);
-    }
-
-    @Override
-    public boolean isBreedingItem(ItemStack stack) {
-        return stack != null && isRabbitBreedingItem(stack.getItem());
-    }
-
-    public byte getRabbitType() {
-        return dataWatcher.getWatchableObjectByte(18);
-    }
-
-    public void setRabbitType(int type) {
-        dataWatcher.updateObject(18, (byte) type);
+    private int pickTypeForBiome() {
+        BiomeGenBase biome = worldObj
+            .getBiomeGenForCoords(MathHelper.floor_double(posX), MathHelper.floor_double(posZ));
+        int roll = rand.nextInt(100);
+        if (BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.SNOWY)) {
+            return roll < 80 ? WHITE : WHITE_SPLOTCHED;
+        }
+        if (BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.SANDY)) return GOLD;
+        return roll < 50 ? BROWN : roll < 90 ? SALT : BLACK;
     }
 
     @Override
     public EntityAgeable createChild(EntityAgeable mate) {
-        EntityRabbit baby = new EntityRabbit(worldObj);
-        if (mate instanceof EntityRabbit)
-            baby.setRabbitType(rand.nextBoolean() ? getRabbitType() : ((EntityRabbit) mate).getRabbitType());
-        return baby;
-    }
-
-    boolean isCarrotEaten() {
-        return carrotTicks == 0;
-    }
-
-    protected int getMoveTypeDuration() {
-        return moveType.getDuration();
-    }
-
-    protected void createRunningParticles() {
-        // int i = MathHelper.floor_double(posX);
-        // int j = MathHelper.floor_double(posY - 0.20000000298023224D);
-        // int k = MathHelper.floor_double(posZ);
-        // BlockPos blockpos = new BlockPos(i, j, k);
-        // IBlockState iblockstate = worldObj.getBlockState(blockpos);
-        // Block block = iblockstate.getBlock();
-        //
-        // if (block.getRenderType() != -1)
-        // worldObj.spawnParticle(EnumParticleTypes.BLOCK_CRACK, posX + (rand.nextFloat() - 0.5D) * width,
-        // this.getEntityBoundingBox().minY + 0.1D, posZ + (rand.nextFloat() - 0.5D) * width, -motionX * 4.0D, 1.5D,
-        // -motionZ * 4.0D, new int[] { Block.getStateId(iblockstate) });
+        EntityRabbit child = new EntityRabbit(worldObj);
+        if (rand.nextInt(20) == 0) {
+            child.setRabbitType(pickTypeForBiome());
+        } else {
+            child.setRabbitType((rand.nextBoolean() ? this : (EntityRabbit) mate).getRabbitType());
+        }
+        return child;
     }
 
     @Override
-    public void handleHealthUpdate(byte id) {
-        if (id == 1) {
-            createRunningParticles();
-            jumpDuration = 10;
-            jumpTicks = 0;
-        } else super.handleHealthUpdate(id);
-    }
-
-    class AIEvilAttack extends EntityAIAttackOnCollide {
-
-        public AIEvilAttack() {
-            super(EntityRabbit.this, EntityLivingBase.class, 1.4D, true);
-        }
-
-        protected double getAttackReachSqr(EntityLivingBase attackTarget) {
-            return 4.0F + attackTarget.width;
-        }
-    }
-
-    class AIPanic extends EntityAIPanic {
-
-        private final double speed;
-        private final EntityRabbit theEntity = EntityRabbit.this;
-
-        public AIPanic(double speed) {
-            super(EntityRabbit.this, speed);
-            this.speed = speed;
-        }
-
-        @Override
-        public void updateTask() {
-            super.updateTask();
-            theEntity.setMovementSpeed(speed);
-        }
-    }
-
-    enum EnumMoveType {
-
-        NONE(0.0F, 0.0F, 30, 1),
-        HOP(0.8F, 0.2F, 20, 10),
-        STEP(1.0F, 0.45F, 14, 14),
-        SPRINT(1.75F, 0.4F, 1, 8),
-        ATTACK(2.0F, 0.7F, 7, 8);
-
-        private final float speed;
-        private final float field_180077_g;
-        private final int duration;
-        private final int field_180085_i;
-
-        EnumMoveType(float typeSpeed, float p_i45866_4_, int typeDuration, int p_i45866_6_) {
-            speed = typeSpeed;
-            field_180077_g = p_i45866_4_;
-            duration = typeDuration;
-            field_180085_i = p_i45866_6_;
-        }
-
-        public float getSpeed() {
-            return speed;
-        }
-
-        public float func_180074_b() {
-            return field_180077_g;
-        }
-
-        public int getDuration() {
-            return duration;
-        }
-
-        public int func_180073_d() {
-            return field_180085_i;
-        }
-    }
-
-    public class RabbitJumpHelper extends EntityJumpHelper {
-
-        private final EntityRabbit theEntity;
-        private boolean field_180068_d = false;
-
-        public RabbitJumpHelper(EntityRabbit rabbit) {
-            super(rabbit);
-            theEntity = rabbit;
-        }
-
-        public boolean getIsJumping() {
-            return isJumping;
-        }
-
-        public boolean canJump() {
-            return field_180068_d;
-        }
-
-        public void setCanJump(boolean p_180066_1_) {
-            field_180068_d = p_180066_1_;
-        }
-
-        @Override
-        public void doJump() {
-            if (isJumping) {
-                theEntity.doMovementAction(EntityRabbit.EnumMoveType.STEP);
-                isJumping = false;
-            }
-        }
-    }
-
-    class RabbitMoveHelper extends EntityMoveHelper {
-
-        private final EntityRabbit theEntity = EntityRabbit.this;
-        private double posX;
-        private double posY;
-        private double posZ;
-
-        public RabbitMoveHelper() {
-            super(EntityRabbit.this);
-        }
-
-        @Override
-        public void setMoveTo(double p_75642_1_, double p_75642_3_, double p_75642_5_, double p_75642_7_) {
-            super.setMoveTo(p_75642_1_, p_75642_3_, p_75642_5_, p_75642_7_);
-            posX = p_75642_1_;
-            posY = p_75642_3_;
-            posZ = p_75642_5_;
-        }
-
-        public double getX() {
-            return posX;
-        }
-
-        public double getY() {
-            return posY;
-        }
-
-        public double getZ() {
-            return posZ;
-        }
-
-        @Override
-        public void onUpdateMoveHelper() {
-            if (theEntity.onGround && !field_175536_bo) theEntity.setMovementSpeed(0.0D);
-
-            super.onUpdateMoveHelper();
-        }
-    }
-
-    class AIRaidFarm extends EntityAIMoveToBlock {
-
-        private boolean wantsToRaid;
-        private boolean canRaid = false;
-
-        public AIRaidFarm() {
-            super(EntityRabbit.this, 0.699999988079071D, 16);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (runDelay <= 0) {
-                if (!worldObj.getGameRules()
-                    .getGameRuleBooleanValue("mobGriefing")) return false;
-
-                canRaid = false;
-                wantsToRaid = isCarrotEaten();
-            }
-
-            return super.shouldExecute();
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return canRaid && super.continueExecuting();
-        }
-
-        @Override
-        public void updateTask() {
-            super.updateTask();
-            getLookHelper().setLookPosition(
-                destinationBlock.getX() + 0.5D,
-                destinationBlock.getY() + 1,
-                destinationBlock.getZ() + 0.5D,
-                10.0F,
-                getVerticalFaceSpeed());
-
-            if (getIsAboveDestination()) {
-                World world = worldObj;
-                BlockPos blockpos = destinationBlock.up();
-                Block block = world.getBlock(blockpos.getX(), blockpos.getY(), blockpos.getZ());
-                int meta = world.getBlockMetadata(blockpos.getX(), blockpos.getY(), blockpos.getZ());
-
-                if (canRaid && block instanceof BlockCarrot && meta >= 7) {
-                    world.func_147480_a/* breakBlock */(blockpos.getX(), blockpos.getY(), blockpos.getZ(), false);
-                    carrotTicks = 100;
-                }
-
-                canRaid = false;
-                runDelay = 10;
-            }
-        }
-
-        @Override
-        protected boolean shouldMoveTo(World world, BlockPos pos) {
-            pos = pos.up();
-            Block block = world.getBlock(pos.getX(), pos.getY(), pos.getZ());
-            int meta = world.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ());
-
-            if (block instanceof BlockCarrot && meta >= 7 && wantsToRaid && !canRaid) {
-                canRaid = true;
-                return true;
-            }
-
-            return false;
-        }
+    public boolean isBreedingItem(ItemStack stack) {
+        Item item = stack.getItem();
+        return item == Items.carrot || item == Items.golden_carrot
+            || item == Item.getItemFromBlock(Blocks.yellow_flower);
     }
 
     @Override
@@ -557,12 +188,180 @@ public class EntityRabbit extends EntityAnimal {
         return ModEntityList.getEggFromEntity(this);
     }
 
-    private enum RabbitTypes {
-        BROWN,
-        WHITE,
-        BLACK,
-        WHITE_SPLOTCHED,
-        GOLD,
-        SALT
+    /**
+     * Makes room before it grows up. Vanilla only does that afterwards, which left one in the corner of a pen partly
+     * inside the fence, and then it could walk out.
+     */
+    @Override
+    public void setScaleForAge(boolean child) {
+        if (!child && width < 0.4F && !worldObj.isRemote) {
+            moveEntity(-0.2D, 0D, -0.2D);
+        }
+        super.setScaleForAge(child);
+    }
+
+    // Eating
+
+    public boolean isHungry() {
+        return moreCarrotTicks <= 0;
+    }
+
+    public void onCarrotEaten() {
+        moreCarrotTicks = 40;
+    }
+
+    // Moving
+
+    @Override
+    protected void updateAITasks() {
+        float lastYaw = rotationYaw;
+        super.updateAITasks();
+        if (moreCarrotTicks > 0) {
+            moreCarrotTicks = Math.max(0, moreCarrotTicks - rand.nextInt(3));
+        }
+        blocked |= isCollidedHorizontally;
+
+        if (isInWater() || handleLavaMovement()) {
+            jumpMovementFactor = 0.02F; // to get onto the bank
+            if (moveForward > 0F) {
+                setAIMoveSpeed(
+                    (float) (SWIM_SPEED
+                        * getEntityAttribute(SharedMonsterAttributes.movementSpeed).getAttributeValue()));
+            }
+        } else if (onGround) {
+            // Vanilla would walk now, and jump if the next waypoint is higher
+            boolean high = isJumping || blocked;
+            setMoveForward(0F);
+            setJumping(false);
+
+            boolean fleeing = getMoveHelper().getSpeed() == FLEE_SPEED;
+            boolean rested = ++ticksOnGround > (fleeing ? 3 : 10);
+            boolean turned = Math.abs(rotationYaw - lastYaw) < 5F;
+            if (rested && turned && !getNavigator().noPath()) {
+                hop(high);
+            }
+        } else {
+            rotationYaw = lastYaw;
+            ticksOnGround = 0;
+        }
+    }
+
+    private void hop(boolean high) {
+        jump();
+        if (!high) {
+            boolean wandering = getMoveHelper().getSpeed() == WANDER_SPEED;
+            motionY -= (wandering ? 0.135D : 0.038D) + (isChild() ? 0.04D : 0D);
+        }
+        // A block it hops onto stops it at first, so only then it also moves forward in the air
+        jumpMovementFactor = high ? 0.02F : 0F;
+
+        double speed = getAIMoveSpeed();
+        double push = speed * (0.5D + 0.7D * speed) + (isChild() ? 0.03D : 0D);
+        // It gets about 5 times as far as this push. Not past the waypoint, or it would circle around it.
+        Vec3 waypoint = getNavigator().getPath()
+            .getPosition(this);
+        push = Math.min(push, getDistance(waypoint.xCoord, posY, waypoint.zCoord) / 5D);
+        double yaw = Math.toRadians(rotationYaw);
+        motionX -= Math.sin(yaw) * push;
+        motionZ += Math.cos(yaw) * push;
+
+        blocked = false;
+        worldObj.setEntityState(this, STATUS_HOP);
+        playSound(rabbitSound("jump"), 1F, 0.64F + rand.nextFloat() * 0.32F);
+    }
+
+    /** Vanilla only turns the body of a mob while it moves, but this one turns before it hops. */
+    @Override
+    protected float func_110146_f(float bodyYaw, float distance) {
+        distance = super.func_110146_f(bodyYaw, distance);
+        if (rotationYaw != prevRotationYaw) {
+            renderYawOffset = rotationYaw;
+        }
+        return distance;
+    }
+
+    /**
+     * Vanilla only looks for water from 0.4 above the feet to 0.4 below the top. That is nothing in one this small, so
+     * it would not swim up from deep water.
+     */
+    @Override
+    public boolean handleWaterMovement() {
+        inWater = super.handleWaterMovement() || worldObj
+            .getBlock(
+                MathHelper.floor_double(posX),
+                MathHelper.floor_double(boundingBox.minY + height / 2F),
+                MathHelper.floor_double(posZ))
+            .getMaterial() == Material.water;
+        return inWater;
+    }
+
+    /** Its own hops do not count as falls, or they would trample the farmland the carrots are on. */
+    @Override
+    protected void updateFallState(double fallen, boolean landed) {
+        if (landed && fallDistance < 1.5F) {
+            fallDistance = 0F;
+        }
+        super.updateFallState(fallen, landed);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void handleHealthUpdate(byte state) {
+        if (state != STATUS_HOP) {
+            super.handleHealthUpdate(state);
+            return;
+        }
+        lastHop = ticksExisted;
+        int x = MathHelper.floor_double(posX);
+        int y = MathHelper.floor_double(boundingBox.minY - 0.2D);
+        int z = MathHelper.floor_double(posZ);
+        Block ground = worldObj.getBlock(x, y, z);
+        if (ground.getMaterial() != Material.air) {
+            double yaw = Math.toRadians(rotationYaw);
+            worldObj.spawnParticle(
+                "blockcrack_" + Block.getIdFromBlock(ground) + "_" + worldObj.getBlockMetadata(x, y, z),
+                posX + (rand.nextFloat() - 0.5D) * width,
+                boundingBox.minY + 0.1D,
+                posZ + (rand.nextFloat() - 0.5D) * width,
+                Math.sin(yaw),
+                1.5D,
+                -Math.cos(yaw));
+        }
+    }
+
+    /** How much of the animation of the last hop is over, from 0 to 1. */
+    public float getHopProgress(float partialTicks) {
+        return Math.min((ticksExisted - lastHop + partialTicks) / HOP_ANIMATION_TICKS, 1F);
+    }
+
+    // Drops and sounds
+
+    @Override
+    protected void dropFewItems(boolean killedByPlayer, int looting) {
+        dropItem(ModItems.RABBIT_HIDE.get(), rand.nextInt(2) + rand.nextInt(looting + 1));
+        Item meat = (isBurning() ? ModItems.RABBIT_COOKED : ModItems.RABBIT_RAW).get();
+        dropItem(meat, 1 + rand.nextInt(looting + 1));
+        if (killedByPlayer && rand.nextFloat() < 0.1F + 0.03F * looting) {
+            dropItem(ModItems.RABBIT_FOOT.get(), 1);
+        }
+    }
+
+    @Override
+    protected String getLivingSound() {
+        return rabbitSound("ambient");
+    }
+
+    @Override
+    protected String getHurtSound() {
+        return rabbitSound("hurt");
+    }
+
+    @Override
+    protected String getDeathSound() {
+        return rabbitSound("death");
+    }
+
+    private static String rabbitSound(String name) {
+        return Reference.MCAssetVer + ":entity.rabbit." + name;
     }
 }
