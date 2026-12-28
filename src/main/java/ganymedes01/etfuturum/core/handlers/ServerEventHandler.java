@@ -1794,6 +1794,8 @@ public class ServerEventHandler {
                 if (ArrayUtils.contains(biomeTags, BiomeDictionary.Type.SNOWY)) {
                     EntityStray stray = new EntityStray(world);
                     replaceEntity(entity, stray, world, event);
+                    // Already in the world by the time this event fires
+                    entity.setDead();
                     stray.onSpawnWithEgg(null);
                     event.setResult(Result.DENY);
                 }
@@ -1809,6 +1811,7 @@ public class ServerEventHandler {
                         && ArrayUtils.contains(biomeTags, BiomeDictionary.Type.SANDY)) {
                         EntityHusk husk = new EntityHusk(world);
                         replaceEntity(entity, husk, world, event);
+                        entity.setDead();
                         husk.onSpawnWithEgg(null);
                         event.setResult(Result.DENY);
                     }
