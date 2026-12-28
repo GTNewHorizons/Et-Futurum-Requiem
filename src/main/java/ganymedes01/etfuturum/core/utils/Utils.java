@@ -18,14 +18,11 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.MathHelper;
-import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.IBlockAccess;
-import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -148,93 +145,6 @@ public class Utils {
 
     public static UUID getUUIDFromTag(NBTTagCompound tag) {
         return new UUID(tag.getLong("M"), tag.getLong("L"));
-    }
-
-    // Copied from 1.9 ProjectileHelper.class
-    public static MovingObjectPosition forwardsRaycast(Entity p_188802_0_, boolean p_188802_1_, boolean p_188802_2_,
-        Entity p_188802_3_) {
-        double d0 = p_188802_0_.posX;
-        double d1 = p_188802_0_.posY;
-        double d2 = p_188802_0_.posZ;
-        double d3 = p_188802_0_.motionX;
-        double d4 = p_188802_0_.motionY;
-        double d5 = p_188802_0_.motionZ;
-        World world = p_188802_0_.worldObj;
-        Vec3 vec3d = Vec3.createVectorHelper(d0, d1, d2);
-        Vec3 vec3d1 = Vec3.createVectorHelper(d0 + d3, d1 + d4, d2 + d5);
-        MovingObjectPosition raytraceresult = world
-            .func_147447_a/* rayTraceBlocks */(vec3d, vec3d1, false, true, false);
-
-        if (p_188802_1_) {
-            if (raytraceresult != null) {
-                vec3d1 = Vec3.createVectorHelper(
-                    raytraceresult.hitVec.xCoord,
-                    raytraceresult.hitVec.yCoord,
-                    raytraceresult.hitVec.zCoord);
-            }
-
-            Entity entity = null;
-            List<Entity> list = world.getEntitiesWithinAABBExcludingEntity(
-                p_188802_0_,
-                p_188802_0_.boundingBox.addCoord(d3, d4, d5)
-                    .expand(1, 1, 1));
-            double d6 = 0.0D;
-
-            for (int i = 0; i < list.size(); ++i) {
-                Entity entity1 = list.get(i);
-
-                if (entity1.canBeCollidedWith() && (p_188802_2_ || !entity1.isEntityEqual(p_188802_3_))
-                    && !entity1.noClip) {
-                    AxisAlignedBB axisalignedbb = entity1.boundingBox
-                        .expand(0.30000001192092896D, 0.30000001192092896D, 0.30000001192092896D);
-                    MovingObjectPosition raytraceresult1 = axisalignedbb.calculateIntercept(vec3d, vec3d1);
-
-                    if (raytraceresult1 != null) {
-                        double d7 = vec3d.squareDistanceTo(raytraceresult1.hitVec);
-
-                        if (d7 < d6 || d6 == 0.0D) {
-                            entity = entity1;
-                            d6 = d7;
-                        }
-                    }
-                }
-            }
-
-            if (entity != null) {
-                raytraceresult = new MovingObjectPosition(entity);
-            }
-        }
-
-        return raytraceresult;
-    }
-
-    public static void rotateTowardsMovement(Entity p_188803_0_, float p_188803_1_) {
-        double d0 = p_188803_0_.motionX;
-        double d1 = p_188803_0_.motionY;
-        double d2 = p_188803_0_.motionZ;
-        float f = MathHelper.sqrt_double(d0 * d0 + d2 * d2);
-        p_188803_0_.rotationYaw = (float) (Math.atan2(d2, d0) * (180D / Math.PI)) + 90.0F;
-
-        for (p_188803_0_.rotationPitch = (float) (Math.atan2(f, d1) * (180D / Math.PI))
-            - 90.0F; p_188803_0_.rotationPitch - p_188803_0_.prevRotationPitch
-                < -180.0F; p_188803_0_.prevRotationPitch -= 360.0F) {}
-
-        while (p_188803_0_.rotationPitch - p_188803_0_.prevRotationPitch >= 180.0F) {
-            p_188803_0_.prevRotationPitch += 360.0F;
-        }
-
-        while (p_188803_0_.rotationYaw - p_188803_0_.prevRotationYaw < -180.0F) {
-            p_188803_0_.prevRotationYaw -= 360.0F;
-        }
-
-        while (p_188803_0_.rotationYaw - p_188803_0_.prevRotationYaw >= 180.0F) {
-            p_188803_0_.prevRotationYaw += 360.0F;
-        }
-
-        p_188803_0_.rotationPitch = p_188803_0_.prevRotationPitch
-            + (p_188803_0_.rotationPitch - p_188803_0_.prevRotationPitch) * p_188803_1_;
-        p_188803_0_.rotationYaw = p_188803_0_.prevRotationYaw
-            + (p_188803_0_.rotationYaw - p_188803_0_.prevRotationYaw) * p_188803_1_;
     }
 
     public static float lerp(float delta, float start, float end) {
