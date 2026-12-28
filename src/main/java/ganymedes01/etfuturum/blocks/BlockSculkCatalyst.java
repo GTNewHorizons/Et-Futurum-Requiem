@@ -24,6 +24,7 @@ public class BlockSculkCatalyst extends BaseBlock {
         setNames("sculk_catalyst");
         setHardness(3.0F);
         setResistance(3.0F);
+        setLightLevel(6 / 15F);
         setBlockSound(ModSounds.soundSculkCatalyst);
     }
 

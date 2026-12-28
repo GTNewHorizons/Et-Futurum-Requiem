@@ -1506,7 +1506,8 @@ public enum ModBlocks {
     CRYING_OBSIDIAN(ConfigBlocksItems.enableCryingObsidian, new BaseBlock(Material.rock).setNames("crying_obsidian")
         .setToolClass("pickaxe", 3)
         .setHardness(50.0F)
-        .setResistance(2000.0F)),
+        .setResistance(2000.0F)
+        .setLightLevel(10 / 15F)),
     ROSE(ConfigTweaks.enableRoses, new BlockOldRose()),
     OLD_GRAVEL(ConfigTweaks.enableOldGravel, new BlockOldGravel()),
 
