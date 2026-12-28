@@ -32,16 +32,16 @@ public class DispenserBehaviourShulkerBox extends BehaviorDefaultDispenseItem {
             box.facing = enumfacing != EnumFacing.UP && coords.getWorld()
                 .getBlock(x, y - 1, z) == Blocks.air ? (byte) enumfacing.ordinal() : 1;
             if (stack.hasTagCompound()) {
-                box.type = TileEntityShulkerBox.ShulkerBoxType.VALUES[stack.getTagCompound()
-                    .getByte("Type")];
+                box.type = TileEntityShulkerBox.ShulkerBoxType.get(
+                    stack.getTagCompound()
+                        .getByte("Type"));
 
                 NBTTagList nbttaglist = stack.getTagCompound()
                     .getTagList("Items", 10);
                 box.chestContents = new ItemStack[box.getSizeInventory()];
                 Utils.loadItemStacksFromNBT(nbttaglist, box.chestContents);
 
-                box.color = stack.getTagCompound()
-                    .getByte("Color");
+                box.color = TileEntityShulkerBox.getColor(stack.getTagCompound());
 
                 if (stack.hasDisplayName()) {
                     box.setCustomName(stack.getDisplayName()); // setCustomName
