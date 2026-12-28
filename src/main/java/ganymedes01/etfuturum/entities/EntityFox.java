@@ -87,6 +87,8 @@ public class EntityFox extends EntityAnimal {
     private final List<UUID> trustedPlayers = new ArrayList<>();
     /** Has no effect, only kept because it is saved. */
     private boolean followOwner;
+    /** Only set while a player uses an item on this fox. A spawn egg does not tell createChild who that is. */
+    private EntityPlayer eggUser;
     private int foodTicks;
     private boolean safe;
     private int nextSafetyCheck;
@@ -257,16 +259,28 @@ public class EntityFox extends EntityAnimal {
         EntityFox other = (EntityFox) mate;
         EntityFox cub = new EntityFox(worldObj);
         cub.setFoxType((rand.nextBoolean() ? this : other).getFoxType());
-        if (other != this) { // a spawn egg passes the fox itself
+        if (other != this) {
             cub.addBreeder(func_146083_cb());
             cub.addBreeder(other.func_146083_cb());
+        } else if (eggUser != null) { // a spawn egg passes the fox itself
+            cub.trustedPlayers.add(eggUser.getUniqueID());
         }
         return cub;
     }
 
     @Override
+    public boolean interact(EntityPlayer player) {
+        eggUser = player;
+        boolean used = super.interact(player);
+        eggUser = null;
+        return used;
+    }
+
+    @Override
     public boolean isBreedingItem(ItemStack stack) {
-        return stack.getItem() == (ModItems.SWEET_BERRIES.isEnabled() ? ModItems.SWEET_BERRIES.get() : Items.wheat);
+        Item item = stack.getItem();
+        if (item == Items.wheat) return !ModItems.SWEET_BERRIES.isEnabled() && !ModItems.GLOW_BERRIES_ITEM.isEnabled();
+        return item == ModItems.SWEET_BERRIES.get() || item == ModItems.GLOW_BERRIES_ITEM.get();
     }
 
     /** Called when a player has fed it. */

@@ -2,17 +2,21 @@ package ganymedes01.etfuturum.entities.ai;
 
 import java.util.Random;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.ai.EntityAIBase;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.MathHelper;
+import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.World;
 
 import ganymedes01.etfuturum.ModBlocks;
 import ganymedes01.etfuturum.ModItems;
+import ganymedes01.etfuturum.blocks.BaseCaveVines;
 import ganymedes01.etfuturum.entities.EntityFox;
 import ganymedes01.etfuturum.lib.Reference;
 
-/** Walks to a ripe berry bush and picks it. */
+/** Walks to a ripe berry bush or cave vine and picks it. */
 public class EntityAIFoxPickBerries extends EntityAIBase {
 
     private static final int RANGE = 11;
@@ -39,12 +43,13 @@ public class EntityAIFoxPickBerries extends EntityAIBase {
     @Override
     public boolean shouldExecute() {
         if (fox.ticksExisted < nextSearch) return false;
-        if (ModBlocks.SWEET_BERRY_BUSH.isEnabled() && fox.canGrief() && findBush()) return true;
+        boolean berriesExist = ModBlocks.SWEET_BERRY_BUSH.isEnabled() || ModBlocks.CAVE_VINE.isEnabled();
+        if (berriesExist && fox.canGrief() && findBush()) return true;
         delay();
         return false;
     }
 
-    /** Finds the closest ripe bush. */
+    /** Finds the closest ripe bush or vine. */
     private boolean findBush() {
         int foxX = MathHelper.floor_double(fox.posX);
         int foxY = MathHelper.floor_double(fox.posY);
@@ -67,8 +72,9 @@ public class EntityAIFoxPickBerries extends EntityAIBase {
     }
 
     private boolean isRipe(int x, int y, int z) {
-        return fox.worldObj.getBlock(x, y, z) == ModBlocks.SWEET_BERRY_BUSH.get()
-            && fox.worldObj.getBlockMetadata(x, y, z) >= 2;
+        Block block = fox.worldObj.getBlock(x, y, z);
+        if (block instanceof BaseCaveVines) return fox.worldObj.getBlockMetadata(x, y, z) == 1;
+        return block == ModBlocks.SWEET_BERRY_BUSH.get() && fox.worldObj.getBlockMetadata(x, y, z) >= 2;
     }
 
     @Override
@@ -95,7 +101,11 @@ public class EntityAIFoxPickBerries extends EntityAIBase {
             fox.getNavigator()
                 .clearPathEntity();
             if (++ticksAtBush >= 40) {
-                pick();
+                if (fox.worldObj.getBlock(bushX, bushY, bushZ) instanceof BaseCaveVines) {
+                    pickVine();
+                } else {
+                    pickBush();
+                }
             }
         } else {
             if (ticks % 40 == 0) {
@@ -110,7 +120,18 @@ public class EntityAIFoxPickBerries extends EntityAIBase {
         ticks++;
     }
 
-    private void pick() {
+    private void pickVine() {
+        World world = fox.worldObj;
+        world.setBlockMetadataWithNotify(bushX, bushY, bushZ, 0, 2);
+        world.updateLightByType(EnumSkyBlock.Block, bushX, bushY, bushZ);
+        ItemStack berry = ModItems.GLOW_BERRIES_ITEM.newItemStack();
+        EntityItem item = new EntityItem(world, bushX + 0.5D, bushY + 0.5D, bushZ + 0.5D, berry);
+        item.delayBeforeCanPickup = 10;
+        world.spawnEntityInWorld(item);
+        playPickSound("cave_vines");
+    }
+
+    private void pickBush() {
         World world = fox.worldObj;
         Random rand = fox.getRNG();
         int count = 1 + rand.nextInt(2) + (world.getBlockMetadata(bushX, bushY, bushZ) == 3 ? 1 : 0);
@@ -120,12 +141,17 @@ public class EntityAIFoxPickBerries extends EntityAIBase {
         }
         fox.entityDropItem(berries, 0F); // does nothing if the mouth took the only one
         world.setBlockMetadataWithNotify(bushX, bushY, bushZ, 1, 2);
-        world.playSoundEffect(
+        playPickSound("sweet_berry_bush");
+    }
+
+    private void playPickSound(String block) {
+        fox.worldObj.playSoundEffect(
             bushX + 0.5D,
             bushY + 0.5D,
             bushZ + 0.5D,
-            Reference.MCAssetVer + ":block.sweet_berry_bush.pick_berries",
+            Reference.MCAssetVer + ":block." + block + ".pick_berries",
             1F,
-            0.8F + rand.nextFloat() * 0.4F);
+            0.8F + fox.getRNG()
+                .nextFloat() * 0.4F);
     }
 }
