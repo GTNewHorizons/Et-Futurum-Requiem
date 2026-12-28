@@ -42,7 +42,7 @@ public class FoxRenderer extends RenderLiving {
     // what the heck are these MCP names
     protected void rotateCorpse(EntityFox foxEntity, float animationProgress, float bodyYaw, float tickDelta) {
         super.rotateCorpse(foxEntity, animationProgress, bodyYaw, tickDelta);
-        if (foxEntity.isChasing() || foxEntity.isWalking()) {
+        if (foxEntity.isPouncing() || foxEntity.isStuckInSnow()) {
             float i = -(foxEntity.prevRotationPitch
                 + tickDelta * (foxEntity.rotationPitch - foxEntity.prevRotationPitch));
             GL11.glRotatef(i, 1f, 0f, 0f);
