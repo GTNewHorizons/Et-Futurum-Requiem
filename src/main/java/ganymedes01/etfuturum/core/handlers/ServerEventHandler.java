@@ -39,7 +39,6 @@ import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EntityTrackerEntry;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
 import net.minecraft.entity.ai.EntityAITargetNonTamed;
 import net.minecraft.entity.ai.EntityAITempt;
 import net.minecraft.entity.boss.EntityWither;
@@ -49,7 +48,6 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityItemFrame;
 import net.minecraft.entity.item.EntityPainting;
 import net.minecraft.entity.monster.EntityCreeper;
-import net.minecraft.entity.monster.EntityEnderman;
 import net.minecraft.entity.monster.EntitySkeleton;
 import net.minecraft.entity.monster.EntitySnowman;
 import net.minecraft.entity.monster.EntityWitch;
@@ -90,13 +88,13 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.Direction;
 import net.minecraft.util.EntityDamageSource;
-import net.minecraft.util.EntityDamageSourceIndirect;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.MovingObjectPosition.MovingObjectType;
 import net.minecraft.util.StatCollector;
 import net.minecraft.util.Vec3;
+import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldProviderHell;
 import net.minecraft.world.WorldServer;
@@ -197,7 +195,6 @@ import ganymedes01.etfuturum.entities.EntityZombieVillager;
 import ganymedes01.etfuturum.gamerule.DoWeatherCycle;
 import ganymedes01.etfuturum.gamerule.PlayersSleepingPercentage;
 import ganymedes01.etfuturum.gamerule.RandomTickSpeed;
-import ganymedes01.etfuturum.items.ItemArrowTipped;
 import ganymedes01.etfuturum.lib.Reference;
 import ganymedes01.etfuturum.network.AttackYawMessage;
 import ganymedes01.etfuturum.network.BlackHeartParticlesMessage;
@@ -270,6 +267,15 @@ public class ServerEventHandler {
     public void livingUpdate(LivingUpdateEvent event) {
         EntityLivingBase entity = event.entityLiving;
         if (entity.worldObj == null) return;
+
+        // Not when they join the world, those that spawn naturally only become villagers after that
+        if (ConfigEntities.enableVillagerZombies && !entity.worldObj.isRemote
+            && entity.getClass() == EntityZombie.class
+            && ((EntityZombie) entity).isVillager()
+            && swapEntity(entity, new EntityZombieVillager(entity.worldObj), null, entity.worldObj)) {
+            event.setCanceled(true);
+            return;
+        }
 
         ModEnchantments.onLivingUpdate(entity);
 
@@ -475,12 +481,6 @@ public class ServerEventHandler {
             }
         }
 
-        if (ConfigEntities.enableVillagerZombies && event.entity.getClass() == EntityZombie.class
-            && ((EntityZombie) event.entity).isVillager()) {
-            replaceEntity(event.entity, new EntityZombieVillager(event.world), event.world, event, null);
-            return;
-        }
-
         if (ConfigEntities.enableShearableSnowGolems && event.entity.getClass() == EntitySnowman.class) {
             replaceEntity(
                 event.entity,
@@ -599,34 +599,14 @@ public class ServerEventHandler {
         if (event.source == DamageSource.wither && event.entityLiving instanceof EntitySkeleton
             && ((EntitySkeleton) event.entityLiving).getSkeletonType() == 1) {
             event.setCanceled(true);
-            return;
         }
+    }
 
-        if (event.source instanceof EntityDamageSourceIndirect dmgSrc) {
-            if (dmgSrc.getSourceOfDamage() instanceof EntityTippedArrow tippedArrow) {
-                if (!tippedArrow.worldObj.isRemote && dmgSrc.getEntity() instanceof EntityLivingBase) {
-
-                    List<PotionEffect> list = ((ItemArrowTipped) ModItems.TIPPED_ARROW.get())
-                        .getEffects(tippedArrow.getArrow());
-                    Iterator<PotionEffect> iterator1 = list.iterator();
-
-                    while (iterator1.hasNext()) {
-                        PotionEffect potioneffect = iterator1.next();
-                        int i = potioneffect.getPotionID();
-
-                        if (Potion.potionTypes[i].isInstant()) {
-                            Potion.potionTypes[i].affectEntity(
-                                (EntityLivingBase) dmgSrc.getEntity(),
-                                event.entityLiving,
-                                potioneffect.getAmplifier(),
-                                1D);
-                        } else {
-                            event.entityLiving.addPotionEffect(
-                                new PotionEffect(i, potioneffect.getDuration(), potioneffect.getAmplifier()));
-                        }
-                    }
-                }
-            }
+    /** Last, because another mod may cancel it. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void livingHurtByTippedArrow(LivingHurtEvent event) {
+        if (event.ammount > 0F && event.source.getSourceOfDamage() instanceof EntityTippedArrow arrow) {
+            arrow.onHurt(event.entityLiving);
         }
     }
 
@@ -668,6 +648,8 @@ public class ServerEventHandler {
                     event.entityPlayer,
                     charge * 2.0F);
                 arrowEntity.setArrow(arrow);
+
+                if (event.entityPlayer.capabilities.isCreativeMode) arrowEntity.canBePickedUp = 2;
 
                 if (charge == 1.0F) arrowEntity.setIsCritical(true);
 
@@ -1749,18 +1731,13 @@ public class ServerEventHandler {
         if (entity instanceof EntityPlayerMP) {
             if (ConfigEntities.enableEndermite) {
                 if (entity.getRNG()
-                    .nextFloat() < 0.05F && entity.worldObj.getGameRules()
+                    .nextFloat() < 0.05F && entity.worldObj.difficultySetting != EnumDifficulty.PEACEFUL
+                    && entity.worldObj.getGameRules()
                         .getGameRuleBooleanValue("doMobSpawning")) {
+                    // The player has not moved yet
                     EntityEndermite entityendermite = new EntityEndermite(entity.worldObj);
-                    entityendermite.setLocationAndAngles(
-                        event.targetX,
-                        event.targetY,
-                        event.targetZ,
-                        entity.rotationYaw,
-                        entity.rotationPitch);
+                    entityendermite.copyLocationAndAnglesFrom(entity);
                     entity.worldObj.spawnEntityInWorld(entityendermite);
-                    entityendermite.setSpawnedByPlayer(true);
-                    entityendermite.aggroEndermen(64);
                 }
             }
 
@@ -1963,9 +1940,6 @@ public class ServerEventHandler {
             }
         } else if (ConfigEntities.enableRabbit && event.entity instanceof EntityWolf wolf) {
             wolf.targetTasks.addTask(4, new EntityAITargetNonTamed(wolf, EntityRabbit.class, 200, false));
-        } else if (ConfigEntities.enableEndermite && event.entity instanceof EntityEnderman enderman) {
-            enderman.targetTasks
-                .addTask(3, new EntityAINearestAttackableTarget(enderman, EntityEndermite.class, 100, false));
         } else if (!event.world.isRemote && ModBlocks.CONCRETE_POWDER.isEnabled()
             && event.entity instanceof EntityFallingBlock
             && ((EntityFallingBlock) event.entity).field_145811_e/* blockObj */ == ModBlocks.CONCRETE_POWDER.get()) {
@@ -2167,29 +2141,22 @@ public class ServerEventHandler {
                 villager.worldObj.spawnEntityInWorld(witch);
                 villager.setDead();
             }
-        } else if (ConfigEntities.enableBrownMooshroom && event.entity.ticksExisted > 40
-            && event.entity.getClass() == EntityMooshroom.class) {
-                EntityMooshroom mooshroom = (EntityMooshroom) event.entity;
-                if (!mooshroom.worldObj.isRemote) {
-                    EntityBrownMooshroom brownmooshroom = new EntityBrownMooshroom(mooshroom.worldObj);
-                    brownmooshroom.copyLocationAndAnglesFrom(mooshroom);
-                    brownmooshroom.onSpawnWithEgg(null);
-                    mooshroom.worldObj.spawnEntityInWorld(brownmooshroom);
-                    brownmooshroom.playSound(Reference.MCAssetVer + ":entity.mooshroom.convert", 1, 1);
-                    mooshroom.setDead();
-                }
-            } else if (ConfigEntities.enableBrownMooshroom && event.entity.ticksExisted > 40
-                && event.entity.getClass() == EntityBrownMooshroom.class) {
-                    EntityBrownMooshroom brownmooshroom = (EntityBrownMooshroom) event.entity;
-                    if (!brownmooshroom.worldObj.isRemote) {
-                        EntityMooshroom mooshroom = new EntityMooshroom(brownmooshroom.worldObj);
-                        mooshroom.copyLocationAndAnglesFrom(brownmooshroom);
-                        mooshroom.onSpawnWithEgg(null);
-                        brownmooshroom.worldObj.spawnEntityInWorld(mooshroom);
-                        mooshroom.playSound(Reference.MCAssetVer + ":entity.mooshroom.convert", 1, 1);
-                        brownmooshroom.setDead();
-                    }
-                }
+        } else if (ConfigEntities.enableBrownMooshroom && !event.entity.worldObj.isRemote) {
+            EntityMooshroom replacement;
+            if (event.entity.getClass() == EntityMooshroom.class) {
+                replacement = new EntityBrownMooshroom(event.entity.worldObj);
+            } else if (event.entity.getClass() == EntityBrownMooshroom.class) {
+                replacement = new EntityMooshroom(event.entity.worldObj);
+            } else {
+                return;
+            }
+            event.setCanceled(true);
+            // A bolt strikes several times, and this may already be the new one
+            if (!event.entity.isDead && event.entity.ticksExisted > event.lightning.ticksExisted) {
+                EntityBrownMooshroom.replace((EntityMooshroom) event.entity, replacement);
+                replacement.playSound(Reference.MCAssetVer + ":entity.mooshroom.convert", 2F, 1F);
+            }
+        }
     }
 
     @SubscribeEvent

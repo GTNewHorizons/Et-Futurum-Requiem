@@ -374,6 +374,18 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
             mixins.add("wither.MixinBlockSkull_OnPlacingWitherSkull");
         }
 
+        if (ConfigEntities.enableStray) {
+            mixins.add("stray.MixinEntitySkeleton");
+        }
+
+        if (ConfigBlocksItems.enableTippedArrows) {
+            mixins.add("tippedarrow.MixinEntityArrow");
+        }
+
+        if (ConfigEntities.enableVillagerZombies) {
+            mixins.add("zombievillager.MixinEntityZombie");
+        }
+
         return mixins;
     }
 

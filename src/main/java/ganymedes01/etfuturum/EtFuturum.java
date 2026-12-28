@@ -1023,6 +1023,7 @@ public class EtFuturum {
         config.addSoundEvent(ver, "entity.cow.milk", "neutral");
         config.addSoundEvent(ver, "entity.mooshroom.milk", "neutral");
         config.addSoundEvent(ver, "entity.mooshroom.convert", "neutral");
+        config.addSoundEvent(ver, "entity.mooshroom.eat", "neutral");
         config.addSoundEvent(ver, "entity.bee.loop", "neutral");
         config.addSoundEvent(ver, "entity.bee.loop_aggressive", "neutral");
         config.addSoundEvent(ver, "entity.bee.hurt", "neutral");
