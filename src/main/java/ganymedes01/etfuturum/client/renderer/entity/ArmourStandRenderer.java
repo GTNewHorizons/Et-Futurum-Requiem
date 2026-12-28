@@ -3,12 +3,14 @@ package ganymedes01.etfuturum.client.renderer.entity;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.renderer.entity.RenderBiped;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.ResourceLocation;
 
 import ganymedes01.etfuturum.client.OpenGLHelper;
 import ganymedes01.etfuturum.client.model.ModelArmorStand;
 import ganymedes01.etfuturum.client.model.ModelArmorStandArmor;
+import ganymedes01.etfuturum.entities.EntityArmourStand;
 
 public class ArmourStandRenderer extends RenderBiped {
 
@@ -30,7 +32,13 @@ public class ArmourStandRenderer extends RenderBiped {
 
     @Override
     protected void rotateCorpse(EntityLivingBase entity, float x, float y, float z) {
-        OpenGLHelper.rotate(180.0F - y, 0.0F, 1.0F, 0.0F);
+        OpenGLHelper.rotate(180.0F - y + ((EntityArmourStand) entity).getWobble(x), 0.0F, 1.0F, 0.0F);
+    }
+
+    @Override
+    protected void renderEquippedItems(EntityLiving entity, float partialTicks) {
+        mainModel.isChild = false; // ModelArmorStand shrinks the arm by itself
+        super.renderEquippedItems(entity, partialTicks);
     }
 
     @Override

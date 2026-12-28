@@ -1002,6 +1002,10 @@ public class EtFuturum {
         config.addSoundEvent(ver, "entity.witch.hurt", "hostile");
         config.addSoundEvent(ver, "entity.witch.death", "hostile");
         config.addSoundEvent(ver, "entity.witch.drink", "hostile");
+        config.addSoundEvent(ver, "entity.armor_stand.break", "player");
+        config.addSoundEvent(ver, "entity.armor_stand.fall", "player");
+        config.addSoundEvent(ver, "entity.armor_stand.hit", "player");
+        config.addSoundEvent(ver, "entity.armor_stand.place", "player");
         config.addSoundEvent(ver, "entity.item_frame.add_item", "player");
         config.addSoundEvent(ver, "entity.item_frame.break", "player");
         config.addSoundEvent(ver, "entity.item_frame.place", "player");

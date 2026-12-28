@@ -1,523 +1,525 @@
 package ganymedes01.etfuturum.entities;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.item.EntityMinecart;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.ForgeHooks;
 
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import ganymedes01.etfuturum.EtFuturum;
 import ganymedes01.etfuturum.ModItems;
+import ganymedes01.etfuturum.items.equipment.ItemArmorElytra;
+import ganymedes01.etfuturum.lib.Reference;
 import ganymedes01.etfuturum.network.ArmourStandInteractMessage;
+import ganymedes01.etfuturum.spectator.SpectatorMode;
 
+/**
+ * Equipment slots are numbered as in vanilla: 0 hand, 1 feet, 2 legs, 3 chest, 4 head.
+ */
 public class EntityArmourStand extends EntityLiving {
 
-    private static final Rotations DEFAULT_HEAD_ROTATION = new Rotations(0.0F, 0.0F, 0.0F);
-    private static final Rotations DEFAULT_BODY_ROTATION = new Rotations(0.0F, 0.0F, 0.0F);
-    private static final Rotations DEFAULT_LEFTARM_ROTATION = new Rotations(-10.0F, 0.0F, -10.0F);
-    private static final Rotations DEFAULT_RIGHTARM_ROTATION = new Rotations(-15.0F, 0.0F, 10.0F);
-    private static final Rotations DEFAULT_LEFTLEG_ROTATION = new Rotations(-1.0F, 0.0F, -1.0F);
-    private static final Rotations DEFAULT_RIGHTLEG_ROTATION = new Rotations(1.0F, 0.0F, 1.0F);
-    private boolean canInteract;
-    private long punchCooldown;
-    private Rotations headRotation;
-    private Rotations bodyRotation;
-    private Rotations leftArmRotation;
-    private Rotations rightArmRotation;
-    private Rotations leftLegRotation;
-    private Rotations rightLegRotation;
+    /** The parts that can be turned, with their NBT names and default angles in degrees. */
+    public enum Part {
+
+        HEAD("Head", 0F, 0F, 0F),
+        BODY("Body", 0F, 0F, 0F),
+        LEFT_ARM("LeftArm", -10F, 0F, -10F),
+        RIGHT_ARM("RightArm", -15F, 0F, 10F),
+        LEFT_LEG("LeftLeg", -1F, 0F, -1F),
+        RIGHT_LEG("RightLeg", 1F, 0F, 1F);
+
+        private final String tag;
+        private final float[] defaults;
+
+        Part(String tag, float... defaults) {
+            this.tag = tag;
+            this.defaults = defaults;
+        }
+
+        /** Every angle is synced on its own. */
+        private int watcher(int axis) {
+            return WATCHER_POSE + ordinal() * 3 + axis;
+        }
+    }
+
+    private static final int WATCHER_POSE = 12; // to 29
+    private static final int WATCHER_OPTIONS = 30;
+
+    private static final int SMALL = 1;
+    private static final int NO_GRAVITY = 2;
+    private static final int ARMS = 4;
+    private static final int NO_BASE_PLATE = 8;
+
+    private static final byte STATUS_PUNCHED = 32;
+    private static final int WOBBLE_TICKS = 5;
+
+    /** The value of {@link #ticksExisted} at the last punch. */
+    private int lastPunch = -100;
+    /** Whose click the server let through, until their packet arrives. */
+    private final Set<EntityPlayer> clickedBy = Collections.newSetFromMap(new WeakHashMap<>());
 
     public EntityArmourStand(World world) {
         super(world);
-        headRotation = DEFAULT_HEAD_ROTATION;
-        bodyRotation = DEFAULT_BODY_ROTATION;
-        leftArmRotation = DEFAULT_LEFTARM_ROTATION;
-        rightArmRotation = DEFAULT_RIGHTARM_ROTATION;
-        leftLegRotation = DEFAULT_LEFTLEG_ROTATION;
-        rightLegRotation = DEFAULT_RIGHTLEG_ROTATION;
-        noClip = hasNoGravity();
-        setSize(0.5F, 1.975F);
-    }
-
-    public EntityArmourStand(World world, double posX, double posY, double posZ) {
-        this(world);
-        setPosition(posX, posY, posZ);
+        persistenceRequired = true; // some mods remove mobs without it
+        updateSize();
     }
 
     @Override
     protected void entityInit() {
         super.entityInit();
-        addRotationsToDataWatcher(12, DEFAULT_HEAD_ROTATION);
-        addRotationsToDataWatcher(15, DEFAULT_BODY_ROTATION);
-        addRotationsToDataWatcher(18, DEFAULT_LEFTARM_ROTATION);
-        addRotationsToDataWatcher(21, DEFAULT_RIGHTARM_ROTATION);
-        addRotationsToDataWatcher(24, DEFAULT_LEFTLEG_ROTATION);
-        addRotationsToDataWatcher(27, DEFAULT_RIGHTLEG_ROTATION);
-        dataWatcher.addObject(30, (byte) 0);
-        func_110163_bv(); // enablePersistence
-    }
-
-    private void addRotationsToDataWatcher(int index, Rotations rotations) {
-        dataWatcher.addObject(index, rotations.getX());
-        dataWatcher.addObject(index + 1, rotations.getY());
-        dataWatcher.addObject(index + 2, rotations.getZ());
-    }
-
-    @Override
-    protected void updateEntityActionState() {}
-
-    @Override
-    public ItemStack getPickedResult(MovingObjectPosition target) {
-        return new ItemStack(ModItems.WOODEN_ARMORSTAND.get());
-    }
-
-    public ItemStack getCurrentArmor(int slotIn) {
-        return getEquipmentInSlot(slotIn + 1);
+        for (Part part : Part.values()) {
+            for (int axis = 0; axis < 3; axis++) {
+                dataWatcher.addObject(part.watcher(axis), part.defaults[axis]);
+            }
+        }
+        dataWatcher.addObject(WATCHER_OPTIONS, (byte) 0);
     }
 
     @Override
     public void writeEntityToNBT(NBTTagCompound nbt) {
         super.writeEntityToNBT(nbt);
-
         nbt.setBoolean("Invisible", isInvisible());
         nbt.setBoolean("Small", isSmall());
-        nbt.setBoolean("ShowArms", getShowArms());
         nbt.setBoolean("NoGravity", hasNoGravity());
+        nbt.setBoolean("ShowArms", hasArms());
         nbt.setBoolean("NoBasePlate", hasNoBasePlate());
-        nbt.setTag("Pose", readPoseFromNBT());
+
+        NBTTagCompound pose = new NBTTagCompound();
+        for (Part part : Part.values()) {
+            float x = getAngle(part, 0), y = getAngle(part, 1), z = getAngle(part, 2);
+            if (x != part.defaults[0] || y != part.defaults[1] || z != part.defaults[2]) {
+                pose.setTag(part.tag, newFloatNBTList(x, y, z));
+            }
+        }
+        nbt.setTag("Pose", pose);
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound nbt) {
         super.readEntityFromNBT(nbt);
-
+        persistenceRequired = true;
+        clearActivePotions(); // older versions kept them
         setInvisible(nbt.getBoolean("Invisible"));
-        setSmall(nbt.getBoolean("Small"));
-        setShowArms(nbt.getBoolean("ShowArms"));
-        setNoGravity(nbt.getBoolean("NoGravity"));
-        setNoBasePlate(nbt.getBoolean("NoBasePlate"));
-        noClip = hasNoGravity();
-        NBTTagCompound nbttagcompound1 = nbt.getCompoundTag("Pose");
-        writePoseToNBT(nbttagcompound1);
-    }
+        setOption(SMALL, nbt.getBoolean("Small"));
+        setOption(NO_GRAVITY, nbt.getBoolean("NoGravity"));
+        setOption(ARMS, nbt.getBoolean("ShowArms"));
+        setOption(NO_BASE_PLATE, nbt.getBoolean("NoBasePlate"));
+        updateSize();
 
-    private void writePoseToNBT(NBTTagCompound tagCompound) {
-        NBTTagList nbttaglist = tagCompound.getTagList("Head", 5);
-
-        if (nbttaglist.tagCount() > 0) setHeadRotation(new Rotations(nbttaglist));
-        else setHeadRotation(DEFAULT_HEAD_ROTATION);
-
-        NBTTagList nbttaglist1 = tagCompound.getTagList("Body", 5);
-
-        if (nbttaglist1.tagCount() > 0) setBodyRotation(new Rotations(nbttaglist1));
-        else setBodyRotation(DEFAULT_BODY_ROTATION);
-
-        NBTTagList nbttaglist2 = tagCompound.getTagList("LeftArm", 5);
-
-        if (nbttaglist2.tagCount() > 0) setLeftArmRotation(new Rotations(nbttaglist2));
-        else setLeftArmRotation(DEFAULT_LEFTARM_ROTATION);
-
-        NBTTagList nbttaglist3 = tagCompound.getTagList("RightArm", 5);
-
-        if (nbttaglist3.tagCount() > 0) setRightArmRotation(new Rotations(nbttaglist3));
-        else setRightArmRotation(DEFAULT_RIGHTARM_ROTATION);
-
-        NBTTagList nbttaglist4 = tagCompound.getTagList("LeftLeg", 5);
-
-        if (nbttaglist4.tagCount() > 0) setLeftLegRotation(new Rotations(nbttaglist4));
-        else setLeftLegRotation(DEFAULT_LEFTLEG_ROTATION);
-
-        NBTTagList nbttaglist5 = tagCompound.getTagList("RightLeg", 5);
-
-        if (nbttaglist5.tagCount() > 0) setRightLegRotation(new Rotations(nbttaglist5));
-        else setRightLegRotation(DEFAULT_RIGHTLEG_ROTATION);
-    }
-
-    private NBTTagCompound readPoseFromNBT() {
-        NBTTagCompound nbt = new NBTTagCompound();
-
-        if (!DEFAULT_HEAD_ROTATION.equals(headRotation)) nbt.setTag("Head", headRotation.writeToNBT());
-        if (!DEFAULT_BODY_ROTATION.equals(bodyRotation)) nbt.setTag("Body", bodyRotation.writeToNBT());
-        if (!DEFAULT_LEFTARM_ROTATION.equals(leftArmRotation)) nbt.setTag("LeftArm", leftArmRotation.writeToNBT());
-        if (!DEFAULT_RIGHTARM_ROTATION.equals(rightArmRotation)) nbt.setTag("RightArm", rightArmRotation.writeToNBT());
-        if (!DEFAULT_LEFTLEG_ROTATION.equals(leftLegRotation)) nbt.setTag("LeftLeg", leftLegRotation.writeToNBT());
-        if (!DEFAULT_RIGHTLEG_ROTATION.equals(rightLegRotation)) nbt.setTag("RightLeg", rightLegRotation.writeToNBT());
-
-        return nbt;
-    }
-
-    @Override
-    public boolean canBePushed() {
-        return false;
-    }
-
-    @Override
-    protected void collideWithEntity(Entity entity) {}
-
-    @Override
-    protected void collideWithNearbyEntities() {
-        List<Entity> list = worldObj.getEntitiesWithinAABBExcludingEntity(this, boundingBox.expand(0.2, 0, 0.2));
-
-        if (list != null && !list.isEmpty()) for (int i = 0; i < list.size(); i++) {
-            Entity entity = list.get(i);
-
-            if (entity instanceof EntityMinecart && ((EntityMinecart) entity).getMinecartType() == 0)
-                entity.applyEntityCollision(this);
-        }
-
-    }
-
-    @Override
-    public boolean interact(EntityPlayer player) {
-        if (worldObj.isRemote) {
-            EtFuturum.networkWrapper
-                .sendToServer(new ArmourStandInteractMessage(worldObj.provider.dimensionId, this, player));
-            return true;
-        }
-        return false;
-    }
-
-    public boolean interact(EntityPlayer player, Vec3 hitPos) {
-        if (!worldObj.isRemote) {
-            if (player.isSneaking()) {
-                for (int slot = 1; slot <= 4; slot++) {
-                    ItemStack standArmor = getEquipmentInSlot(slot);
-                    if (standArmor != null && standArmor.getItem() != null
-                        && (standArmor.stackSize != 1 || !standArmor.getItem()
-                            .isValidArmor(standArmor, 4 - slot, player))) {
-                        continue;
-                    }
-                    this.setCurrentItemOrArmor(slot, player.getEquipmentInSlot(slot));
-                    player.setCurrentItemOrArmor(slot, standArmor);
-                }
-                return true;
-            }
-
-            byte b0 = 0;
-            ItemStack itemstack = player.getCurrentEquippedItem();
-            if (itemstack != null) {
-                if (itemstack.getItem() instanceof ItemArmor itemarmor) {
-
-                    if (itemarmor.armorType == 3) b0 = 1;
-                    else if (itemarmor.armorType == 2) b0 = 2;
-                    else if (itemarmor.armorType == 1) b0 = 3;
-                    else if (itemarmor.armorType == 0) b0 = 4;
-                }
-                if (itemstack.getItem() == Items.skull || itemstack.getItem() == Item.getItemFromBlock(Blocks.pumpkin))
-                    b0 = 4;
-            }
-
-            byte b1 = 0;
-            boolean isSmall = isSmall();
-            double d3 = isSmall ? hitPos.yCoord * 2.0D : hitPos.yCoord;
-
-            if (d3 >= 0.1D && d3 < 0.1D + (isSmall ? 0.8D : 0.45D) && getEquipmentInSlot(1) != null) b1 = 1;
-            else if (d3 >= 0.9D + (isSmall ? 0.3D : 0.0D) && d3 < 0.9D + (isSmall ? 1.0D : 0.7D)
-                && getEquipmentInSlot(3) != null) b1 = 3;
-            else if (d3 >= 0.4D && d3 < 0.4D + (isSmall ? 1.0D : 0.8D) && getEquipmentInSlot(2) != null) b1 = 2;
-            else if (d3 >= 1.6D && getEquipmentInSlot(4) != null) b1 = 4;
-
-            boolean flag2 = getEquipmentInSlot(b1) != null;
-
-            if (itemstack != null && b0 == 0 && !getShowArms()) return true;
-            if (itemstack != null) func_175422_a(player, b0);
-            else if (flag2) func_175422_a(player, b1);
-
-            return true;
-        }
-        return true;
-    }
-
-    private void func_175422_a(EntityPlayer player, int slot) {
-        ItemStack itemstack = getEquipmentInSlot(slot);
-
-        int j = player.inventory.currentItem;
-        ItemStack itemstack1 = player.inventory.getStackInSlot(j);
-        ItemStack itemstack2;
-
-        if (player.capabilities.isCreativeMode
-            && (itemstack == null || itemstack.getItem() == Item.getItemFromBlock(Blocks.air))
-            && itemstack1 != null) {
-            itemstack2 = itemstack1.copy();
-            itemstack2.stackSize = 1;
-            setCurrentItemOrArmor(slot, itemstack2);
-        } else if (itemstack1 != null && itemstack1.stackSize > 1) {
-            if (itemstack == null) {
-                itemstack2 = itemstack1.copy();
-                itemstack2.stackSize = 1;
-                setCurrentItemOrArmor(slot, itemstack2);
-                itemstack1.stackSize--;
-            }
-        } else {
-            setCurrentItemOrArmor(slot, itemstack1);
-            player.inventory.setInventorySlotContents(j, itemstack);
-        }
-    }
-
-    @Override
-    public boolean attackEntityFrom(DamageSource source, float amount) {
-        if (isDead) return false;
-        if (!worldObj.isRemote && !canInteract) {
-            if (DamageSource.outOfWorld.equals(source)) {
-                setDead();
-                return false;
-            } else if (isEntityInvulnerable()) return false;
-            else if (source.isExplosion()) {
-                dropequipment();
-                setDead();
-                return false;
-            } else if (DamageSource.inFire.equals(source)) {
-                if (!isBurning()) setFire(5);
-                else damageArmorStand(0.15F);
-
-                return false;
-            } else if (DamageSource.onFire.equals(source) && getHealth() > 0.5F) {
-                damageArmorStand(4.0F);
-                return false;
+        NBTTagCompound pose = nbt.getCompoundTag("Pose");
+        for (Part part : Part.values()) {
+            NBTTagList angles = pose.getTagList(part.tag, 5);
+            if (angles.tagCount() == 3) {
+                setAngles(part, angles.func_150308_e(0), angles.func_150308_e(1), angles.func_150308_e(2));
             } else {
-                boolean flag = "arrow".equals(source.getDamageType());
-                boolean flag1 = "player".equals(source.getDamageType());
-
-                if (!flag1 && !flag) return false;
-                if (source.getSourceOfDamage() instanceof EntityArrow) source.getSourceOfDamage()
-                    .setDead();
-
-                if (source.getEntity() instanceof EntityPlayer
-                    && !((EntityPlayer) source.getEntity()).capabilities.allowEdit) return false;
-                else if (source.getEntity() instanceof EntityPlayer
-                    && ((EntityPlayer) source.getEntity()).capabilities.isCreativeMode) {
-                        playParticles();
-                        setDead();
-                        return false;
-                    } else {
-                        long i = worldObj.getTotalWorldTime();
-
-                        if (i - punchCooldown > 5L && !flag) punchCooldown = i;
-                        else {
-                            dropBlock();
-                            playParticles();
-                            setDead();
-                        }
-
-                        return false;
-                    }
+                setAngles(part, part.defaults[0], part.defaults[1], part.defaults[2]);
             }
         }
-        return false;
     }
 
-    private void playParticles() {
-        // if (worldObj instanceof WorldServer)
-        // ((WorldServer) worldObj).spawnParticle(EnumParticleTypes.BLOCK_DUST, posX, posY + height / 1.5D, posZ, 10,
-        // (double) (width / 4.0F), (double) (height / 4.0F), (double) (width / 4.0F), 0.05D, new int[] {
-        // Block.getStateId(Blocks.planks.getDefaultState()) });
+    public float getAngle(Part part, int axis) {
+        return dataWatcher.getWatchableObjectFloat(part.watcher(axis));
     }
 
-    private void damageArmorStand(float p_175406_1_) {
-        float f1 = getHealth();
-        f1 -= p_175406_1_;
-
-        if (f1 <= 0.5F) {
-            dropequipment();
-            setDead();
-        } else setHealth(f1);
+    public void setAngles(Part part, float x, float y, float z) {
+        dataWatcher.updateObject(part.watcher(0), x);
+        dataWatcher.updateObject(part.watcher(1), y);
+        dataWatcher.updateObject(part.watcher(2), z);
     }
 
-    private void dropBlock() {
-        entityDropItem(new ItemStack(ModItems.WOODEN_ARMORSTAND.get()), 0.0F);
-        dropequipment();
+    public boolean isSmall() {
+        return hasOption(SMALL);
     }
 
-    private void dropequipment() {
-        for (int i = 0; i < 5; i++) if (getEquipmentInSlot(i) != null && getEquipmentInSlot(i).stackSize > 0)
-            if (getEquipmentInSlot(i) != null) {
-                entityDropItem(getEquipmentInSlot(i), 0.0F);
-                setCurrentItemOrArmor(i, null);
-            }
+    public boolean hasNoGravity() {
+        return hasOption(NO_GRAVITY);
     }
 
+    public boolean hasArms() {
+        return hasOption(ARMS);
+    }
+
+    public boolean hasNoBasePlate() {
+        return hasOption(NO_BASE_PLATE);
+    }
+
+    private boolean hasOption(int option) {
+        return (dataWatcher.getWatchableObjectByte(WATCHER_OPTIONS) & option) != 0;
+    }
+
+    private void setOption(int option, boolean on) {
+        int options = dataWatcher.getWatchableObjectByte(WATCHER_OPTIONS);
+        dataWatcher.updateObject(WATCHER_OPTIONS, (byte) (on ? options | option : options & ~option));
+    }
+
+    // Size
+
+    private void updateSize() {
+        float scale = isSmall() ? 0.5F : 1F;
+        width = 0.5F * scale;
+        height = 1.975F * scale;
+        setPosition(posX, posY, posZ); // setSize would leave the box off centre
+    }
+
+    /** On the client, when a synced value arrives. */
     @Override
-    protected float func_110146_f(float p_110146_1_, float p_110146_2_) {
-        prevRenderYawOffset = prevRotationYaw;
-        renderYawOffset = rotationYaw;
-        return 0.0F;
+    public void func_145781_i(int watcher) {
+        if (watcher == WATCHER_OPTIONS) {
+            updateSize();
+        }
     }
 
     @Override
     public float getEyeHeight() {
-        return isChild() ? height * 0.5F : height * 0.9F;
+        return isSmall() ? height : height * 0.9F;
     }
 
-    @Override
-    public void moveEntityWithHeading(float p_70612_1_, float p_70612_2_) {
-        if (!hasNoGravity()) super.moveEntityWithHeading(p_70612_1_, p_70612_2_);
-    }
-
-    @Override
-    public void onUpdate() {
-        super.onUpdate();
-        Rotations rotations = getRotations(12);
-        if (!headRotation.equals(rotations)) setHeadRotation(rotations);
-
-        Rotations rotations1 = getRotations(15);
-        if (!bodyRotation.equals(rotations1)) setBodyRotation(rotations1);
-
-        Rotations rotations2 = getRotations(18);
-        if (!leftArmRotation.equals(rotations2)) setLeftArmRotation(rotations2);
-
-        Rotations rotations3 = getRotations(21);
-        if (!rightArmRotation.equals(rotations3)) setRightArmRotation(rotations3);
-
-        Rotations rotations4 = getRotations(24);
-        if (!leftLegRotation.equals(rotations4)) setLeftLegRotation(rotations4);
-
-        Rotations rotations5 = getRotations(27);
-        if (!rightLegRotation.equals(rotations5)) setRightLegRotation(rotations5);
-    }
-
-    private Rotations getRotations(int index) {
-        return new Rotations(
-            dataWatcher.getWatchableObjectFloat(index),
-            dataWatcher.getWatchableObjectFloat(index + 1),
-            dataWatcher.getWatchableObjectFloat(index + 2));
-    }
-
-    @Override
-    public void setInvisible(boolean invisible) {
-        canInteract = invisible;
-        super.setInvisible(invisible);
-    }
-
+    /** Makes armour models draw their small version. */
     @Override
     public boolean isChild() {
         return isSmall();
     }
 
-    private void setSmall(boolean p_175420_1_) {
-        byte b0 = dataWatcher.getWatchableObjectByte(30);
-
-        if (p_175420_1_) b0 = (byte) (b0 | 1);
-        else b0 &= -2;
-
-        dataWatcher.updateObject(30, b0);
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean isInRangeToRenderDist(double distanceSq) {
+        return true; // it is only sent to players within 64 blocks
     }
 
-    public boolean isSmall() {
-        return (dataWatcher.getWatchableObjectByte(30) & 1) != 0;
-    }
+    // Things that mobs do and a stand does not
 
-    private void setNoGravity(boolean p_175425_1_) {
-        byte b0 = dataWatcher.getWatchableObjectByte(30);
+    /** Vanilla turns the head at random and despawns the mob here. */
+    @Override
+    protected void updateEntityActionState() {}
 
-        if (p_175425_1_) b0 = (byte) (b0 | 2);
-        else b0 &= -3;
+    /** Vanilla makes mobs without an invisibility effect visible here. */
+    @Override
+    protected void updatePotionEffects() {}
 
-        dataWatcher.updateObject(30, b0);
-    }
-
-    public boolean hasNoGravity() {
-        return (dataWatcher.getWatchableObjectByte(30) & 2) != 0;
-    }
-
-    private void setShowArms(boolean p_175413_1_) {
-        byte b0 = dataWatcher.getWatchableObjectByte(30);
-
-        if (p_175413_1_) b0 = (byte) (b0 | 4);
-        else b0 &= -5;
-
-        dataWatcher.updateObject(30, b0);
-    }
-
-    public boolean getShowArms() {
-        return (dataWatcher.getWatchableObjectByte(30) & 4) != 0;
-    }
-
-    private void setNoBasePlate(boolean p_175426_1_) {
-        byte b0 = dataWatcher.getWatchableObjectByte(30);
-
-        if (p_175426_1_) b0 = (byte) (b0 | 8);
-        else b0 &= -9;
-
-        dataWatcher.updateObject(30, b0);
-    }
-
-    public boolean hasNoBasePlate() {
-        return (dataWatcher.getWatchableObjectByte(30) & 8) != 0;
-    }
-
-    public void setHeadRotation(Rotations p_175415_1_) {
-        headRotation = p_175415_1_;
-        updateRotations(12, p_175415_1_);
-    }
-
-    public void setBodyRotation(Rotations p_175424_1_) {
-        bodyRotation = p_175424_1_;
-        updateRotations(15, p_175424_1_);
-    }
-
-    public void setLeftArmRotation(Rotations p_175405_1_) {
-        leftArmRotation = p_175405_1_;
-        updateRotations(18, p_175405_1_);
-    }
-
-    public void setRightArmRotation(Rotations p_175428_1_) {
-        rightArmRotation = p_175428_1_;
-        updateRotations(21, p_175428_1_);
-    }
-
-    public void setLeftLegRotation(Rotations p_175417_1_) {
-        leftLegRotation = p_175417_1_;
-        updateRotations(24, p_175417_1_);
-    }
-
-    public void setRightLegRotation(Rotations p_175427_1_) {
-        rightLegRotation = p_175427_1_;
-        updateRotations(27, p_175427_1_);
-    }
-
-    private void updateRotations(int index, Rotations rotations) {
-        dataWatcher.updateObject(index, rotations.getX());
-        dataWatcher.updateObject(index + 1, rotations.getY());
-        dataWatcher.updateObject(index + 2, rotations.getZ());
-    }
-
-    public Rotations getHeadRotation() {
-        return headRotation;
-    }
-
-    public Rotations getBodyRotation() {
-        return bodyRotation;
-    }
-
-    public Rotations getLeftArmRotation() {
-        return leftArmRotation;
-    }
-
-    public Rotations getRightArmRotation() {
-        return rightArmRotation;
-    }
-
-    public Rotations getLeftLegRotation() {
-        return leftLegRotation;
-    }
-
-    public Rotations getRightLegRotation() {
-        return rightLegRotation;
+    @Override
+    public boolean isPotionApplicable(PotionEffect effect) {
+        return false;
     }
 
     @Override
-    protected void updatePotionEffects() {}
+    public void heal(float amount) {}
+
+    @Override
+    public void onStruckByLightning(EntityLightningBolt lightning) {}
+
+    @Override
+    public boolean allowLeashing() {
+        return false;
+    }
+
+    @Override
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
+
+    /** Turns the body after the head in vanilla. */
+    @Override
+    protected float func_110146_f(float yaw, float distance) {
+        renderYawOffset = prevRenderYawOffset = rotationYawHead = prevRotationYawHead = rotationYaw;
+        return 0F;
+    }
+
+    // Movement
+
+    @Override
+    public void moveEntity(double x, double y, double z) {
+        if (hasNoGravity()) {
+            motionX = motionY = motionZ = 0D;
+        } else {
+            super.moveEntity(x, y, z);
+        }
+    }
+
+    /** By mobs and players. */
+    @Override
+    public boolean canBePushed() {
+        return false;
+    }
+
+    /** Vanilla pushes all entities around it here. Only an empty minecart matters, it picks the stand up. */
+    @Override
+    protected void collideWithNearbyEntities() {
+        if (hasNoGravity()) {
+            return;
+        }
+        List<EntityMinecart> carts = worldObj
+            .getEntitiesWithinAABB(EntityMinecart.class, boundingBox.expand(0.2D, 0D, 0.2D));
+        for (EntityMinecart cart : carts) {
+            if (cart.canBeRidden() && cart.riddenByEntity == null) {
+                cart.applyEntityCollision(this);
+            }
+        }
+    }
+
+    /** The sound of a fall that would hurt a mob. */
+    @Override
+    protected String func_146067_o(int damage) {
+        return sound("fall");
+    }
+
+    private static String sound(String name) {
+        return Reference.MCAssetVer + ":entity.armor_stand." + name;
+    }
+
+    // Damage
+
+    @Override
+    public boolean attackEntityFrom(DamageSource source, float amount) {
+        if (worldObj.isRemote || !isEntityAlive() || ForgeHooks.onLivingAttack(this, source, amount)) {
+            return false;
+        }
+        if (source == DamageSource.outOfWorld) {
+            setDead();
+            return true;
+        }
+
+        Entity attacker = source.getEntity();
+        EntityPlayer player = attacker instanceof EntityPlayer ? (EntityPlayer) attacker : null;
+        boolean byMob = attacker instanceof EntityLivingBase && player == null;
+        if (isInvisible() || isEntityInvulnerable()
+            || byMob && !worldObj.getGameRules()
+                .getGameRuleBooleanValue("mobGriefing")) {
+            return false;
+        }
+
+        if (source.isExplosion()) {
+            fallApart();
+            return true;
+        }
+        boolean mayBuild = player == null || player.capabilities.allowEdit;
+        switch (source.getDamageType()) {
+            case "inFire":
+                if (isBurning()) {
+                    burn(0.15F);
+                } else {
+                    setFire(5);
+                }
+                return true;
+            case "onFire":
+                burn(4F);
+                return true;
+            case "arrow":
+            case "fireball":
+                if (mayBuild) {
+                    breakIntoSplinters(true);
+                }
+                return mayBuild;
+            case "player":
+                if (mayBuild) {
+                    punch(player != null && player.capabilities.isCreativeMode);
+                }
+                return false; // no knockback and no wear on the weapon
+            default:
+                return false;
+        }
+    }
+
+    private void burn(float damage) {
+        setHealth(getHealth() - damage);
+        if (getHealth() <= 0.5F) {
+            fallApart();
+        }
+    }
+
+    private void punch(boolean creative) {
+        if (creative) {
+            breakIntoSplinters(false);
+        } else if (ticksExisted - lastPunch <= WOBBLE_TICKS) {
+            breakIntoSplinters(true);
+        } else {
+            lastPunch = ticksExisted;
+            worldObj.setEntityState(this, STATUS_PUNCHED);
+        }
+    }
+
+    private void breakIntoSplinters(boolean withDrops) {
+        ((WorldServer) worldObj).func_147487_a(
+            "blockdust_" + Block.getIdFromBlock(Blocks.planks) + "_0",
+            posX,
+            posY + height / 1.5D,
+            posZ,
+            10,
+            width / 4D,
+            height / 4D,
+            width / 4D,
+            0.05D);
+        if (withDrops) {
+            ItemStack stand = ModItems.WOODEN_ARMORSTAND.newItemStack();
+            if (hasCustomNameTag()) {
+                stand.setStackDisplayName(getCustomNameTag());
+            }
+            entityDropItem(stand, 0F);
+            dropEquipment(false, 0);
+        }
+        remove();
+    }
+
+    private void fallApart() {
+        dropEquipment(false, 0);
+        remove();
+    }
+
+    private void remove() {
+        playSound(sound("break"), 1F, 1F);
+        setDead();
+    }
+
+    /** Everything drops, undamaged. Vanilla leaves it to chance. */
+    @Override
+    protected void dropEquipment(boolean byPlayer, int looting) {
+        for (int slot = 0; slot < 5; slot++) {
+            ItemStack stack = getEquipmentInSlot(slot);
+            if (stack != null) {
+                setCurrentItemOrArmor(slot, null);
+                entityDropItem(stack, 0F);
+            }
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void handleHealthUpdate(byte status) {
+        if (status == STATUS_PUNCHED) {
+            lastPunch = ticksExisted;
+            worldObj.playSound(posX, posY, posZ, sound("hit"), 0.3F, 1F, false);
+        } else {
+            super.handleHealthUpdate(status);
+        }
+    }
+
+    /** How far a punch has turned it, in degrees: one swing to both sides in 3 ticks. */
+    @SideOnly(Side.CLIENT)
+    public float getWobble(float age) {
+        float time = age - lastPunch;
+        return time < WOBBLE_TICKS ? MathHelper.sin(time / 1.5F * (float) Math.PI) * 3F : 0F;
+    }
+
+    // Clicks
+
+    @Override
+    public ItemStack getPickedResult(MovingObjectPosition target) {
+        return ModItems.WOODEN_ARMORSTAND.newItemStack();
+    }
+
+    /** Vanilla's right click does not say where it hit, so the client sends a packet with the point after it. */
+    @Override
+    protected boolean interact(EntityPlayer player) {
+        if (worldObj.isRemote) {
+            EtFuturum.networkWrapper.sendToServer(new ArmourStandInteractMessage(dimension, this, player));
+            return true; // or the client goes on and uses the item
+        }
+        ItemStack held = player.getCurrentEquippedItem();
+        if (held == null || held.getItem() != Items.name_tag) {
+            clickedBy.add(player);
+        }
+        return false; // name tags do their work after this
+    }
+
+    /**
+     * The packet's right click, with the point relative to the feet. Does nothing if a mod, such as a land claim, has
+     * cancelled the click before it.
+     */
+    public void interact(EntityPlayer player, Vec3 point) {
+        if (!clickedBy.remove(player) || !isEntityAlive() || SpectatorMode.isSpectator(player)) {
+            return;
+        }
+
+        ItemStack held = player.getCurrentEquippedItem();
+        if (player.isSneaking()) {
+            swapArmour(player);
+        } else if (held != null) {
+            putOn(player, held);
+        } else {
+            int slot = getSlotAt(point.yCoord);
+            player.setCurrentItemOrArmor(0, getEquipmentInSlot(slot));
+            setCurrentItemOrArmor(slot, null);
+        }
+    }
+
+    private void swapArmour(EntityPlayer player) {
+        for (int slot = 1; slot < 5; slot++) {
+            ItemStack worn = getEquipmentInSlot(slot);
+            if (worn == null || worn.stackSize == 1 && worn.getItem()
+                .isValidArmor(worn, 4 - slot, player)) {
+                setCurrentItemOrArmor(slot, player.getEquipmentInSlot(slot));
+                player.setCurrentItemOrArmor(slot, worn);
+            }
+        }
+    }
+
+    private void putOn(EntityPlayer player, ItemStack held) {
+        int slot = getSlotFor(held, player);
+        ItemStack old = getEquipmentInSlot(slot);
+        if (slot == 0 && !hasArms() || old != null && held.stackSize > 1) {
+            return;
+        }
+        ItemStack single = held.copy();
+        single.stackSize = 1;
+        setCurrentItemOrArmor(slot, single);
+
+        if (old != null || held.stackSize == 1 && !player.capabilities.isCreativeMode) {
+            player.setCurrentItemOrArmor(0, old);
+        } else if (!player.capabilities.isCreativeMode) {
+            held.stackSize--;
+        }
+    }
+
+    private static int getSlotFor(ItemStack stack, EntityPlayer player) {
+        if (stack.getItem() instanceof ItemArmorElytra) {
+            return 0; // nothing draws it on the chest yet
+        }
+        int slot = getArmorPosition(stack);
+        for (int type = 0; type < 4 && slot == 0; type++) { // 0 is the helmet, 3 the boots
+            if (stack.getItem()
+                .isValidArmor(stack, type, player)) {
+                slot = 4 - type;
+            }
+        }
+        return slot;
+    }
+
+    private int getSlotAt(double y) {
+        boolean small = isSmall();
+        if (small ? isAt(1, y, 0.05D, 0.45D) : isAt(1, y, 0.1D, 0.55D)) {
+            return 1;
+        }
+        if (small ? isAt(3, y, 0.6D, 0.95D) : isAt(3, y, 0.9D, 1.6D)) {
+            return 3;
+        }
+        if (small ? isAt(2, y, 0.2D, 0.7D) : isAt(2, y, 0.4D, 1.2D)) {
+            return 2;
+        }
+        return isAt(4, y, small ? 0.8D : 1.6D, Double.MAX_VALUE) ? 4 : 0;
+    }
+
+    private boolean isAt(int slot, double y, double from, double to) {
+        return getEquipmentInSlot(slot) != null && y >= from && y < to;
+    }
 }
