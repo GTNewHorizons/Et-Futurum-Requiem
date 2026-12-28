@@ -487,7 +487,7 @@ public enum ModBlocks {
     SMOOTH_SANDSTONE_SLAB(ConfigBlocksItems.enableSmoothSandstone, new BlockSmoothSandstoneSlab(0, false)),
     DOUBLE_SMOOTH_SANDSTONE_SLAB(ConfigBlocksItems.enableSmoothSandstone, new BlockSmoothSandstoneSlab(0, true)),
     SMOOTH_RED_SANDSTONE_SLAB(ConfigBlocksItems.enableRedSandstone, new BlockSmoothSandstoneSlab(1, false)),
-    DOUBLE_SMOOTH_RED_SANDSTONE_SLAB(ConfigBlocksItems.enableSmoothSandstone, new BlockSmoothSandstoneSlab(1, true)),
+    DOUBLE_SMOOTH_RED_SANDSTONE_SLAB(ConfigBlocksItems.enableRedSandstone, new BlockSmoothSandstoneSlab(1, true)),
     PRISMARINE_SLAB(ConfigBlocksItems.enablePrismarine,
         new BaseSlab(false, Material.rock, "prismarine", "prismarine_bricks", "dark_prismarine").setHardness(1.5F)
             .setResistance(6.0F),
