@@ -124,15 +124,14 @@ public class BlockBerryBush extends BlockBush implements IGrowable {
                 EntityItem entityitem = new EntityItem(world, x + d0, y + d1, z + d2, stack);
                 entityitem.delayBeforeCanPickup = 10;
                 world.spawnEntityInWorld(entityitem);
+                world.playSoundEffect(
+                    x + 0.5D,
+                    y + 0.5D,
+                    z + 0.5D,
+                    Reference.MCAssetVer + ":block.sweet_berry_bush.pick_berries",
+                    1.0F,
+                    0.8F + world.rand.nextFloat() * 0.4F);
             }
-            world.playSound(
-                x,
-                y,
-                z,
-                Reference.MCAssetVer + ":block.sweet_berry_bush.pick_berries",
-                1.0F,
-                0.8F + world.rand.nextFloat() * 0.4F,
-                false);
             world.setBlockMetadataWithNotify(x, y, z, 1, 2);
             return true;
         }
