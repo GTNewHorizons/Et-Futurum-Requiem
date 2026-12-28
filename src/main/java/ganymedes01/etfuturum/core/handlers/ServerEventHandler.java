@@ -151,6 +151,7 @@ import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.relauncher.ReflectionHelper;
@@ -190,6 +191,7 @@ import ganymedes01.etfuturum.entities.EntityFox;
 import ganymedes01.etfuturum.entities.EntityHusk;
 import ganymedes01.etfuturum.entities.EntityLingeringEffect;
 import ganymedes01.etfuturum.entities.EntityNewBoat;
+import ganymedes01.etfuturum.entities.EntityNewBoatWithChest;
 import ganymedes01.etfuturum.entities.EntityNewSnowGolem;
 import ganymedes01.etfuturum.entities.EntityRabbit;
 import ganymedes01.etfuturum.entities.EntityShulker;
@@ -654,6 +656,14 @@ public class ServerEventHandler {
                 event.setCanceled(true);
                 return;
             }
+        }
+    }
+
+    /** Right after this, vanilla saves the player together with what they ride and removes both from the world. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onPlayerLoggedOut(PlayerLoggedOutEvent event) {
+        if (event.player.ridingEntity instanceof EntityNewBoatWithChest) {
+            ((EntityNewBoatWithChest) event.player.ridingEntity).setLeavingPlayer(event.player);
         }
     }
 

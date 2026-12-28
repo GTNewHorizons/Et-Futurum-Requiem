@@ -12,6 +12,7 @@ public class EntityNewBoatWithChest extends EntityNewBoat implements IInventory 
 
     private ItemStack[] boatItems = new ItemStack[27];
     private boolean dropContentsWhenDead = true;
+    private EntityPlayer leavingPlayer;
 
     public EntityNewBoatWithChest(World world) {
         super(world);
@@ -107,12 +108,19 @@ public class EntityNewBoatWithChest extends EntityNewBoat implements IInventory 
         super.travelToDimension(dimensionId);
     }
 
+    /** From now on this player is saved together with the boat, and the boat is removed for that reason. */
+    public void setLeavingPlayer(EntityPlayer player) {
+        this.leavingPlayer = player;
+    }
+
     /**
      * Will get destroyed next tick.
      */
     @Override
     public void setDead() {
-        if (this.dropContentsWhenDead) {
+        if (this.leavingPlayer != null && this.riddenByEntity == this.leavingPlayer) {
+            this.boatItems = new ItemStack[this.getSizeInventory()];
+        } else if (this.dropContentsWhenDead) {
             for (int i = 0; i < this.getSizeInventory(); ++i) {
                 ItemStack itemstack = this.getStackInSlot(i);
 
