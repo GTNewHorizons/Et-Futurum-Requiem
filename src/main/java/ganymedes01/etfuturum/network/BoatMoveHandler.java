@@ -42,8 +42,6 @@ public class BoatMoveHandler implements IMessageHandler<BoatMoveMessage, IMessag
                 return null;
             }
             vehicle.setPositionAndRotation(message.x, message.y, message.z, message.yaw, message.pitch);
-            ctx.getServerHandler()
-                .sendPacket(new S18PacketEntityTeleport(vehicle));
         }
         return null;
     }
