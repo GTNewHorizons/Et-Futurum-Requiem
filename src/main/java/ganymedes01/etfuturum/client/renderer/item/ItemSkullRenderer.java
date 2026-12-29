@@ -6,6 +6,8 @@ import net.minecraft.nbt.NBTUtil;
 import net.minecraftforge.client.IItemRenderer;
 import net.minecraftforge.common.util.Constants;
 
+import org.apache.commons.lang3.StringUtils;
+
 import com.mojang.authlib.GameProfile;
 
 import ganymedes01.etfuturum.client.OpenGLHelper;
@@ -60,7 +62,8 @@ public class ItemSkullRenderer implements IItemRenderer {
             NBTTagCompound nbt = stack.getTagCompound();
             if (nbt.hasKey("SkullOwner", Constants.NBT.TAG_COMPOUND))
                 profile = NBTUtil.func_152459_a(nbt.getCompoundTag("SkullOwner")); // readGameProfileFromNBT
-            else if (nbt.hasKey("SkullOwner", Constants.NBT.TAG_STRING))
+            else if (nbt.hasKey("SkullOwner", Constants.NBT.TAG_STRING)
+                && StringUtils.isNotBlank(nbt.getString("SkullOwner")))
                 profile = new GameProfile(null, nbt.getString("SkullOwner"));
         }
 
