@@ -58,7 +58,7 @@ public class BannerPatternHandler extends TemplateRecipeHandler {
             return;
         }
 
-        for (EnumBannerPattern pattern : EnumBannerPattern.VALUES) {
+        for (EnumBannerPattern pattern : EnumBannerPattern.values()) {
             if (!pattern.hasValidCrafting()) continue;
             if (pattern.hasCraftingStack()) {
                 arecipes.add(
@@ -153,7 +153,7 @@ public class BannerPatternHandler extends TemplateRecipeHandler {
     public void loadUsageRecipes(ItemStack ingredient) {
         if (ingredient.getItem() == Item.getItemFromBlock(ModBlocks.BANNER.get())
             && TileEntityBanner.getPatterns(ingredient) < 6)
-            for (EnumBannerPattern pattern : EnumBannerPattern.VALUES) {
+            for (EnumBannerPattern pattern : EnumBannerPattern.values()) {
                 if (!pattern.hasValidCrafting()) continue;
                 else if (pattern.hasCraftingStack()) {
                     ItemStack banner = ingredient.copy();
@@ -183,7 +183,7 @@ public class BannerPatternHandler extends TemplateRecipeHandler {
                     arecipes.add(new CachedPatternRecipe(pattern, layersCopy, Arrays.asList('#', "dye", 'x', banner)));
                 }
             }
-        else for (EnumBannerPattern pattern : EnumBannerPattern.VALUES) if (!pattern.hasValidCrafting()) continue;
+        else for (EnumBannerPattern pattern : EnumBannerPattern.values()) if (!pattern.hasValidCrafting()) continue;
         else if (pattern.hasCraftingStack()
             && OreDictionary.itemMatches(pattern.getCraftingStack(), ingredient, false)) {
                 ItemStack banner = ModBlocks.BANNER.newItemStack(1, OreDictionary.WILDCARD_VALUE);
