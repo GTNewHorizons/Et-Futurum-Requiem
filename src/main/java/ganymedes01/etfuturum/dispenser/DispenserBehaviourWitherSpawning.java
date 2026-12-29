@@ -1,5 +1,8 @@
 package ganymedes01.etfuturum.dispenser;
 
+import static ganymedes01.etfuturum.wither.WitherSpawnHelper.checkWitherPattern;
+import static ganymedes01.etfuturum.wither.WitherSpawnHelper.checkWitherSpawnPotential;
+
 import net.minecraft.block.BlockDispenser;
 import net.minecraft.block.BlockSkull;
 import net.minecraft.dispenser.BehaviorDefaultDispenseItem;
@@ -11,10 +14,8 @@ import net.minecraft.tileentity.TileEntitySkull;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.world.World;
 
-import static ganymedes01.etfuturum.wither.WitherSpawnHelper.checkWitherPattern;
-import static ganymedes01.etfuturum.wither.WitherSpawnHelper.checkWitherSpawnPotential;
-
 public class DispenserBehaviourWitherSpawning extends BehaviorDefaultDispenseItem {
+
     @Override
     protected ItemStack dispenseStack(IBlockSource coords, ItemStack stack) {
         if (stack.getItemDamage() != 1) {

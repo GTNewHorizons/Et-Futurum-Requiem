@@ -1,13 +1,14 @@
 package ganymedes01.etfuturum.client.loading;
 
-import ganymedes01.etfuturum.client.ChunkLoadingProgress;
-import ganymedes01.etfuturum.client.SpawnChunkProgress;
+import java.util.HashMap;
+import java.util.Map;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.chunk.Chunk;
 
-import java.util.HashMap;
-import java.util.Map;
+import ganymedes01.etfuturum.client.ChunkLoadingProgress;
+import ganymedes01.etfuturum.client.SpawnChunkProgress;
 
 public class LoadingScreenHooks {
 
@@ -48,7 +49,7 @@ public class LoadingScreenHooks {
         int relativeZ = chunkZ - SpawnChunkProgress.getSpawnChunkZ();
 
         if (Math.abs(relativeX) > SpawnChunkProgress.SPAWN_CHUNK_RADIUS
-                || Math.abs(relativeZ) > SpawnChunkProgress.SPAWN_CHUNK_RADIUS) {
+            || Math.abs(relativeZ) > SpawnChunkProgress.SPAWN_CHUNK_RADIUS) {
             return;
         }
 

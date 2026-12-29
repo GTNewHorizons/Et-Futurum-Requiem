@@ -3,6 +3,7 @@ package ganymedes01.etfuturum.client.loading;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.renderer.OpenGlHelper;
+
 import org.lwjgl.opengl.GL11;
 
 public class LoadingScreenRenderer {
@@ -41,19 +42,28 @@ public class LoadingScreenRenderer {
         smoothedProgress += (snapshot.getProgress() - smoothedProgress) * 0.2F;
         smoothedProgress = Math.max(0.0F, Math.min(1.0F, smoothedProgress));
 
-        mc.fontRenderer.drawStringWithShadow(title, centerX - mc.fontRenderer.getStringWidth(title) / 2, textTop, 0xFFFFFF);
+        mc.fontRenderer
+            .drawStringWithShadow(title, centerX - mc.fontRenderer.getStringWidth(title) / 2, textTop, 0xFFFFFF);
 
         int barLeft = centerX - PROGRESS_BAR_WIDTH / 2;
         int barTop = textTop + 12;
         Gui.drawRect(barLeft, barTop, barLeft + PROGRESS_BAR_WIDTH, barTop + PROGRESS_BAR_HEIGHT, 0xFF000000);
-        Gui.drawRect(barLeft, barTop, barLeft + Math.round(smoothedProgress * PROGRESS_BAR_WIDTH),
-                barTop + PROGRESS_BAR_HEIGHT, 0xFF00FF00);
+        Gui.drawRect(
+            barLeft,
+            barTop,
+            barLeft + Math.round(smoothedProgress * PROGRESS_BAR_WIDTH),
+            barTop + PROGRESS_BAR_HEIGHT,
+            0xFF00FF00);
 
         String subtitle = snapshot.getSubtitle();
         if (subtitle != null && !subtitle.isEmpty()) {
-            int subtitleY = snapshot.hasChunkSnapshot() ? centerY + snapshot.getChunkSnapshot().getRadius() * 2 + 12 : barTop + 12;
-            mc.fontRenderer.drawStringWithShadow(subtitle, centerX - mc.fontRenderer.getStringWidth(subtitle) / 2, subtitleY,
-                    0xFFFFFF);
+            int subtitleY = snapshot.hasChunkSnapshot() ? centerY + snapshot.getChunkSnapshot()
+                .getRadius() * 2 + 12 : barTop + 12;
+            mc.fontRenderer.drawStringWithShadow(
+                subtitle,
+                centerX - mc.fontRenderer.getStringWidth(subtitle) / 2,
+                subtitleY,
+                0xFFFFFF);
         }
     }
 }
