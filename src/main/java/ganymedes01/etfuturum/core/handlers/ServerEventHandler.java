@@ -285,7 +285,7 @@ public class ServerEventHandler {
                 && entity.onGround
                 && entity.worldObj.getBlock(MathHelper.floor_double(x), (int) (y - .45D), MathHelper.floor_double(z))
                     == ModBlocks.MAGMA.get()) {
-                if (ConfigEnchantsPotions.enableFrostWalker && EnchantmentHelper
+                if (!ConfigEnchantsPotions.enableFrostWalker || EnchantmentHelper
                     .getEnchantmentLevel(ConfigEnchantsPotions.frostWalkerID, entity.getEquipmentInSlot(1)) == 0) {
                     entity.attackEntityFrom(BlockMagma.HOT_FLOOR, 1);
                 }
