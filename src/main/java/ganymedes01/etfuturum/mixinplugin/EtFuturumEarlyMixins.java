@@ -240,6 +240,10 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
             mixins.add("posttreegen.MixinWorldGenAbstractTree");
         }
 
+        if (ConfigBlocksItems.enableDyedBeds) {
+            mixins.add("dyedbeds.MixinItemBed");
+        }
+
         if (ConfigMixins.ladderTrapdoors) {
             mixins.add("laddertrapdoors.MixinBlockLadder");
             mixins.add("laddertrapdoors.MixinBlockTrapdoor");

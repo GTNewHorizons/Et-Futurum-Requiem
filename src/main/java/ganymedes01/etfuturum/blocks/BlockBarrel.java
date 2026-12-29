@@ -1,5 +1,7 @@
 package ganymedes01.etfuturum.blocks;
 
+import java.util.Random;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.BlockPistonBase;
@@ -11,13 +13,10 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.Facing;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
-
-import org.apache.commons.lang3.ArrayUtils;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -140,13 +139,14 @@ public class BlockBarrel extends BlockContainer {
             return false;
         }
 
-        barrel.upgrading = true;
-        ItemStack[] tempCopy = barrel.chestContents == null ? new ItemStack[barrel.getSizeInventory()]
-            : ArrayUtils.clone(barrel.chestContents);
+        ItemStack[] contents = barrel.removeContents();
         TileEntityBarrel newTE = (TileEntityBarrel) TileEntityBarrel.BarrelType.valueOf(upgradeStrings[1].toUpperCase())
             .getBlock()
             .createTileEntity(world, barrel.getBlockMetadata());
-        System.arraycopy(tempCopy, 0, newTE.chestContents, 0, tempCopy.length);
+        System.arraycopy(contents, 0, newTE.chestContents, 0, contents.length);
+        if (barrel.hasCustomInventoryName()) {
+            newTE.setCustomName(barrel.getInventoryName());
+        }
         if (!player.capabilities.isCreativeMode) {
             upgradeStack.stackSize--;
         }
@@ -156,57 +156,25 @@ public class BlockBarrel extends BlockContainer {
         return true;
     }
 
-    public IInventory getInventory(World p_149951_1_, int p_149951_2_, int p_149951_3_, int p_149951_4_) {
-        Object object = p_149951_1_.getTileEntity(p_149951_2_, p_149951_3_, p_149951_4_);
-
-        if (object == null) return null;
-
-        return (IInventory) object;
+    /** Scheduled by an open barrel. */
+    @Override
+    public void updateTick(World world, int x, int y, int z, Random random) {
+        if (world.getTileEntity(x, y, z) instanceof TileEntityBarrel barrel) {
+            barrel.recountPlayers();
+        }
     }
 
     @Override
     public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
-        TileEntityBarrel tileEntityBarrel = (TileEntityBarrel) world.getTileEntity(x, y, z);
-        if (tileEntityBarrel != null && !tileEntityBarrel.upgrading) {
-            for (int i1 = 0; i1 < tileEntityBarrel.getSizeInventory(); ++i1) {
-                ItemStack itemstack = tileEntityBarrel.getStackInSlot(i1);
-                if (itemstack == null) {
-                    continue;
-                }
-                float xOffset = world.rand.nextFloat() * 0.8F + 0.1F;
-                float yOffset = world.rand.nextFloat() * 0.8F + 0.1F;
-                EntityItem entityitem;
-                for (float zOffset = world.rand.nextFloat() * 0.8F + 0.1F; itemstack.stackSize > 0; world
-                    .spawnEntityInWorld(entityitem)) {
-                    int itemCount = world.rand.nextInt(21) + 10;
-                    if (itemCount > itemstack.stackSize) {
-                        itemCount = itemstack.stackSize;
-                    }
-                    itemstack.stackSize -= itemCount;
-                    entityitem = new EntityItem(
-                        world,
-                        x + xOffset,
-                        y + yOffset,
-                        z + zOffset,
-                        new ItemStack(itemstack.getItem(), itemCount, itemstack.getItemDamage()));
-                    float motionMultiplier = 0.05F;
-                    entityitem.motionX = (float) world.rand.nextGaussian() * motionMultiplier;
-                    entityitem.motionY = (float) world.rand.nextGaussian() * motionMultiplier + 0.2F;
-                    entityitem.motionZ = (float) world.rand.nextGaussian() * motionMultiplier;
-                    if (itemstack.hasTagCompound()) {
-                        entityitem.getEntityItem()
-                            .setTagCompound(
-                                (NBTTagCompound) itemstack.getTagCompound()
-                                    .copy());
-                    }
+        if (world.getTileEntity(x, y, z) instanceof TileEntityBarrel barrel) {
+            for (ItemStack stack : barrel.removeContents()) {
+                if (stack != null) {
+                    world.spawnEntityInWorld(new EntityItem(world, x + 0.5D, y + 0.5D, z + 0.5D, stack));
                 }
             }
-
             world.func_147453_f(x, y, z, block); // updateNeighborsAboutBlockChange
         }
-
         super.breakBlock(world, x, y, z, block, meta);
-
     }
 
     public TileEntityBarrel.BarrelType getType() {
@@ -220,7 +188,7 @@ public class BlockBarrel extends BlockContainer {
 
     @Override
     public int getComparatorInputOverride(World worldIn, int x, int y, int z, int side) {
-        return Container.calcRedstoneFromInventory(this.getInventory(worldIn, x, y, z));
+        return Container.calcRedstoneFromInventory((IInventory) worldIn.getTileEntity(x, y, z));
     }
 
     /**
