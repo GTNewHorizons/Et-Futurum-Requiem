@@ -1,4 +1,4 @@
-package ganymedes01.etfuturum.mixins.early.backlytra.thaumcraft;
+package ganymedes01.etfuturum.mixins.early.elytra.thaumcraft;
 
 import net.minecraft.entity.player.EntityPlayer;
 

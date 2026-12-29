@@ -35,7 +35,6 @@ import net.minecraft.entity.EntityLeashKnot;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.EntityTrackerEntry;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
 import net.minecraft.entity.ai.EntityAIOpenDoor;
@@ -82,6 +81,7 @@ import net.minecraft.network.play.server.S29PacketSoundEffect;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.potion.PotionHelper;
+import net.minecraft.stats.StatList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityMobSpawner;
 import net.minecraft.tileentity.TileEntitySign;
@@ -151,6 +151,7 @@ import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.relauncher.ReflectionHelper;
@@ -181,8 +182,7 @@ import ganymedes01.etfuturum.core.utils.ItemStackMap;
 import ganymedes01.etfuturum.core.utils.ItemStackSet;
 import ganymedes01.etfuturum.core.utils.Utils;
 import ganymedes01.etfuturum.ducks.ISign;
-import ganymedes01.etfuturum.elytra.IElytraEntityTrackerEntry;
-import ganymedes01.etfuturum.elytra.IElytraPlayer;
+import ganymedes01.etfuturum.elytra.ElytraFlight;
 import ganymedes01.etfuturum.entities.EntityBoostingFireworkRocket;
 import ganymedes01.etfuturum.entities.EntityBrownMooshroom;
 import ganymedes01.etfuturum.entities.EntityEndermite;
@@ -197,6 +197,7 @@ import ganymedes01.etfuturum.entities.EntityStray;
 import ganymedes01.etfuturum.entities.EntityTippedArrow;
 import ganymedes01.etfuturum.entities.EntityZombieVillager;
 import ganymedes01.etfuturum.entities.ai.EntityAIOpenCustomDoor;
+import ganymedes01.etfuturum.gamerule.DisableElytraMovementCheck;
 import ganymedes01.etfuturum.gamerule.DoWeatherCycle;
 import ganymedes01.etfuturum.gamerule.PlayersSleepingPercentage;
 import ganymedes01.etfuturum.gamerule.RandomTickSpeed;
@@ -294,10 +295,6 @@ public class ServerEventHandler {
 
         if (ConfigMixins.stepHeightFix && entity.stepHeight == .5F) {
             entity.stepHeight = .6F;
-        }
-
-        if (ConfigMixins.enableElytra && entity instanceof IElytraPlayer) {
-            ((IElytraPlayer) entity).tickElytra();
         }
 
         if (EntitySquid.class.equals(entity.getClass())) {
@@ -893,33 +890,6 @@ public class ServerEventHandler {
     }
 
     @SubscribeEvent
-    public void onPlayerInteractNonVanilla(PlayerInteractEvent event) {
-        if (event.action == Action.RIGHT_CLICK_AIR) {
-            EntityPlayer player = event.entityPlayer;
-            ItemStack heldStack = player.getHeldItem();
-            World world = event.world;
-            // Firework boosting
-            if (ConfigMixins.enableElytra && heldStack != null
-                && heldStack.getItem() == Items.fireworks
-                && ((IElytraPlayer) player).etfu$isElytraFlying()) {
-                player.swingItem();
-                if (!world.isRemote) {
-                    EntityBoostingFireworkRocket entityfireworkrocket = new EntityBoostingFireworkRocket(
-                        world,
-                        heldStack,
-                        player);
-                    world.spawnEntityInWorld(entityfireworkrocket);
-
-                    if (!player.capabilities.isCreativeMode) {
-                        --heldStack.stackSize;
-                    }
-                    event.useItem = Result.ALLOW;
-                }
-            }
-        }
-    }
-
-    @SubscribeEvent
     public void onBoneMeal(BonemealEvent event) {
         if (ConfigSounds.bonemealing && event.block instanceof IGrowable
             && !event.world.isRemote
@@ -936,6 +906,37 @@ public class ServerEventHandler {
                 Reference.MCAssetVer + ":item.bone_meal.use",
                 1,
                 1);
+        }
+    }
+
+    /** The client has a new player now, which does not know that it glides. */
+    @SubscribeEvent
+    public void keepGlidingInNewDimension(PlayerChangedDimensionEvent event) {
+        if (ElytraFlight.isGliding(event.player)) {
+            event.player.getDataWatcher()
+                .setObjectWatched(0);
+        }
+    }
+
+    @SubscribeEvent
+    public void useRocketWhileGliding(PlayerInteractEvent event) {
+        EntityPlayer player = event.entityPlayer;
+        ItemStack held = player.getHeldItem();
+        if (held == null || held.getItem() != Items.fireworks || !ElytraFlight.isGliding(player)) return;
+
+        if (event.action == Action.RIGHT_CLICK_BLOCK) {
+            // Do not place it. If the block does nothing either, the client sends a click in the air next.
+            event.useItem = Result.DENY;
+        } else if (event.action == Action.RIGHT_CLICK_AIR) {
+            if (player.worldObj.isRemote) {
+                player.swingItem();
+                return;
+            }
+            player.worldObj.spawnEntityInWorld(new EntityBoostingFireworkRocket(player, held));
+            player.addStat(StatList.objectUseStats[Item.getIdFromItem(Items.fireworks)], 1);
+            if (!player.capabilities.isCreativeMode) {
+                held.stackSize--;
+            }
         }
     }
 
@@ -2426,6 +2427,10 @@ public class ServerEventHandler {
         if (ConfigMixins.enableRandomTickSpeed) {
             RandomTickSpeed.registerGamerule(event.world);
         }
+
+        if (ConfigMixins.enableElytra) {
+            DisableElytraMovementCheck.registerGamerule(event.world);
+        }
     }
 
     @SubscribeEvent
@@ -2462,36 +2467,6 @@ public class ServerEventHandler {
                         .sendTo(new AttackYawMessage(e.player.attackedAtYaw), (EntityPlayerMP) e.player);
                     lastAttackedAtYaw.get(e.player)
                         .setValue(e.player.attackedAtYaw);
-                }
-            }
-            if (ConfigMixins.enableElytra) {
-                boolean isElytraFlying = ((IElytraPlayer) e.player).etfu$isElytraFlying();
-                if (e.player instanceof EntityPlayerMP && isElytraFlying) {
-                    ((EntityPlayerMP) e.player).playerNetServerHandler.floatingTickCount = 0;
-                }
-                if (isElytraFlying != ((IElytraPlayer) e.player).etfu$lastElytraFlying()) {
-                    float f = 0.6f;
-                    float f1 = isElytraFlying ? 0.6f : 1.8f;
-
-                    if (f != e.player.width || f1 != e.player.height) {
-                        // Always reset hitbox. For future reference, Backlytra used world.func_147461_a to check that
-                        // there was nothing in the bounding box.
-                        float f2 = e.player.width;
-                        e.player.width = f;
-                        e.player.height = f1;
-                        e.player.boundingBox.setBounds(
-                            e.player.boundingBox.minX,
-                            e.player.boundingBox.minY,
-                            e.player.boundingBox.minZ,
-                            e.player.boundingBox.minX + e.player.width,
-                            e.player.boundingBox.minY + e.player.height,
-                            e.player.boundingBox.minZ + e.player.width);
-
-                        if (e.player.width > f2 && !e.player.worldObj.isRemote) {
-                            e.player.moveEntity(f2 - e.player.width, 0.0D, f2 - e.player.width);
-                        }
-                    }
-                    ((IElytraPlayer) e.player).etfu$setLastElytraFlying(isElytraFlying);
                 }
             }
         }
@@ -2545,24 +2520,7 @@ public class ServerEventHandler {
     }
 
     @SubscribeEvent
-    @SuppressWarnings("unchecked")
     public void onPostWorldTick(TickEvent.WorldTickEvent e) {
-        if (ConfigMixins.enableElytra && e.phase == TickEvent.Phase.END && e.world instanceof WorldServer ws) {
-            for (EntityTrackerEntry ete : (Set<EntityTrackerEntry>) ws.getEntityTracker().trackedEntities) {
-                if (ete != null && ete.myEntity instanceof IElytraPlayer elb) {
-                    boolean flying = elb.etfu$isElytraFlying();
-                    if (!flying && ((IElytraEntityTrackerEntry) ete).etfu$getWasSendingVelUpdates()) {
-                        ete.sendVelocityUpdates = false;
-                    } else if (flying) {
-                        if (!ete.sendVelocityUpdates) {
-                            ((IElytraEntityTrackerEntry) ete).etfu$setWasSendingVelUpdates(true);
-                        }
-                        ete.sendVelocityUpdates = true;
-                    }
-                }
-            }
-        }
-
         if (ConfigMixins.enableDoWeatherCycle && e.phase == TickEvent.Phase.END && e.side == Side.SERVER) {
             DoWeatherCycle.INSTANCE.isWorldTickInProgress = false;
         }
@@ -2662,12 +2620,6 @@ public class ServerEventHandler {
         if (!initBurnTimeRemappings.getAndSet(true)) {
             burnTimeRemappings.put(ModItems.BAMBOO.newItemStack(1, OreDictionary.WILDCARD_VALUE), 50);
         }
-    }
-
-    @SubscribeEvent
-    public void onWorldLoad(WorldEvent.Load e) {
-        if (ConfigMixins.enableElytra) e.world.getGameRules()
-            .addGameRule("disableElytraMovementCheck", "false");
     }
 
     static MovingObjectPosition getMovingObjectPositionFromPlayer(World worldIn, EntityPlayer playerIn,

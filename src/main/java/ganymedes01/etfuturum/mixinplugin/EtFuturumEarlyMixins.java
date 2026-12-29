@@ -121,20 +121,20 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
         }
 
         if (ConfigMixins.enableElytra) {
-            mixins.add("backlytra.MixinEntityPlayer");
-            mixins.add("backlytra.MixinEntityLivingBase");
-            mixins.add("backlytra.MixinNetHandlerPlayServer");
-            mixins.add("backlytra.MixinEntityTrackerEntry");
+            mixins.add("elytra.MixinEntityPlayer");
+            mixins.add("elytra.MixinEntityTrackerEntry");
+            mixins.add("elytra.MixinNetHandlerPlayServer");
+            mixins.add("elytra.lowpose.MixinEntityPlayer");
             if (loadedCoreMods.stream()
                 .anyMatch(name -> name.contains("thaumcraft"))) {
-                mixins.add("backlytra.thaumcraft.MixinEventHandlerEntity");
+                mixins.add("elytra.thaumcraft.MixinEventHandlerEntity");
             }
             if (side == MixinEnvironment.Side.CLIENT) {
-                mixins.add("backlytra.client.MixinAbstractClientPlayer");
-                mixins.add("backlytra.client.MixinEntityPlayerSP");
-                mixins.add("backlytra.client.MixinRenderPlayer");
-                mixins.add("backlytra.client.MixinModelBiped");
-                mixins.add("backlytra.client.MixinEntityRenderer");
+                mixins.add("elytra.client.MixinEntityPlayerSP");
+                mixins.add("elytra.client.MixinModelBiped");
+                mixins.add("elytra.client.MixinRenderPlayer");
+                mixins.add("elytra.lowpose.client.MixinEntityPlayer");
+                mixins.add("elytra.lowpose.client.MixinEntityRenderer");
             }
         }
 

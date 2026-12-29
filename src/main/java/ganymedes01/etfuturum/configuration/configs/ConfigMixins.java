@@ -234,9 +234,9 @@ public class ConfigMixins extends ConfigBase {
             "enableElytra",
             catBackport,
             true,
-            "A port of Backlytra with various fixes. The original author of this is unascribed: https://legacy.curseforge.com/minecraft/mc-mods/backlytra\nIf you're getting crash related to the DataWatcher, try changing \"elytraDataWatcherFlag\" in functions.cfg and don't open an issue if changing that value fixes it."
-                + "\nModified Classes: net.minecraft.entity.EntityLivingBase net.minecraft.entity.player.EntityPlayer net.minecraft.entity.EntityTrackerEntry net.minecraft.network.NetHandlerPlayServer"
-                + "\nModified Client Classes: net.minecraft.client.entity.AbstractClientPlayer net.minecraft.client.entity.EntityPlayerSP net.minecraft.client.model.ModelBiped net.minecraft.client.renderer.entity.RenderPlayer"
+            "Adds the elytra from 1.9, with firework rockets as a boost while gliding.\nIf you're getting crash related to the DataWatcher, try changing \"elytraDataWatcherFlag\" in functions.cfg and don't open an issue if changing that value fixes it."
+                + "\nModified Classes: net.minecraft.entity.player.EntityPlayer net.minecraft.entity.EntityTrackerEntry net.minecraft.network.NetHandlerPlayServer"
+                + "\nModified Client Classes: net.minecraft.client.entity.EntityPlayerSP net.minecraft.client.model.ModelBiped net.minecraft.client.renderer.EntityRenderer net.minecraft.client.renderer.entity.RenderPlayer"
                 + "\nModified Mod Classes: thaumcraft.common.lib.events.EventHandlerEntity");
         betterPistons = getBoolean(
             "betterPistons",

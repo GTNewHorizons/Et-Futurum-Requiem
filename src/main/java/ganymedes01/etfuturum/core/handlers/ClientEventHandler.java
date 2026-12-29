@@ -24,7 +24,6 @@ import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.PositionedSound;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.entity.EntityClientPlayerMP;
-import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiScreenBook;
@@ -98,7 +97,7 @@ import ganymedes01.etfuturum.client.particle.DeferredBubbleFX;
 import ganymedes01.etfuturum.client.renderer.entity.elytra.LayerBetterElytra;
 import ganymedes01.etfuturum.client.sound.AmbienceLoop;
 import ganymedes01.etfuturum.client.sound.BeeFlySound;
-import ganymedes01.etfuturum.client.sound.ElytraSound;
+import ganymedes01.etfuturum.client.sound.ElytraGlideSound;
 import ganymedes01.etfuturum.client.sound.EndFlashSound;
 import ganymedes01.etfuturum.client.sound.ModSounds;
 import ganymedes01.etfuturum.configuration.ConfigBase;
@@ -115,6 +114,7 @@ import ganymedes01.etfuturum.elytra.IElytraPlayer;
 import ganymedes01.etfuturum.entities.EntityBee;
 import ganymedes01.etfuturum.entities.EntityNewBoatWithChest;
 import ganymedes01.etfuturum.items.ItemHoneyBottle;
+import ganymedes01.etfuturum.items.equipment.ItemArmorElytra;
 import ganymedes01.etfuturum.lib.Reference;
 import ganymedes01.etfuturum.network.ChestBoatOpenInventoryMessage;
 import ganymedes01.etfuturum.tileentities.TileEntityShulkerBox;
@@ -131,6 +131,7 @@ public class ClientEventHandler {
     private boolean wasInEnd;
     private boolean showedDebugWarning;
     private int currPage;
+    private ElytraGlideSound elytraSound;
     /**
      * Represents the two values that govern the last chime age in 1.17 and up.
      * Left = field_26997 (Seems to be related to pitch)
@@ -221,6 +222,16 @@ public class ClientEventHandler {
                         .setBold(true));
                 player.addChatComponentMessage(text);
             }
+        }
+
+        if (player instanceof IElytraPlayer glider && glider.etfu$getTicksElytraFlying() == 1) {
+            if (elytraSound != null) {
+                mc.getSoundHandler()
+                    .stopSound(elytraSound);
+            }
+            elytraSound = new ElytraGlideSound(player);
+            mc.getSoundHandler()
+                .playSound(elytraSound);
         }
 
         applyNextEntitySound();
@@ -474,21 +485,30 @@ public class ClientEventHandler {
 
     @SubscribeEvent
     public void renderPlayerSetArmour(SetArmorModel event) {
-        if (event.entityPlayer instanceof IElytraPlayer) {
-            LayerBetterElytra.doRenderLayer(
-                event.entityLiving,
-                event.entityPlayer.limbSwing,
-                event.entityPlayer.limbSwingAmount,
-                Minecraft.getMinecraft().timer.renderPartialTicks,
-                event.entityPlayer.getAge(),
-                0.0625F);
-        }
-
         if (isSpectator(event.entityPlayer)) {
             event.result = 0;
         } else if (ConfigFunctions.enableTransparentAmour) {
             OpenGLHelper.enableBlend();
             OpenGLHelper.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        }
+    }
+
+    /** Comes once per frame, SetArmorModel four times or more. */
+    @SubscribeEvent
+    public void renderElytra(RenderPlayerEvent.Specials.Pre event) {
+        EntityPlayer player = event.entityPlayer;
+        if (ItemArmorElytra.getElytra(player) == null) return;
+
+        event.renderCape = false;
+        if (!isSpectator(player)) {
+            float partialTicks = event.partialRenderTick;
+            LayerBetterElytra.doRenderLayer(
+                player,
+                player.limbSwing,
+                player.limbSwingAmount,
+                partialTicks,
+                player.ticksExisted + partialTicks,
+                0.0625F);
         }
     }
 
@@ -932,8 +952,6 @@ public class ClientEventHandler {
             }
     }
 
-    private float prevYOffset;
-
     @SubscribeEvent
     public void onRenderTick(TickEvent.RenderTickEvent event) {
         if (ConfigMixins.worldSaveThumbnails && event.phase == Phase.END) {
@@ -949,18 +967,6 @@ public class ClientEventHandler {
             SpawnChunkProgress.reset();
             LoadingScreenHooks.reset();
         }
-        if (!ConfigMixins.enableElytra) return;
-        EntityPlayerSP player = mc.thePlayer;
-        if (!(player instanceof IElytraPlayer)) return;
-        if (((IElytraPlayer) player).etfu$isElytraFlying()) {
-            if (event.phase == Phase.START) {
-                prevYOffset = player.yOffset;
-                /* TODO find the right number here */
-                if (mc.gameSettings.thirdPersonView == 0) player.yOffset = 3.02f;
-            } else {
-                player.yOffset = prevYOffset;
-            }
-        }
     }
 
     @SubscribeEvent
@@ -968,14 +974,6 @@ public class ClientEventHandler {
         Entity entity = event.entityLiving;
         World world = entity.worldObj;
 
-        if (ConfigMixins.enableElytra && entity instanceof EntityPlayerSP) {
-            IElytraPlayer e = (IElytraPlayer) entity;
-            if (e.etfu$isElytraFlying() && !e.etfu$lastElytraFlying()) {
-                mc.getSoundHandler()
-                    .playSound(new ElytraSound((EntityPlayerSP) entity));
-            }
-            /* lastElytraFlying is set by the shared handler in ServerEventHandler */
-        }
         /*
          * The purpose of the function is to manifest sprint particles
          * and adjust slipperiness when entity is moving on block, so check
