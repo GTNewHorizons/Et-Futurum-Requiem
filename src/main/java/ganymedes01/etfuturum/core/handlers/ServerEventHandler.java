@@ -255,20 +255,15 @@ public class ServerEventHandler {
     }
 
     @SubscribeEvent
-    public void livingJump(LivingEvent.LivingJumpEvent event) {
-        int x = MathHelper.floor_double(event.entity.posX);
-        int y = MathHelper.floor_double(event.entity.posY - 0.20000000298023224D - event.entity.yOffset);
-        int z = MathHelper.floor_double(event.entity.posZ);
-        if (event.entity.worldObj.getBlock(x, y, z) instanceof BlockHoney) {
-            event.entity.motionY *= .5D;
-        }
-    }
-
-    @SubscribeEvent
     public void livingFall(LivingFallEvent event) {
         if (event.entity instanceof EntityFox fox) {
             event.distance = fox.computeFallDistance(event.distance);
         }
+    }
+
+    @SubscribeEvent
+    public void livingJump(LivingEvent.LivingJumpEvent event) {
+        if (ConfigBlocksItems.enableHoney) BlockHoney.holdBackJump(event.entityLiving);
     }
 
     @SubscribeEvent
@@ -292,6 +287,8 @@ public class ServerEventHandler {
                 }
             }
         }
+
+        if (ConfigBlocksItems.enableHoney) BlockHoney.slowAbove(entity);
 
         if (ConfigMixins.stepHeightFix && entity.stepHeight == .5F) {
             entity.stepHeight = .6F;
