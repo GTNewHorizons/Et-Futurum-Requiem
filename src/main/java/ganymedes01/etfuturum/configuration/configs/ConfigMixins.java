@@ -242,7 +242,8 @@ public class ConfigMixins extends ConfigBase {
             "betterPistons",
             catBackport,
             true,
-            "A port of Back in Slime, similar to how the elytra is a port of Backlytra. Allows pistons to interact with slime blocks. The original author of this is DonBruce64: https://legacy.curseforge.com/minecraft/mc-mods/back-in-slime-slime-blocks-for-1-7.\nModified Classes: net.minecraft.block.BlockPistonBase");
+            "Pistons move slime and honey blocks together with the blocks that stick to them, up to 12 at once. Moving slime throws the entities in its way, honey carries the ones standing on it."
+                + "\nModified Classes: net.minecraft.block.BlockPistonBase net.minecraft.block.BlockPistonMoving net.minecraft.tileentity.TileEntityPiston");
         soulFire = getBoolean(
             "soulFire",
             catBackport,

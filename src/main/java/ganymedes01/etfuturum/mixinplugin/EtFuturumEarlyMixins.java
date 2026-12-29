@@ -263,7 +263,10 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
         }
 
         if (ConfigMixins.betterPistons) {
-            mixins.add("backinslime.MixinBlockPistonBase");
+            mixins.add("pistons.MixinBlockPistonBase");
+            mixins.add("pistons.MixinBlockPistonMoving");
+            mixins.add("pistons.MixinTileEntityPiston");
+            mixins.add("pistons.PistonAccessor");
         }
 
         if (ConfigMixins.soulFire) {
