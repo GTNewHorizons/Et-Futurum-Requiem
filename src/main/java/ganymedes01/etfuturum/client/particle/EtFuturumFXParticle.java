@@ -96,29 +96,24 @@ public class EtFuturumFXParticle extends EntityFX {
             GL11.glTranslatef(-ipx, -ipy, -ipz);
         }
 
-        double f6;
-        double f7;
-        double f8;
-        double f9;
-        double f10 = 0.1D * particleScale;
-
-        if (usesSheet) {
-            f6 = this.particleTextureIndexX / 16.0D;
-            f7 = f6 + 0.0624375D;
-            f8 = this.particleTextureIndexY / 16.0D;
-            f9 = f8 + 0.0624375D;
-        } else {
-            f7 = f9 = 1.0D;
-            f6 = f8 = 0.0D;
-        }
+        double minU = usesSheet ? particleTextureIndexX / 16.0D : 0;
+        double minV = usesSheet ? particleTextureIndexY / 16.0D : 0;
+        double textureSize = usesSheet ? 0.0624375D : 1;
+        double size = 0.1D * particleScale;
 
         tessellator.startDrawingQuads();
         tessellator.setBrightness(getBrightnessForRender(entityBrightness));
         tessellator.setColorRGBA_F(particleRed, particleGreen, particleBlue, particleAlpha);
-        tessellator.addVertexWithUV(ipx - rx * f10 - ryz * f10, ipy - rxz * f10, ipz - rz * f10 - rxy * f10, f7, f9);
-        tessellator.addVertexWithUV(ipx - rx * f10 + ryz * f10, ipy + rxz * f10, ipz - rz * f10 + rxy * f10, f7, f8);
-        tessellator.addVertexWithUV(ipx + rx * f10 + ryz * f10, ipy + rxz * f10, ipz + rz * f10 + rxy * f10, f6, f8);
-        tessellator.addVertexWithUV(ipx + rx * f10 - ryz * f10, ipy - rxz * f10, ipz + rz * f10 - rxy * f10, f6, f9);
+        for (int corner = 0; corner < 4; corner++) {
+            int right = corner < 2 ? -1 : 1;
+            int up = corner == 1 || corner == 2 ? 1 : -1;
+            tessellator.addVertexWithUV(
+                ipx + (right * rx + up * ryz) * size,
+                ipy + up * rxz * size,
+                ipz + (right * rz + up * rxy) * size,
+                right < 0 ? minU + textureSize : minU,
+                up < 0 ? minV + textureSize : minV);
+        }
         tessellator.draw();
 
         GL11.glPopMatrix();
