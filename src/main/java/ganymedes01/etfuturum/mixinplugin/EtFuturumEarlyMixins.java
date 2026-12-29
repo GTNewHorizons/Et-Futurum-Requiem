@@ -244,6 +244,10 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
             mixins.add("dyedbeds.MixinItemBed");
         }
 
+        if (ConfigBlocksItems.enableDeepslate || ConfigBlocksItems.enableTuff || ConfigBlocksItems.enableStones) {
+            mixins.add("oreveins.MixinWorldGenMinable");
+        }
+
         if (ConfigMixins.ladderTrapdoors) {
             mixins.add("laddertrapdoors.MixinBlockLadder");
             mixins.add("laddertrapdoors.MixinBlockTrapdoor");
