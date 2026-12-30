@@ -80,7 +80,7 @@ public class EntityFallingDripstone extends EntityFallingBlock implements IEntit
 
     @Override
     protected void fall(float distance) {
-        if (!this.hurtEntities) return;
+        if (!this.hurtEntities || this.worldObj.isRemote) return;
         int blocks = MathHelper.ceiling_float_int(distance - 1.0F);
         if (blocks <= 0) return;
 
