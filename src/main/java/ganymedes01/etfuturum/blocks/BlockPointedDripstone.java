@@ -116,7 +116,7 @@ public class BlockPointedDripstone extends Block {
     }
 
     public static final DamageSource STALACTITE_DAMAGE = new DamageSource("stalactite");
-    public static final DamageSource STALAGMITE_DAMAGE = new DamageSource("stalagmite");
+    public static final DamageSource STALAGMITE_DAMAGE = new DamageSource("stalagmite").setDamageBypassesArmor();
 
     public BlockPointedDripstone() {
         super(Material.rock);
