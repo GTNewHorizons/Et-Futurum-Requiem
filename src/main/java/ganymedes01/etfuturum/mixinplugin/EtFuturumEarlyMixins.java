@@ -125,10 +125,6 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
             mixins.add("elytra.MixinEntityTrackerEntry");
             mixins.add("elytra.MixinNetHandlerPlayServer");
             mixins.add("elytra.lowpose.MixinEntityPlayer");
-            if (loadedCoreMods.stream()
-                .anyMatch(name -> name.contains("thaumcraft"))) {
-                mixins.add("elytra.thaumcraft.MixinEventHandlerEntity");
-            }
             if (side == MixinEnvironment.Side.CLIENT) {
                 mixins.add("elytra.client.MixinEntityPlayerSP");
                 mixins.add("elytra.client.MixinModelBiped");

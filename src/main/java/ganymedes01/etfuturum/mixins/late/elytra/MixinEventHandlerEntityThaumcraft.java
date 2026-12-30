@@ -1,4 +1,4 @@
-package ganymedes01.etfuturum.mixins.early.elytra.thaumcraft;
+package ganymedes01.etfuturum.mixins.late.elytra;
 
 import net.minecraft.entity.player.EntityPlayer;
 
@@ -10,7 +10,7 @@ import ganymedes01.etfuturum.elytra.IElytraPlayer;
 import thaumcraft.common.lib.events.EventHandlerEntity;
 
 @Mixin(EventHandlerEntity.class)
-public abstract class MixinEventHandlerEntity {
+public abstract class MixinEventHandlerEntityThaumcraft {
 
     @Redirect(
         method = "updateSpeed",
