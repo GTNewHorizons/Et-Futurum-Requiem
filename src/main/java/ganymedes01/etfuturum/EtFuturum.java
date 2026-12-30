@@ -91,7 +91,6 @@ import ganymedes01.etfuturum.compat.ModsList;
 import ganymedes01.etfuturum.configuration.ConfigBase;
 import ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems;
 import ganymedes01.etfuturum.configuration.configs.ConfigEntities;
-import ganymedes01.etfuturum.configuration.configs.ConfigExperiments;
 import ganymedes01.etfuturum.configuration.configs.ConfigFunctions;
 import ganymedes01.etfuturum.configuration.configs.ConfigModCompat;
 import ganymedes01.etfuturum.configuration.configs.ConfigSounds;
@@ -128,9 +127,6 @@ import ganymedes01.etfuturum.recipes.SmithingTableRecipes;
 import ganymedes01.etfuturum.spectator.SpectatorMode;
 import ganymedes01.etfuturum.world.EtFuturumLateWorldGenerator;
 import ganymedes01.etfuturum.world.EtFuturumWorldGenerator;
-import ganymedes01.etfuturum.world.end.dimension.DimensionProviderEFREnd;
-import ganymedes01.etfuturum.world.nether.biome.utils.NetherBiomeManager;
-import ganymedes01.etfuturum.world.nether.dimension.DimensionProviderEFRNether;
 import ganymedes01.etfuturum.world.structure.OceanMonument;
 import makamys.mclib.core.MCLib;
 import makamys.mclib.core.MCLibModules;
@@ -298,10 +294,6 @@ public class EtFuturum {
             GrayscaleWaterResourcePack.inject();
 
             DynamicSoundsResourcePack.inject();
-        }
-
-        if (ConfigExperiments.netherDimensionProvider) {
-            NetherBiomeManager.init();
         }
 
         GameRegistry.registerWorldGenerator(EtFuturumWorldGenerator.INSTANCE, 0);
@@ -594,14 +586,6 @@ public class EtFuturum {
         }
 
         CompatMisc.runModHooksLoadComplete();
-
-        if (ConfigExperiments.netherDimensionProvider && !ModsList.NETHERLICIOUS.isLoaded()) {
-            DimensionProviderEFRNether.init();
-        }
-
-        if (ConfigExperiments.endDimensionProvider) {
-            DimensionProviderEFREnd.init(); // Come back to
-        }
     }
 
     private void setupMultiBlockSoundRegistry() {

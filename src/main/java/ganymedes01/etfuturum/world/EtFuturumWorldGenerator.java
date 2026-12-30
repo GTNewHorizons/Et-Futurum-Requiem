@@ -38,7 +38,6 @@ import ganymedes01.etfuturum.compat.ModsList;
 import ganymedes01.etfuturum.configuration.configs.ConfigWorld;
 import ganymedes01.etfuturum.core.assets.MojangAssets;
 import ganymedes01.etfuturum.core.utils.Utils;
-import ganymedes01.etfuturum.world.end.dimension.WorldProviderEFREnd;
 import ganymedes01.etfuturum.world.generate.WorldGenDeepslateLayerBlob;
 import ganymedes01.etfuturum.world.generate.WorldGenMinableCustom;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenBamboo;
@@ -561,7 +560,6 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
         }
 
         if (ModBlocks.CHORUS_PLANT.isEnabled() && ModBlocks.CHORUS_FLOWER.isEnabled()
-            && !(world.provider instanceof WorldProviderEFREnd)
             && world.provider instanceof WorldProviderEnd) {
             int x = (chunkX << 4) + rand.nextInt(16) + 8;
             int y = world.getActualHeight();

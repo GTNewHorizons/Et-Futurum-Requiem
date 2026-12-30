@@ -78,7 +78,6 @@ import ganymedes01.etfuturum.client.renderer.item.ItemShulkerBoxRenderer;
 import ganymedes01.etfuturum.client.renderer.item.ItemSkullRenderer;
 import ganymedes01.etfuturum.client.renderer.tileentity.TileEntityBannerRenderer;
 import ganymedes01.etfuturum.client.renderer.tileentity.TileEntityFancySkullRenderer;
-import ganymedes01.etfuturum.client.renderer.tileentity.TileEntityGatewayRenderer;
 import ganymedes01.etfuturum.client.renderer.tileentity.TileEntityNewBeaconRenderer;
 import ganymedes01.etfuturum.client.renderer.tileentity.TileEntityShulkerBoxRenderer;
 import ganymedes01.etfuturum.client.renderer.tileentity.TileEntityWoodSignRenderer;
@@ -112,11 +111,9 @@ import ganymedes01.etfuturum.entities.EntityZombieVillager;
 import ganymedes01.etfuturum.lib.RenderIDs;
 import ganymedes01.etfuturum.spectator.SpectatorModeClient;
 import ganymedes01.etfuturum.tileentities.TileEntityBanner;
-import ganymedes01.etfuturum.tileentities.TileEntityGateway;
 import ganymedes01.etfuturum.tileentities.TileEntityNewBeacon;
 import ganymedes01.etfuturum.tileentities.TileEntityShulkerBox;
 import ganymedes01.etfuturum.tileentities.TileEntityWoodSign;
-import ganymedes01.etfuturum.world.nether.biome.utils.BiomeFogEventHandler;
 
 public class ClientProxy extends CommonProxy {
 
@@ -153,7 +150,6 @@ public class ClientProxy extends CommonProxy {
         }
 
         MinecraftForge.EVENT_BUS.register(new GlowLichenHighlightEvent());
-        MinecraftForge.EVENT_BUS.register(BiomeFogEventHandler.INSTANCE);
     }
 
     @Override
@@ -198,7 +194,6 @@ public class ClientProxy extends CommonProxy {
         ClientRegistry.bindTileEntitySpecialRenderer(
             TileEntityShulkerBox.class,
             new TileEntityShulkerBoxRenderer(new ModelShulker()));
-        ClientRegistry.bindTileEntitySpecialRenderer(TileEntityGateway.class, new TileEntityGatewayRenderer());
 
         RenderingRegistry.registerBlockHandler(new BlockExtendedCrossedSquaresRenderer());
         RenderingRegistry.registerBlockHandler(new BlockNewFenceRenderer());

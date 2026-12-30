@@ -2,8 +2,6 @@ package ganymedes01.etfuturum.core.handlers;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -103,8 +101,6 @@ import net.minecraft.world.WorldProviderHell;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
-import net.minecraft.world.gen.ChunkProviderServer;
-import net.minecraft.world.gen.structure.MapGenNetherBridge;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.IPlantable;
 import net.minecraftforge.common.util.FakePlayer;
@@ -120,7 +116,6 @@ import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LivingPackSizeEvent;
 import net.minecraftforge.event.entity.living.LivingSpawnEvent;
 import net.minecraftforge.event.entity.living.LivingSpawnEvent.SpecialSpawn;
 import net.minecraftforge.event.entity.player.ArrowLooseEvent;
@@ -144,7 +139,6 @@ import org.apache.commons.lang3.mutable.MutableFloat;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
-import com.google.common.collect.Lists;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.Event;
@@ -153,7 +147,6 @@ import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
-import cpw.mods.fml.relauncher.ReflectionHelper;
 import cpw.mods.fml.relauncher.Side;
 import ganymedes01.etfuturum.EtFuturum;
 import ganymedes01.etfuturum.ModBlocks;
@@ -208,9 +201,7 @@ import ganymedes01.etfuturum.network.SignUpdateMessage;
 import ganymedes01.etfuturum.recipes.ModRecipes;
 import ganymedes01.etfuturum.spectator.SpectatorMode;
 import ganymedes01.etfuturum.storage.EtFuturumPlayer;
-import ganymedes01.etfuturum.tileentities.TileEntityGateway;
 import ganymedes01.etfuturum.world.EtFuturumWorldListener;
-import ganymedes01.etfuturum.world.nether.biome.utils.NetherBiomeManager;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -1718,23 +1709,6 @@ public class ServerEventHandler {
                     entityendermite.aggroEndermen(64);
                 }
             }
-
-            ForgeDirection[] horizontal = { ForgeDirection.NORTH, ForgeDirection.SOUTH, ForgeDirection.WEST,
-                ForgeDirection.EAST };
-
-            for (ForgeDirection enumfacing : horizontal) {
-                TileEntity tile = event.entity.worldObj.getTileEntity(
-                    MathHelper.floor_double(event.targetX + enumfacing.offsetX),
-                    MathHelper.floor_double(event.targetY),
-                    MathHelper.floor_double(event.targetZ + enumfacing.offsetZ));
-                if (!event.entity.worldObj.isRemote && tile instanceof TileEntityGateway
-                    && !((TileEntityGateway) tile).isCoolingDown()) {
-                    ((TileEntityGateway) tile).teleportEntity(event.entity);
-                    tile.markDirty();
-                    event.setCanceled(true);
-                    break;
-                }
-            }
         }
     }
 
@@ -1803,88 +1777,6 @@ public class ServerEventHandler {
                         event.setResult(Result.DENY);
                     }
                 }
-    }
-
-    private Method addRandomArmorMethod;
-    private Method enchantEquipmentMethod;
-    private final Map<Class<? extends IChunkProvider>, Field[]> chunkProviderFieldsCache = new WeakHashMap<>();
-
-    @SubscribeEvent
-    public void naturalSpawnEvent(LivingPackSizeEvent event) {
-        // Handles logic for preventing wither skeletons from appearing in soul sand valleys unless they're in a Nether
-        // fortress.
-        int x = MathHelper.floor_double(event.entityLiving.posX);
-        int y = MathHelper.floor_double(event.entityLiving.posY);
-        int z = MathHelper.floor_double(event.entityLiving.posZ);
-        World world = event.entityLiving.worldObj;
-        if (ConfigWorld.soulSandValleyID != -1 && EntityList.getEntityID(event.entity) == 51 /* Skeleton ID */
-            && ((EntitySkeleton) event.entity).getSkeletonType() == 1
-            && !world.isRemote
-            && world.provider instanceof WorldProviderHell
-            && world.getBiomeGenForCoords(x, z) == NetherBiomeManager.soulSandValley) {
-            if (addRandomArmorMethod == null) {
-                addRandomArmorMethod = ReflectionHelper
-                    .findMethod(EntityLiving.class, null, new String[] { "func_82164_bB", "addRandomArmor" });
-            }
-            if (enchantEquipmentMethod == null) {
-                enchantEquipmentMethod = ReflectionHelper
-                    .findMethod(EntityLiving.class, null, new String[] { "func_82162_bC", "enchantEquipment" });
-            }
-
-            if (addRandomArmorMethod != null && enchantEquipmentMethod != null) {
-                List<MapGenNetherBridge> list = Lists.newArrayList();
-                try {
-                    IChunkProvider provider;
-                    if (world.getChunkProvider() instanceof ChunkProviderServer) {
-                        provider = ((ChunkProviderServer) world.getChunkProvider()).currentChunkProvider;
-                    } else {
-                        provider = world.getChunkProvider();
-                    }
-                    // Netherlicious and myself override the world provider instead of extending ChunkProviderHell
-                    // This should cover any world provider, for any WorldProviderHell dimension. Then we search for all
-                    // Nether Fortress instances in that class.
-                    // This is so no matter what a custom Nether override or modded dimension that uses
-                    // WorldProviderHell names a fortress field, we can detect its Nether fortress.
-                    // Is it overkill? Honestly yes, but I like to account for edgecases. There are also mods that build
-                    // custom dimensions like Mystcraft or RFTools, and MultiWorld.
-                    Field[] fields;
-                    if (chunkProviderFieldsCache.containsKey(provider.getClass())) {
-                        fields = chunkProviderFieldsCache.get(provider.getClass());
-                    } else {
-                        fields = provider.getClass()
-                            .getFields();
-                        chunkProviderFieldsCache.put(provider.getClass(), fields);
-                    }
-
-                    for (Field field : fields) {
-                        Object o = field.get(provider);
-                        if (o instanceof MapGenNetherBridge) {
-                            list.add((MapGenNetherBridge) o);
-                        }
-                    }
-                } catch (IllegalAccessException ignored) {
-                    return;
-                }
-                for (MapGenNetherBridge bridge : list) {
-                    if (bridge.hasStructureAt(x, y, z)) {
-                        return;
-                    }
-                }
-                ((EntitySkeleton) event.entity).setSkeletonType(0);
-                event.entity.setCurrentItemOrArmor(0, null);
-                event.entity.setCurrentItemOrArmor(1, null);
-                event.entity.setCurrentItemOrArmor(2, null);
-                event.entity.setCurrentItemOrArmor(3, null);
-                event.entity.setCurrentItemOrArmor(4, null);
-                try {
-                    addRandomArmorMethod.invoke(event.entity);
-                    enchantEquipmentMethod.invoke(event.entity);
-                } catch (Exception ignored) {}
-                // ((EntitySkeleton)event.entity).addRandomArmor();
-                // ((EntitySkeleton)event.entity).enchantEquipment(); //Grrr, ATs refuse to apply to these for some
-                // reason, keeps throwing damn errors
-            }
-        }
     }
 
     @SubscribeEvent

@@ -3352,15 +3352,13 @@ public class ModRecipes {
 
         addShapelessRecipe(new ItemStack(Items.dye, 1, 9), ModBlocks.PINK_PETALS.get());
 
-        if (!ConfigExperiments.netherDimensionProvider) { // A way to get soul soil without new Nether
-            addShapelessRecipe(
-                ModBlocks.SOUL_SOIL.newItemStack(5),
-                Blocks.dirt,
-                Blocks.soul_sand,
-                Blocks.soul_sand,
-                Blocks.soul_sand,
-                Blocks.soul_sand);
-        }
+        addShapelessRecipe(
+            ModBlocks.SOUL_SOIL.newItemStack(5),
+            Blocks.dirt,
+            Blocks.soul_sand,
+            Blocks.soul_sand,
+            Blocks.soul_sand,
+            Blocks.soul_sand);
 
         if (ConfigModCompat.moddedDeepslateOres) { // OreDict-based registration is only used when mod support is
                                                    // enabled
