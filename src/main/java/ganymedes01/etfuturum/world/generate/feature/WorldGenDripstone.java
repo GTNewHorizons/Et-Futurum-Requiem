@@ -24,15 +24,14 @@ public class WorldGenDripstone implements IWorldGenerator {
     /// We don't want to generate dripstone too close to the surface
     private static final int MAX_HEIGHT = 16;
     private static final double NOISE_THRESHOLD = 0.6;
-    private static final double DRIPSTONE_THRESHOLD = 0.65;
 
-    private final StdLCG rand = new StdLCG();
+    private NoiseSampler humidity;
+    private long humiditySeed;
 
     @Override
     public void generate(Random random, int chunkX, int chunkZ, World world, IChunkProvider chunkGenerator,
         IChunkProvider chunkProvider) {
-        rand.setSeed(world.getSeed());
-        NoiseSampler humidity = new ScaledSampler(new NormalizedSampler(new OctavesSampler(rand, 6)), 0.02);
+        NoiseSampler humidity = getHumidity(world.getSeed());
 
         int wX = chunkX << 4;
         int wZ = chunkZ << 4;
@@ -57,8 +56,6 @@ public class WorldGenDripstone implements IWorldGenerator {
                     - 4;
 
                 for (int y = start; y < world.getHeightValue(x, z) - MAX_HEIGHT; y++) {
-                    if (humidity.sample(x, y, z) < NOISE_THRESHOLD) continue;
-
                     if (world.getBlock(x, y, z) != Blocks.stone) continue;
 
                     int surroundingAir = 0;
@@ -70,6 +67,9 @@ public class WorldGenDripstone implements IWorldGenerator {
                     }
 
                     if (surroundingAir == 0) continue;
+
+                    // Sampled last because the noise is far slower than the block checks
+                    if (humidity.sample(x, y, z) < NOISE_THRESHOLD) continue;
 
                     world.setBlock(x, y, z, ModBlocks.DRIPSTONE_BLOCK.get(), 0, 2);
 
@@ -83,6 +83,17 @@ public class WorldGenDripstone implements IWorldGenerator {
                 }
             }
         }
+    }
+
+    private NoiseSampler getHumidity(long seed) {
+        if (humidity == null || humiditySeed != seed) {
+            StdLCG rand = new StdLCG();
+            rand.setSeed(seed);
+            humidity = new ScaledSampler(new NormalizedSampler(new OctavesSampler(rand, 6)), 0.02);
+            humiditySeed = seed;
+        }
+
+        return humidity;
     }
 
     /// Places a column of pointed dripstone starting at (x,y,z), stopping at the first block that isn't air.
