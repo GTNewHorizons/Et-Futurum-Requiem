@@ -3,6 +3,7 @@ package ganymedes01.etfuturum.items;
 import java.util.Random;
 
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
@@ -29,7 +30,11 @@ public class ItemChorusFruit extends BaseFood {
     @Override
     public ItemStack onEaten(ItemStack stack, World world, EntityPlayer player) {
         ItemStack result = super.onEaten(stack, world, player);
-        if (world instanceof WorldServer server) teleport(server, player);
+        // Machines that eat as a fake player have no connection, which moving a player needs
+        if (world instanceof WorldServer server && player instanceof EntityPlayerMP eater
+            && eater.playerNetServerHandler != null) {
+            teleport(server, eater);
+        }
         return result;
     }
 

@@ -78,7 +78,7 @@ public class GuiSubtitles extends Gui {
             .matches()) return null;
         if (name.startsWith("step.") || name.endsWith(".step")) name = "footsteps";
         if (name.endsWith(".place")) name = "block.placed";
-        if (name.contains("\\.dig\\.") || name.endsWith(".break")) name = "block.destroyed";
+        if (name.contains(".dig.") || name.endsWith(".break")) name = "block.destroyed";
         String key = "subtitle." + name;
         String translated = I18n.format(key);
         if (translated.equals(key)) {

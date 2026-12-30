@@ -60,11 +60,16 @@ public class ItemSkullRenderer implements IItemRenderer {
 
         if (stack.hasTagCompound()) {
             NBTTagCompound nbt = stack.getTagCompound();
-            if (nbt.hasKey("SkullOwner", Constants.NBT.TAG_COMPOUND))
-                profile = NBTUtil.func_152459_a(nbt.getCompoundTag("SkullOwner")); // readGameProfileFromNBT
-            else if (nbt.hasKey("SkullOwner", Constants.NBT.TAG_STRING)
-                && StringUtils.isNotBlank(nbt.getString("SkullOwner")))
-                profile = new GameProfile(null, nbt.getString("SkullOwner"));
+            if (nbt.hasKey("SkullOwner", Constants.NBT.TAG_COMPOUND)) {
+                try {
+                    profile = NBTUtil.func_152459_a(nbt.getCompoundTag("SkullOwner")); // readGameProfileFromNBT
+                } catch (IllegalArgumentException e) {
+                    // No valid id and a blank name, so it's drawn without an owner
+                }
+            } else if (nbt.hasKey("SkullOwner", Constants.NBT.TAG_STRING)
+                && StringUtils.isNotBlank(nbt.getString("SkullOwner"))) {
+                    profile = new GameProfile(null, nbt.getString("SkullOwner"));
+                }
         }
 
         return profile;
