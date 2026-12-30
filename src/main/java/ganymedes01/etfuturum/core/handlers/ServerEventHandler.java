@@ -1221,61 +1221,8 @@ public class ServerEventHandler {
                             }
                         }
 
-                        // Lava cauldron filling and cauldron filling noises
-                        if (heldStack != null && canUse(player, world, x, y, z) && oldBlock == Blocks.cauldron) {
-                            Item item = heldStack.getItem();
-                            if (ConfigBlocksItems.enableLavaCauldrons && item instanceof ItemBucket
-                                && ((ItemBucket) item).isFull == Blocks.flowing_lava
-                                && meta == 0) {
-                                event.setResult(Result.DENY);
-                                player.swingItem();
-                                world.setBlock(x, y, z, ModBlocks.LAVA_CAULDRON.get());
-                                if (ConfigSounds.fluidInteract) {
-                                    world.playSoundEffect(
-                                        x,
-                                        y,
-                                        z,
-                                        Reference.MCAssetVer + ":item.bucket.empty_lava",
-                                        1,
-                                        1);
-                                }
-                                if (!player.capabilities.isCreativeMode) {
-                                    if (heldStack.stackSize <= 1) {
-                                        player.inventory.setInventorySlotContents(
-                                            player.inventory.currentItem,
-                                            new ItemStack(item.getContainerItem()));
-                                    } else {
-                                        --heldStack.stackSize;
-                                    }
-                                }
-                                return;
-                            } else if (ConfigSounds.fluidInteract) {
-                                String container = "";
-                                String fillOrEmpty = "";
-                                if (item instanceof ItemBucket && ((ItemBucket) item).isFull == Blocks.flowing_water
-                                    && meta < 3) {
-                                    container = "bucket";
-                                    fillOrEmpty = "empty";
-                                } else if (item == Items.glass_bottle
-                                    || (item == Items.potionitem && heldStack.getItemDamage() == 0
-                                        && !heldStack.hasTagCompound())) {
-                                            container = "bottle";
-                                            fillOrEmpty = /* meta < 3 && item == Items.potionitem ? "empty" : */ item
-                                                == Items.glass_bottle && meta > 0 ? "fill" : "";
-                                        } // TODO add taking from cauldrons and evaporation, and filling a cauldron with
-                                          // regular potion bottles
-                                if (!container.equals("") && !fillOrEmpty.equals("")) {
-                                    world.playSoundEffect(
-                                        x,
-                                        y,
-                                        z,
-                                        Reference.MCAssetVer + ":item." + container + "." + fillOrEmpty,
-                                        1,
-                                        1);
-                                    return;
-                                }
-                            }
-                        }
+                        // Lava cauldron filling/emptying and cauldron filling noises
+                        if (cauldronInteract(event, heldStack, player, world, x, y, z, oldBlock, meta)) return;
 
                         // --- Bottle fill sounds --- //
                         if (ConfigSounds.fluidInteract && !world.isRemote
@@ -1459,6 +1406,64 @@ public class ServerEventHandler {
                     }
                 }
             }
+        }
+    }
+
+    private static boolean cauldronInteract(PlayerInteractEvent event, ItemStack heldStack, EntityPlayer player,
+        World world, int x, int y, int z, Block oldBlock, int meta) {
+        if (event.action != Action.RIGHT_CLICK_BLOCK || heldStack == null || !canUse(player, world, x, y, z)) {
+            return false;
+        }
+
+        boolean isLava = ConfigBlocksItems.enableLavaCauldrons && oldBlock == ModBlocks.LAVA_CAULDRON.get();
+        if (!isLava && oldBlock != Blocks.cauldron) return false;
+
+        Item item = heldStack.getItem();
+
+        if (item == Items.bucket && isLava) {
+            useCauldronBucket(event, player, Items.lava_bucket, "fill_lava", Blocks.cauldron, 0);
+            return true;
+        }
+
+        if (item == Items.bucket && meta == 3) {
+            useCauldronBucket(event, player, Items.water_bucket, "fill", Blocks.cauldron, 0);
+            return true;
+        }
+
+        // Like modern versions, a full bucket always empties and replaces whatever the cauldron holds
+        if (item == Items.water_bucket) {
+            useCauldronBucket(event, player, Items.bucket, "empty", Blocks.cauldron, 3);
+            return true;
+        }
+
+        if (item == Items.lava_bucket && ConfigBlocksItems.enableLavaCauldrons) {
+            useCauldronBucket(event, player, Items.bucket, "empty_lava", ModBlocks.LAVA_CAULDRON.get(), 0);
+            return true;
+        }
+
+        // Vanilla fills the bottle, only the sound is missing
+        if (item == Items.glass_bottle && !isLava && meta > 0) {
+            playCauldronSound(world, x, y, z, "bottle.fill");
+            return true;
+        }
+
+        return false;
+    }
+
+    /// Swaps the held bucket and the cauldron, and stops vanilla from handling the same click again.
+    private static void useCauldronBucket(PlayerInteractEvent event, EntityPlayer player, Item result, String sound,
+        Block cauldron, int meta) {
+        event.useBlock = Result.DENY;
+        event.useItem = Result.DENY;
+        player.swingItem();
+        event.world.setBlock(event.x, event.y, event.z, cauldron, meta, 3);
+        playCauldronSound(event.world, event.x, event.y, event.z, "bucket." + sound);
+        convertHeldItem(player, new ItemStack(result));
+    }
+
+    private static void playCauldronSound(World world, int x, int y, int z, String sound) {
+        if (ConfigSounds.fluidInteract) {
+            world.playSoundEffect(x, y, z, Reference.MCAssetVer + ":item." + sound, 1, 1);
         }
     }
 
@@ -2721,6 +2726,23 @@ public class ServerEventHandler {
         }
         Vec3 vec31 = vec3.addVector((double) f7 * d3, (double) f6 * d3, (double) f8 * d3);
         return worldIn.func_147447_a/* rayTraceBlocks */(vec3, vec31, useLiquids, !useLiquids, false);
+    }
+
+    /// Turns one held item into result, in the same slot when it was the last one.
+    /// Creative keeps the held item and only gains the result if it isn't in the inventory yet.
+    private static void convertHeldItem(EntityPlayer player, ItemStack result) {
+        if (player.capabilities.isCreativeMode) {
+            if (!player.inventory.hasItemStack(result)) player.inventory.addItemStackToInventory(result);
+            return;
+        }
+
+        ItemStack held = player.getHeldItem();
+
+        if (--held.stackSize <= 0) {
+            player.inventory.setInventorySlotContents(player.inventory.currentItem, result);
+        } else if (!player.inventory.addItemStackToInventory(result) && !player.worldObj.isRemote) {
+            player.dropPlayerItemWithRandomChoice(result, false);
+        }
     }
 
     // UNUSED FUNCTIONS
