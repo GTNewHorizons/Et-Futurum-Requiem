@@ -1509,6 +1509,15 @@ public class ModRecipes {
         GameRegistry.addRecipe(new RecipeDuplicatePattern());
         GameRegistry.addRecipe(new RecipeAddPattern());
 
+        if (ConfigBlocksItems.enableDripstone) {
+            addShapedRecipe(
+                new ItemStack(ModBlocks.DRIPSTONE_BLOCK.get()),
+                "xx",
+                "xx",
+                'x',
+                new ItemStack(ModBlocks.POINTED_DRIPSTONE.get()));
+        }
+
         addShapedRecipe(
             ModItems.WOODEN_ARMORSTAND.newItemStack(),
             "xxx",
