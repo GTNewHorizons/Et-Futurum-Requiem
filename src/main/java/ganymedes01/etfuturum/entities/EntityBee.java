@@ -1,45 +1,23 @@
 package ganymedes01.etfuturum.entities;
 
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Predicate;
-
-import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockCocoa;
 import net.minecraft.block.BlockDoublePlant;
-import net.minecraft.block.BlockFence;
-import net.minecraft.block.BlockFire;
-import net.minecraft.block.BlockWall;
 import net.minecraft.block.IGrowable;
-import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
-import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackOnCollide;
-import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.EntityAIFollowParent;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
 import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAITempt;
-import net.minecraft.entity.ai.EntityLookHelper;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.pathfinding.PathEntity;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EntityDamageSource;
 import net.minecraft.util.MathHelper;
@@ -47,129 +25,114 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 
-import com.google.common.collect.Lists;
+import com.gtnewhorizon.gtnhlib.blockpos.BlockPos;
 
+import ganymedes01.etfuturum.ModBlocks;
 import ganymedes01.etfuturum.api.BeePlantRegistry;
-import ganymedes01.etfuturum.blocks.BlockBeeHive;
-import ganymedes01.etfuturum.blocks.BlockMagma;
+import ganymedes01.etfuturum.blocks.BaseCaveVines;
 import ganymedes01.etfuturum.client.particle.CustomParticles;
-import ganymedes01.etfuturum.core.utils.EntityVectorUtils;
-import ganymedes01.etfuturum.core.utils.Utils;
-import ganymedes01.etfuturum.core.utils.helpers.BlockPos;
-import ganymedes01.etfuturum.entities.ai.FlyMoveHelper;
-import ganymedes01.etfuturum.entities.ai.FlyingPathNavigator;
+import ganymedes01.etfuturum.entities.ai.bee.BeeAttack;
+import ganymedes01.etfuturum.entities.ai.bee.BeeFollowFlower;
+import ganymedes01.etfuturum.entities.ai.bee.BeeGoHome;
+import ganymedes01.etfuturum.entities.ai.bee.BeeGoToFlower;
+import ganymedes01.etfuturum.entities.ai.bee.BeePollinate;
+import ganymedes01.etfuturum.entities.ai.bee.BeeWander;
+import ganymedes01.etfuturum.entities.ai.path.AirTargets;
+import ganymedes01.etfuturum.entities.ai.path.FlyingMob;
+import ganymedes01.etfuturum.entities.ai.path.FlyingMoveHelper;
+import ganymedes01.etfuturum.entities.ai.path.FlyingNavigator;
+import ganymedes01.etfuturum.entities.ai.path.MobPath;
+import ganymedes01.etfuturum.entities.ai.path.PlacePrices;
 import ganymedes01.etfuturum.entities.attributes.EtFuturumEntityAttributes;
 import ganymedes01.etfuturum.lib.Reference;
+import ganymedes01.etfuturum.spectator.SpectatorMode;
 import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 
-/**
- * Credit to thedarkcolour for permission for thedarkcolour to see how FutureMC bees work in 1.12 to see what makes bees
- * work without 1.15 mechanics present, and what part of 1.15 mechanics need to be changed or cut.
- * FutureMC was only referenced; no code was actually used from it; It is ARR but visible source.
- */
-public class EntityBee extends EntityAnimal implements INoGravityEntity {
+public class EntityBee extends EntityAnimal implements FlyingMob {
 
-    private static final int DATA_FLAGS_ID = 13; // byte
-    private static final int ANGER_TIME = 14; // int
-    private static final int NO_GRAVITY = 15; // byte (as boolean)
-    private UUID lastHurtBy;
-    private float rollAmount;
-    private float rollAmountO;
-    private int timeSinceSting;
-    private int ticksWithoutNectarSinceExitingHive;
-    private int stayOutOfHiveCountdown;
-    private int numCropsGrownSincePollination;
-    private int remainingCooldownBeforeLocatingNewHive = 0;
-    private int remainingCooldownBeforeLocatingNewFlower = 0;
-    private BlockPos savedFlowerPos = null;
-    private BlockPos hivePos = null;
-    private EntityBee.PollinateGoal pollinateGoal;
-    private EntityBee.FindBeehiveGoal findBeehiveGoal;
-    private EntityBee.FindFlowerGoal findFlowerGoal;
-    private int underWaterTicks;
+    /** Number of the synced byte that holds the states below. */
+    private static final int STATES = 16;
+    private static final int NECTAR = 1;
+    private static final int STUNG = 2;
+    private static final int FLYING = 4;
+    private static final int ANGRY = 8;
+    private static final int DRIPPING = 16;
+    private static final int ABOUT_TO_STING = 32;
 
-    private float moveVertical;
+    /** Hives and flowers farther away than this are forgotten. */
+    public static final int MAX_DISTANCE = 48;
+    private static final int CROPS_PER_TRIP = 10;
+    private static final double ANGER_RANGE = 16;
 
-    public EntityBee(World worldIn) {
-        super(worldIn);
-        setSize(0.7F, 0.7F);
+    private final FlyingNavigator flight;
+    private final FlyingMoveHelper wings;
+    private final AirTargets airTargets;
+    private final BeePollinate pollinate;
 
-        navigator = new FlyingPathNavigator(this, worldIn) {
+    private BlockPos hive;
+    private boolean hiveNearFire;
+    private BlockPos flower;
+    private int nextFlowerCheck;
+    private int ticksWithoutNectar;
+    private int cannotEnterHiveTicks;
+    private int cropsGrown;
+    private int anger;
+    private UUID angryAt;
+    private int ticksInWater;
+    /** Counts down once it has stung. 1000 on average. */
+    private int lifeAfterSting = (int) (1200 * (1 - Math.pow(rand.nextDouble(), 5)));
+    /** Client only. How far it has turned over to sting, from 0 to 1. */
+    private float roll;
+    private float prevRoll;
 
-            @Override
-            public boolean isSafeToStandAt(int p_75483_1_, int p_75483_2_, int p_75483_3_, int p_75483_4_,
-                int p_75483_5_, int p_75483_6_, Vec3 p_75483_7_, double p_75483_8_, double p_75483_10_) {
-                int k1 = p_75483_1_ - p_75483_4_ / 2;
-                int l1 = p_75483_3_ - p_75483_6_ / 2;
+    public EntityBee(World world) {
+        super(world);
+        setSize(0.55F, 0.5F);
+        flight = new FlyingNavigator(this, world, MAX_DISTANCE);
+        flight.prices.water = PlacePrices.BLOCKED;
+        flight.prices.nearWater = 16;
+        navigator = flight;
+        wings = new FlyingMoveHelper(this, true);
+        moveHelper = wings;
+        airTargets = new AirTargets(this, flight.prices);
+        pollinate = new BeePollinate(this);
 
-                if (this.isPositionClear(
-                    k1,
-                    p_75483_2_,
-                    l1,
-                    p_75483_4_,
-                    p_75483_5_,
-                    p_75483_6_,
-                    p_75483_7_,
-                    p_75483_8_,
-                    p_75483_10_)) {
-                    for (int i2 = k1; i2 < k1 + p_75483_4_; ++i2) {
-                        for (int j2 = l1; j2 < l1 + p_75483_6_; ++j2) {
-                            double d2 = (double) i2 + 0.5D - p_75483_7_.xCoord;
-                            double d3 = (double) j2 + 0.5D - p_75483_7_.zCoord;
+        tasks.addTask(1, new BeeAttack(this));
+        tasks.addTask(3, new EntityAIMate(this, 1));
+        tasks.addTask(4, new BeeFollowFlower(this));
+        tasks.addTask(5, pollinate);
+        EntityAIFollowParent followParent = new EntityAIFollowParent(this, 1.25D);
+        followParent.setMutexBits(3); // vanilla lets it run together with other tasks that move the mob
+        tasks.addTask(6, followParent);
+        tasks.addTask(6, new BeeGoHome(this));
+        tasks.addTask(7, new BeeGoToFlower(this));
+        tasks.addTask(9, new BeeWander(this, airTargets));
+    }
 
-                            if (d2 * p_75483_8_ + d3 * p_75483_10_ >= 0.0D) {
-                                Block block = this.worldObj.getBlock(i2, p_75483_2_ - 1, j2);
-                                if (block.isAir(worldObj, i2, p_75483_2_ - 1, j2)) {
-                                    return true;
-                                }
-                            }
-                        }
-                    }
-                }
-                return false;
-            }
-
-            @Override
-            public void onUpdateNavigation() {
-                if (!EntityBee.this.pollinateGoal.isRunning()) {
-                    super.onUpdateNavigation();
-                }
-            }
-        };
-        lookHelper = new BeeLookController(this);
-        moveHelper = new FlyMoveHelper(this, 10, true);
-        addTasks();
-        getNavigator().setBreakDoors(false);
-        getNavigator().setEnterDoors(true);
-        getNavigator().setCanSwim(false);
+    @Override
+    protected void applyEntityAttributes() {
+        super.applyEntityAttributes();
+        getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(10);
+        getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(0.3D);
+        getAttributeMap().registerAttribute(SharedMonsterAttributes.attackDamage)
+            .setBaseValue(2);
+        getAttributeMap().registerAttribute(EtFuturumEntityAttributes.flyingSpeed)
+            .setBaseValue(0.6D);
     }
 
     @Override
     protected void entityInit() {
         super.entityInit();
-        this.getDataWatcher()
-            .addObject(DATA_FLAGS_ID, (byte) 0);
-        this.getDataWatcher()
-            .addObject(ANGER_TIME, 0);
-        this.getDataWatcher()
-            .addObject(NO_GRAVITY, (byte) 1);
+        dataWatcher.addObject(STATES, (byte) 0);
     }
 
-    @Override
-    public float getBlockPathWeight(int x, int y, int z) {
-        Block block = worldObj.getBlock(x, y, z);
-        if (block.getMaterial() == Material.air) {
-            return 10.0F;
-        }
-        if (block.getMaterial()
-            .isLiquid() || block instanceof BlockFire
-            || block instanceof BlockCocoa
-            || block instanceof BlockFence
-            || block instanceof BlockWall
-            || block instanceof BlockMagma) {
-            return -1F;
-        }
-        return 0.0F;
+    private boolean hasState(int state) {
+        return (dataWatcher.getWatchableObjectByte(STATES) & state) != 0;
+    }
+
+    private void setState(int state, boolean on) {
+        byte states = dataWatcher.getWatchableObjectByte(STATES);
+        dataWatcher.updateObject(STATES, (byte) (on ? states | state : states & ~state));
     }
 
     @Override
@@ -177,599 +140,387 @@ public class EntityBee extends EntityAnimal implements INoGravityEntity {
         return true;
     }
 
-    protected void addTasks() {
-        tasks.addTask(0, new EntityBee.StingGoal(this, EntityLivingBase.class, 1.4D, true));
-        tasks.addTask(1, new EntityBee.EnterBeehiveGoal());
-        tasks.addTask(2, new EntityAIMate(this, 1.0D));
-        tasks.addTask(3, new TemptBeeWithFlowerGoal(this, 1.25D, false));
-        this.pollinateGoal = new EntityBee.PollinateGoal();
-        tasks.addTask(4, this.pollinateGoal);
-        tasks.addTask(5, new EntityAIFollowParent(this, 1.25D));
-        tasks.addTask(5, new EntityBee.UpdateBeehiveGoal());
-        this.findBeehiveGoal = new EntityBee.FindBeehiveGoal();
-        tasks.addTask(5, this.findBeehiveGoal);
-        this.findFlowerGoal = new EntityBee.FindFlowerGoal();
-        tasks.addTask(6, this.findFlowerGoal);
-        tasks.addTask(7, new EntityBee.FindPollinationTargetGoal());
-        tasks.addTask(8, new EntityBee.WanderGoal());
-        tasks.addTask(9, new EntityAISwimming(this));
-        targetTasks.addTask(1, (new EntityBee.AngerGoal(this))/* .setCallsForHelp(new Class[0]) */);
-        targetTasks.addTask(2, new EntityBee.AttackPlayerGoal(this));
-        getNavigator().setAvoidsWater(true);
-    }
-
     @Override
-    public void writeEntityToNBT(NBTTagCompound compound) {
-        super.writeEntityToNBT(compound);
-        compound.setBoolean("HasNoGravity", this.hasNoGravity());
-        if (this.hasHive()) {
-            compound.setTag("HivePos", BlockPos.writeToNBT(this.getHivePos()));
-        }
-
-        if (this.hasFlower()) {
-            compound.setTag("FlowerPos", BlockPos.writeToNBT(this.getFlowerPos()));
-        }
-
-        compound.setBoolean("HasNectar", this.hasNectar());
-        compound.setBoolean("HasStung", this.hasStung());
-        compound.setInteger("TicksSincePollination", this.ticksWithoutNectarSinceExitingHive);
-        compound.setInteger("CannotEnterHiveTicks", this.stayOutOfHiveCountdown);
-        compound.setInteger("CropsGrownSincePollination", this.numCropsGrownSincePollination);
-        compound.setInteger("Anger", this.getAnger());
-        if (this.lastHurtBy != null) {
-            compound.setString("HurtBy", this.lastHurtBy.toString());
-        } else {
-            compound.setString("HurtBy", "");
-        }
-    }
-
-    @Override
-    public void readEntityFromNBT(NBTTagCompound compound) {
-        this.hivePos = null;
-        if (compound.hasKey("HivePos")) {
-            this.hivePos = BlockPos.readFromNBT(compound.getCompoundTag("HivePos"));
-        }
-
-        this.savedFlowerPos = null;
-        if (compound.hasKey("FlowerPos")) {
-            setFlowerPos(BlockPos.readFromNBT(compound.getCompoundTag("FlowerPos")));
-        }
-
-        super.readEntityFromNBT(compound);
-        setNoGravity(compound.getBoolean("HasNoGravity"));
-        this.setHasNectar(compound.getBoolean("HasNectar"));
-        this.setHasStung(compound.getBoolean("HasStung"));
-        this.setAnger(compound.getInteger("Anger"));
-        this.ticksWithoutNectarSinceExitingHive = compound.getInteger("TicksSincePollination");
-        this.stayOutOfHiveCountdown = compound.getInteger("CannotEnterHiveTicks");
-        this.numCropsGrownSincePollination = compound.getInteger("CropsGrownSincePollination");
-        String s = compound.getString("HurtBy");
-        if (!s.isEmpty()) {
-            this.lastHurtBy = UUID.fromString(s);
-            EntityPlayer playerentity = null;
-            for (EntityPlayer player : worldObj.playerEntities) {
-                if (lastHurtBy.equals(player.getUniqueID())) {
-                    playerentity = player;
-                    break;
-                }
-            }
-            this.setRevengeTarget(playerentity);
-            if (playerentity != null) {
-                this.attackingPlayer = playerentity;
-                this.recentlyHit = this.numTicksToChaseTarget;
-            }
-        }
-    }
-
-    @Override
-    public void moveEntityWithHeading(float moveForward, float moveStrafing) {
-        double d0;
-        if (this.isInWater()) {
-            d0 = this.posY;
-            this.moveFlying(moveForward, moveStrafing, this.isAIEnabled() ? 0.04F : 0.02F);
-            this.moveEntity(this.motionX, this.motionY, this.motionZ);
-            this.motionX *= 0.800000011920929D;
-            this.motionY *= 0.800000011920929D;
-            this.motionZ *= 0.800000011920929D;
-            if (!hasNoGravity()) {
-                this.motionY -= 0.02D;
-            }
-
-            if (this.isCollidedHorizontally && this.isOffsetPositionInLiquid(
-                this.motionX,
-                this.motionY + 0.6000000238418579D - this.posY + d0,
-                this.motionZ)) {
-                this.motionY = 0.30000001192092896D;
-            }
-        } else if (this.handleLavaMovement()) {
-            d0 = this.posY;
-            this.moveFlying(moveForward, moveStrafing, 0.02F);
-            this.moveEntity(this.motionX, this.motionY, this.motionZ);
-            this.motionX *= 0.5D;
-            this.motionY *= 0.5D;
-            this.motionZ *= 0.5D;
-            if (!hasNoGravity()) {
-                this.motionY -= 0.02D;
-            }
-
-            if (this.isCollidedHorizontally && this.isOffsetPositionInLiquid(
-                this.motionX,
-                this.motionY + 0.6000000238418579D - this.posY + d0,
-                this.motionZ)) {
-                this.motionY = 0.30000001192092896D;
+    protected void updateAITick() {
+        super.updateAITick();
+        if (isInWater()) {
+            motionY += 0.01D;
+            if (++ticksInWater > 20) {
+                attackEntityFrom(DamageSource.drown, 1);
             }
         } else {
-            float f2 = 0.91F;
-
-            if (this.onGround) {
-                f2 = this.worldObj.getBlock(
-                    MathHelper.floor_double(this.posX),
-                    MathHelper.floor_double(this.boundingBox.minY) - 1,
-                    MathHelper.floor_double(this.posZ)).slipperiness * 0.91F;
-            }
-
-            float f3 = 0.16277136F / (f2 * f2 * f2);
-            float f4;
-
-            if (this.onGround) {
-                f4 = this.getAIMoveSpeed() * f3;
-            } else {
-                f4 = this.jumpMovementFactor;
-            }
-
-            this.moveFlying(moveForward, moveStrafing, f4);
-            f2 = 0.91F;
-
-            if (this.onGround) {
-                f2 = this.worldObj.getBlock(
-                    MathHelper.floor_double(this.posX),
-                    MathHelper.floor_double(this.boundingBox.minY) - 1,
-                    MathHelper.floor_double(this.posZ)).slipperiness * 0.91F;
-            }
-
-            if (this.isOnLadder()) {
-                float f5 = 0.15F;
-                this.motionX = MathHelper.clamp_double(this.motionX, -f5, f5);
-                this.motionZ = MathHelper.clamp_double(this.motionZ, -f5, f5);
-
-                this.fallDistance = 0.0F;
-
-                if (this.motionY < -0.15D) {
-                    this.motionY = -0.15D;
-                }
-            }
-
-            this.moveEntity(this.motionX, this.motionY, this.motionZ);
-
-            if (this.isCollidedHorizontally && this.isOnLadder()) {
-                this.motionY = 0.2D;
-            }
-
-            if (this.worldObj.isRemote && (!this.worldObj.blockExists((int) this.posX, 0, (int) this.posZ)
-                || !this.worldObj.getChunkFromBlockCoords((int) this.posX, (int) this.posZ).isChunkLoaded)) {
-                if (this.posY > 0.0D) {
-                    this.motionY = -0.1D;
-                } else {
-                    this.motionY = 0.0D;
-                }
-            } else if (!hasNoGravity()) {
-                this.motionY -= 0.08D;
-            }
-
-            this.motionY *= moveVertical != 0 ? 0.98D : 0.5D;
-            this.motionX *= f2;
-            this.motionZ *= f2;
+            ticksInWater = 0;
         }
-
-        this.prevLimbSwingAmount = this.limbSwingAmount;
-        d0 = this.posX - this.prevPosX;
-        double d1 = this.posZ - this.prevPosZ;
-        float f6 = MathHelper.sqrt_double(d0 * d0 + d1 * d1) * 4.0F;
-
-        if (f6 > 1.0F) {
-            f6 = 1.0F;
+        if (hasStung() && --lifeAfterSting <= 0) {
+            attackEntityFrom(DamageSource.generic, getHealth());
         }
-
-        this.limbSwingAmount += (f6 - this.limbSwingAmount) * 0.4F;
-        this.limbSwing += this.limbSwingAmount;
-    }
-
-    @Override
-    public void setMoveVertical(float moveVertical) {
-        this.moveVertical = moveVertical;
-    }
-
-    @Override
-    public void moveFlying(float moveForward, float moveStrafing, float varFloat) {
-        if (moveVertical != 0) {
-            float f3 = moveForward * moveForward + moveVertical * moveVertical + moveStrafing * moveStrafing;
-
-            if (f3 >= 1.0E-4F) {
-                f3 = MathHelper.sqrt_float(f3);
-
-                if (f3 < 1.0F) {
-                    f3 = 1.0F;
-                }
-
-                f3 = varFloat / f3;
-                moveForward *= f3;
-                moveVertical *= f3;
-                moveStrafing *= f3;
-                float f4 = MathHelper.sin(this.rotationYaw * (float) Math.PI / 180.0F);
-                float f5 = MathHelper.cos(this.rotationYaw * (float) Math.PI / 180.0F);
-                this.motionX += moveForward * f5 - moveStrafing * f4;
-                this.motionY += moveVertical;
-                this.motionZ += moveStrafing * f5 + moveForward * f4;
-            }
+        if (cannotEnterHiveTicks > 0) {
+            cannotEnterHiveTicks--;
+        }
+        if (!hasNectar()) {
+            ticksWithoutNectar++;
+        }
+        if (isAngry()) {
+            updateAnger();
         } else {
-            super.moveFlying(moveForward, moveStrafing, varFloat);
+            growCrops();
+            enterHive();
         }
-    }
-
-    @Override
-    public void knockBack(Entity p_70653_1_, float p_70653_2_, double p_70653_3_, double p_70653_5_) {
-        if (this.rand.nextDouble() >= this.getEntityAttribute(SharedMonsterAttributes.knockbackResistance)
-            .getAttributeValue()) {
-            this.isAirBorne = true;
-            float f1 = MathHelper.sqrt_double(p_70653_3_ * p_70653_3_ + p_70653_5_ * p_70653_5_);
-            float f2 = 0.4F;
-            this.motionX /= 2.0D;
-            this.motionZ /= 2.0D;
-            this.motionX -= p_70653_3_ / (double) f1 * (double) f2;
-            this.motionZ -= p_70653_5_ / (double) f1 * (double) f2;
-
-            if (!hasNoGravity()) {
-                this.motionY /= 2.0D;
-                this.motionY += f2;
-                if (this.motionY > 0.4000000059604645D) {
-                    this.motionY = 0.4000000059604645D;
-                }
-            } else {
-                motionY += .1D;
+        if (ticksExisted % 20 == 0) {
+            checkHive();
+        }
+        if (ticksExisted >= nextFlowerCheck) {
+            nextFlowerCheck = ticksExisted + 20 + rand.nextInt(21);
+            if (flower != null && worldObj.blockExists(flower.x, flower.y, flower.z)
+                && !isFlower(worldObj, flower.x, flower.y, flower.z)) {
+                flower = null;
             }
         }
-    }
-
-    @Override
-    public boolean attackEntityAsMob(Entity entityIn) {
-        boolean flag = entityIn.attackEntityFrom(
-            new EntityDamageSource("sting", this),
-            (float) ((int) this.getEntityAttribute(SharedMonsterAttributes.attackDamage)
-                .getAttributeValue()));
-        if (flag) {
-            // this.applyEnchantments(this, entityIn);
-            if (entityIn instanceof EntityLivingBase) {
-                // ((EntityLiving)entityIn).setBeeStingCount(((EntityLiving)entityIn).getBeeStingCount() + 1);
-                int i = 0;
-                if (this.worldObj.difficultySetting == EnumDifficulty.NORMAL) {
-                    i = 10;
-                } else if (this.worldObj.difficultySetting == EnumDifficulty.HARD) {
-                    i = 18;
-                }
-
-                if (i > 0) {
-                    ((EntityLivingBase) entityIn).addPotionEffect(new PotionEffect(Potion.poison.id, i * 20, 0));
-                }
-            }
-
-            this.setHasStung(true);
-            this.setAttackTarget(null);
-            this.playSound(Reference.MCAssetVer + ":entity.bee.sting", 1.0F, 1.0F);
-        }
-
-        return flag;
     }
 
     @Override
     public void onLivingUpdate() {
         super.onLivingUpdate();
-        if (worldObj.isRemote && this.hasNectar()
-            && this.getCropsGrownSincePollination() < 10
-            && this.rand.nextFloat() < 0.05F) {
-            for (int i = 0; i < this.rand.nextInt(2) + 1; ++i) {
-                addParticle(
-                    this.worldObj,
-                    this.posX - (double) 0.3F,
-                    this.posX + (double) 0.3F,
-                    this.posZ - (double) 0.3F,
-                    posZ + (double) 0.3F,
-                    posY + this.height * 0.5F);
+        if (worldObj.isRemote) {
+            prevRoll = roll;
+            roll = MathHelper.clamp_float(roll + (hasState(ABOUT_TO_STING) ? 0.2F : -0.25F), 0, 1);
+            if (hasState(DRIPPING) && rand.nextFloat() < 0.05F) {
+                CustomParticles.spawnBeeNectarParticle(
+                    worldObj,
+                    posX + (rand.nextFloat() - 0.5F) * width,
+                    posY + height / 2,
+                    posZ + (rand.nextFloat() - 0.5F) * width);
             }
         }
-        updateBodyPitch();
     }
 
-    private void addParticle(World worldIn, double p_226397_2_, double p_226397_4_, double p_226397_6_,
-        double p_226397_8_, double posY) {
-        CustomParticles.spawnBeeNectarParticle(
-            worldIn,
-            Utils.lerp(worldIn.rand.nextDouble(), p_226397_2_, p_226397_4_),
-            posY,
-            Utils.lerp(worldIn.rand.nextDouble(), p_226397_6_, p_226397_8_));
+    // Flying
+
+    @Override
+    public boolean isFlying() {
+        return hasState(FLYING);
     }
 
-    private boolean isBreedingFlower(Block block, int meta) {
-        return BeePlantRegistry.isFlower(block, meta);
+    @Override
+    public void setFlying(boolean flying) {
+        setState(FLYING, flying);
     }
 
-    // TODO: Maybe fix [https://bugs.mojang.com/browse/MC-168267](MC-168267) and evaluate the contents of flower pots?
-    // Both flowers. For breeding the ItemBlock will have different metas, this is an issue for double plants so we
-    // handle them separately.
-    public static boolean isValidFlower(World world, int x, int y, int z) {
+    @Override
+    public void moveEntityWithHeading(float strafe, float forward) {
+        super.moveEntityWithHeading(strafe, forward);
+        if (isFlying()) {
+            wings.afterMove();
+        }
+    }
+
+    /** No fall damage and no trampled crops. */
+    @Override
+    protected void updateFallState(double distance, boolean onGround) {}
+
+    /** A path to a block or right next to it. */
+    public MobPath findPathTo(BlockPos pos, float effort) {
+        return flight.findPath(pos.x + 0.5D, pos.y, pos.z + 0.5D, 1, effort);
+    }
+
+    /** Sets off to a place roughly towards a block. */
+    public void flyTowards(BlockPos pos) {
+        double up = pos.y - posY;
+        int shift = up > 2 ? 4 : up < -2 ? -4 : 0;
+        int most = Math.max(1, (int) distanceTo(pos) / 2);
+        Vec3 place = airTargets.towards(pos.x + 0.5D, pos.z + 0.5D, Math.min(6, most), Math.min(8, most), shift);
+        if (place != null) {
+            flight.setPath(flight.findPath(place.xCoord, place.yCoord, place.zCoord, 0, 0.5F), 1);
+        }
+    }
+
+    /** From here to the middle of a block. */
+    public double distanceTo(BlockPos pos) {
+        return getDistance(pos.x + 0.5D, pos.y + 0.5D, pos.z + 0.5D);
+    }
+
+    // Hive
+
+    public BlockPos getHive() {
+        return hive;
+    }
+
+    public void setHive(BlockPos hive) {
+        this.hive = hive;
+        hiveNearFire = false;
+    }
+
+    public boolean wantsHome() {
+        if (cannotEnterHiveTicks > 0 || hiveNearFire
+            || isAngry()
+            || hasStung()
+            || getLeashed()
+            || pollinate.isRunning()) {
+            return false;
+        }
+        return hasNectar() || ticksWithoutNectar > 3600 || TileEntityBeeHive.isNightOrRain(worldObj);
+    }
+
+    /** Null if it has none or the hive's chunk is not loaded. */
+    private TileEntityBeeHive getHiveTile() {
+        return hive != null && worldObj.blockExists(hive.x, hive.y, hive.z)
+            && worldObj.getTileEntity(hive.x, hive.y, hive.z) instanceof TileEntityBeeHive tile ? tile : null;
+    }
+
+    private void enterHive() {
+        if (hive == null || distanceTo(hive) > 2 || !wantsHome()) {
+            return;
+        }
+        TileEntityBeeHive tile = getHiveTile();
+        if (tile == null) {
+            return;
+        }
+        if (tile.isFullOfBees()) {
+            setHive(null);
+        } else {
+            tile.tryEnterHive(this, hasNectar(), 0);
+        }
+    }
+
+    private void checkHive() {
+        TileEntityBeeHive tile = getHiveTile();
+        if (tile != null) {
+            hiveNearFire = tile.isNearFire();
+        }
+        if (hive != null
+            && (distanceTo(hive) > MAX_DISTANCE || tile == null && worldObj.blockExists(hive.x, hive.y, hive.z))) {
+            setHive(null);
+        }
+    }
+
+    /**
+     * Called when it comes out of a hive.
+     *
+     * @param knownFlower a flower the hive remembers, or null
+     */
+    public void leaveHive(BlockPos hive, BlockPos knownFlower, boolean leftNectar) {
+        setHive(hive);
+        if (flower == null) {
+            flower = knownFlower;
+        }
+        ticksWithoutNectar = 0;
+        if (leftNectar) {
+            setNectar(false);
+        }
+    }
+
+    public void setCannotEnterHiveTicks(int ticks) {
+        cannotEnterHiveTicks = ticks;
+    }
+
+    // Flowers and crops
+
+    /** The lower half of a tall flower doesn't count, so bees go to the upper one. */
+    public static boolean isFlower(World world, int x, int y, int z) {
         Block block = world.getBlock(x, y, z);
         int meta = world.getBlockMetadata(x, y, z);
-        if (block instanceof BlockDoublePlant && meta > 8) {
-            return BeePlantRegistry.isFlower(world.getBlock(x, y - 1, z), world.getBlockMetadata(x, y - 1, z));
+        if (block instanceof BlockDoublePlant) {
+            return BlockDoublePlant.func_149887_c(meta) && world.getBlock(x, y - 1, z) == block
+                && BeePlantRegistry.isFlower(block, world.getBlockMetadata(x, y - 1, z));
         }
         return BeePlantRegistry.isFlower(block, meta);
     }
 
-    public BlockPos getFlowerPos() {
-        return this.savedFlowerPos;
+    public BlockPos getFlower() {
+        return flower;
     }
 
-    public boolean hasFlower() {
-        return this.savedFlowerPos != null;
-    }
-
-    public void setFlowerPos(BlockPos pos) {
-        this.savedFlowerPos = pos;
-    }
-
-    private boolean failedPollinatingTooLong() {
-        return this.ticksWithoutNectarSinceExitingHive > 3600;
-    }
-
-    private boolean canEnterHive() {
-        if (this.stayOutOfHiveCountdown <= 0 && !this.pollinateGoal.isRunning() && !this.hasStung()) {
-            boolean flag = this.failedPollinatingTooLong() || this.worldObj.isRaining()
-                || !this.worldObj.isDaytime()
-                || this.hasNectar();
-            return flag && !this.isHiveNearFire();
-        } else {
-            return false;
-        }
-    }
-
-    public void setStayOutOfHiveCountdown(int p_226450_1_) {
-        this.stayOutOfHiveCountdown = p_226450_1_;
-    }
-
-    public float getBodyPitch(float p_226455_1_) {
-        return Utils.lerp(p_226455_1_, this.rollAmountO, this.rollAmount);
-    }
-
-    private void updateBodyPitch() {
-        this.rollAmountO = this.rollAmount;
-        if (this.isNearTarget()) {
-            this.rollAmount = Math.min(1.0F, this.rollAmount + 0.2F);
-        } else {
-            this.rollAmount = Math.max(0.0F, this.rollAmount - 0.24F);
-        }
-    }
-
-    @Override
-    public void setRevengeTarget(EntityLivingBase livingBase) {
-        super.setRevengeTarget(livingBase);
-        if (livingBase != null) {
-            this.lastHurtBy = livingBase.getUniqueID();
-        }
-
-    }
-
-    @Override
-    protected void updateAITick() {
-        if (this.isInWater()) {
-            ++this.underWaterTicks;
-        } else {
-            this.underWaterTicks = 0;
-        }
-
-        if (this.underWaterTicks > 20) {
-            this.attackEntityFrom(DamageSource.drown, 1.0F);
-        }
-
-        if (hasStung()) {
-            ++this.timeSinceSting;
-            if (this.timeSinceSting % 5 == 0
-                && this.rand.nextInt(MathHelper.clamp_int(1200 - this.timeSinceSting, 1, 1200)) == 0) {
-                this.attackEntityFrom(DamageSource.generic, this.getHealth()); // Kills the bee after it's been a while
-                                                                               // when it stings someone
-            }
-        }
-
-        if (this.isAngry()) {
-            int i = this.getAnger();
-            this.setAnger(i - 1);
-            if (i == 0 && this.getAttackTarget() != null) {
-                this.setBeeAttacker(this.getAttackTarget());
-            }
-        }
-
-        if (!this.hasNectar()) {
-            ++this.ticksWithoutNectarSinceExitingHive;
-        }
-    }
-
-    public void resetTicksWithoutNectar() {
-        this.ticksWithoutNectarSinceExitingHive = 0;
-    }
-
-    private boolean isHiveNearFire() {
-        if (this.hivePos == null) {
-            return false;
-        } else {
-            TileEntity tileentity = hivePos.getTileEntity(worldObj);
-            return tileentity instanceof TileEntityBeeHive && ((TileEntityBeeHive) tileentity).isNearFire();
-        }
-    }
-
-    public boolean isAngry() {
-        return this.getAnger() > 0;
-    }
-
-    private int getAnger() {
-        return this.getDataWatcher()
-            .getWatchableObjectInt(ANGER_TIME);
-    }
-
-    private void setAnger(int angerTime) {
-        this.getDataWatcher()
-            .updateObject(ANGER_TIME, angerTime);
-    }
-
-    private boolean doesHiveHaveSpace(BlockPos pos) {
-        TileEntity tileentity = pos.getTileEntity(worldObj);
-        if (tileentity instanceof TileEntityBeeHive) {
-            return !((TileEntityBeeHive) tileentity).isFullOfBees();
-        } else {
-            return false;
-        }
-    }
-
-    public boolean hasHive() {
-        return this.hivePos != null;
-    }
-
-    public BlockPos getHivePos() {
-        return this.hivePos;
-    }
-
-    // protected void sendDebugPackets() {
-    // super.sendDebugPackets();
-    // DebugPacketSender.func_229749_a_(this);
-    // }
-
-    private int getCropsGrownSincePollination() {
-        return this.numCropsGrownSincePollination;
-    }
-
-    private void resetCropCounter() {
-        this.numCropsGrownSincePollination = 0;
-    }
-
-    private void addCropCounter() {
-        ++this.numCropsGrownSincePollination;
-    }
-
-    @Override
-    public void onUpdate() {
-        super.onUpdate();
-        if (!this.worldObj.isRemote) {
-            if (this.stayOutOfHiveCountdown > 0) {
-                --this.stayOutOfHiveCountdown;
-            }
-
-            if (this.remainingCooldownBeforeLocatingNewHive > 0) {
-                --this.remainingCooldownBeforeLocatingNewHive;
-            }
-
-            if (this.remainingCooldownBeforeLocatingNewFlower > 0) {
-                --this.remainingCooldownBeforeLocatingNewFlower;
-            }
-        }
-
-    }
-
-    private boolean isHiveValid() {
-        if (!this.hasHive()) {
-            return false;
-        } else {
-            return hivePos.getTileEntity(worldObj) instanceof TileEntityBeeHive;
-        }
+    public void setFlower(BlockPos flower) {
+        this.flower = flower;
     }
 
     public boolean hasNectar() {
-        return this.getBeeFlag(8);
+        return hasState(NECTAR);
     }
 
-    private void setHasNectar(boolean p_226447_1_) {
-        if (p_226447_1_) {
-            this.resetTicksWithoutNectar();
+    public void setNectar(boolean nectar) {
+        setState(NECTAR, nectar);
+        ticksWithoutNectar = 0;
+        setCropsGrown(0);
+    }
+
+    public int getTicksWithoutNectar() {
+        return ticksWithoutNectar;
+    }
+
+    private void setCropsGrown(int crops) {
+        cropsGrown = crops;
+        setState(DRIPPING, hasNectar() && crops < CROPS_PER_TRIP);
+    }
+
+    private void growCrops() {
+        if (hive == null || !hasNectar() || rand.nextInt(40) != 0) {
+            return;
         }
-
-        this.setBeeFlag(8, p_226447_1_);
-    }
-
-    public boolean hasStung() {
-        return this.getBeeFlag(4);
-    }
-
-    private void setHasStung(boolean p_226449_1_) {
-        this.setBeeFlag(4, p_226449_1_);
-    }
-
-    private boolean isNearTarget() {
-        return this.getBeeFlag(2);
-    }
-
-    private void setNearTarget(boolean p_226452_1_) {
-        this.setBeeFlag(2, p_226452_1_);
-    }
-
-    private boolean isTooFar(BlockPos pos) {
-        return !this.isWithinDistance(pos, 48);
-    }
-
-    private void setBeeFlag(int flagId, boolean p_226404_2_) {
-        if (p_226404_2_) {
-            this.getDataWatcher()
-                .updateObject(
-                    DATA_FLAGS_ID,
-                    (byte) (this.getDataWatcher()
-                        .getWatchableObjectByte(DATA_FLAGS_ID) | flagId));
-        } else {
-            this.getDataWatcher()
-                .updateObject(
-                    DATA_FLAGS_ID,
-                    (byte) (this.getDataWatcher()
-                        .getWatchableObjectByte(DATA_FLAGS_ID) & ~flagId));
+        int x = MathHelper.floor_double(posX);
+        int z = MathHelper.floor_double(posZ);
+        for (int down = 1; down <= 2 && cropsGrown < CROPS_PER_TRIP; down++) {
+            int y = MathHelper.floor_double(posY) - down;
+            Block block = worldObj.getBlock(x, y, z);
+            if (!BeePlantRegistry.isCrop(block) || !((IGrowable) block).func_149851_a(worldObj, x, y, z, false)) {
+                continue;
+            }
+            if (block instanceof BaseCaveVines vines) {
+                vines.func_149853_b(worldObj, rand, x, y, z); // gives them berries
+            } else {
+                worldObj.setBlockMetadataWithNotify(x, y, z, worldObj.getBlockMetadata(x, y, z) + 1, 2);
+            }
+            worldObj.playAuxSFX(2005, x, y, z, 0); // bone meal particles
+            setCropsGrown(cropsGrown + 1);
         }
-
     }
 
-    private boolean getBeeFlag(int flagId) {
-        return (this.getDataWatcher()
-            .getWatchableObjectByte(DATA_FLAGS_ID) & flagId) != 0;
+    // Anger
+
+    public boolean isAngry() {
+        return hasState(ANGRY);
     }
 
-    public boolean isPollinating() {
-        return getBeeFlag(0x1);
+    private void setAnger(int ticks) {
+        anger = ticks;
+        setState(ANGRY, ticks > 0);
     }
 
-    public void setPollinating(boolean isPollinating) {
-        setBeeFlag(0x1, isPollinating);
+    private boolean canAttack(EntityLivingBase target) {
+        if (hasStung() || worldObj.difficultySetting == EnumDifficulty.PEACEFUL) {
+            return false;
+        }
+        return target.getHealth() > 0 && !(target instanceof EntityPlayer player
+            && (player.capabilities.isCreativeMode || SpectatorMode.isSpectator(player)));
+    }
+
+    /** Gets angry at someone, if it can. */
+    public void attack(EntityLivingBase target) {
+        if (canAttack(target)) {
+            setAnger(400 + rand.nextInt(381));
+            angryAt = target.getUniqueID();
+            setAttackTarget(target);
+        }
+    }
+
+    private void calmDown() {
+        setAnger(0);
+        angryAt = null;
+        setAttackTarget(null);
+        setState(ABOUT_TO_STING, false);
+    }
+
+    private void updateAnger() {
+        setAnger(anger - 1);
+        EntityLivingBase target = getAttackTarget();
+        // After loading it only knows who it was. Works for players, others are gone for good.
+        EntityLivingBase enemy = target == null && angryAt != null ? worldObj.func_152378_a(angryAt) : target;
+        if (!isAngry() || worldObj.difficultySetting == EnumDifficulty.PEACEFUL || enemy != null && !canAttack(enemy)) {
+            calmDown();
+            return;
+        }
+        if (target == null && enemy != null && getDistanceToEntity(enemy) <= ANGER_RANGE) {
+            setAttackTarget(enemy);
+        } else if (target != null && (target.isDead || target.worldObj != worldObj)) {
+            setAttackTarget(null);
+        }
+        setState(ABOUT_TO_STING, getAttackTarget() != null && getDistanceToEntity(getAttackTarget()) < 2);
     }
 
     @Override
-    protected void applyEntityAttributes() {
-        super.applyEntityAttributes();
-        getAttributeMap().registerAttribute(EtFuturumEntityAttributes.flyingSpeed);
-        getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(10.0D);
-        getEntityAttribute(EtFuturumEntityAttributes.flyingSpeed).setBaseValue(0.6000000238418579D);
-        getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(0.30000001192092896D);
-        getAttributeMap().registerAttribute(SharedMonsterAttributes.attackDamage)
-            .setBaseValue(2.0D);
+    public boolean attackEntityFrom(DamageSource source, float amount) {
+        boolean hurt = super.attackEntityFrom(source, amount);
+        if (!hurt || worldObj.isRemote) {
+            return hurt;
+        }
+        pollinate.stop();
+        if (isEntityAlive() && source.getEntity() instanceof EntityLivingBase attacker
+            && getDistanceToEntity(attacker) <= ANGER_RANGE) {
+            attack(attacker);
+            if (canEntityBeSeen(attacker)) {
+                for (EntityBee bee : worldObj
+                    .getEntitiesWithinAABB(EntityBee.class, boundingBox.expand(ANGER_RANGE, 10, ANGER_RANGE))) {
+                    if (bee.getAttackTarget() == null) {
+                        bee.attack(attacker);
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean attackEntityAsMob(Entity target) {
+        float damage = (float) getEntityAttribute(SharedMonsterAttributes.attackDamage).getAttributeValue();
+        if (!target.attackEntityFrom(new EntityDamageSource("sting", this), damage)) {
+            return false;
+        }
+        int poison = switch (worldObj.difficultySetting) {
+            case NORMAL -> 10;
+            case HARD -> 18;
+            default -> 0;
+        };
+        if (poison > 0 && target instanceof EntityLivingBase living) {
+            living.addPotionEffect(new PotionEffect(Potion.poison.id, poison * 20));
+        }
+        playSound(Reference.MCAssetVer + ":entity.bee.sting", 1, 1);
+        setState(STUNG, true);
+        calmDown();
+        return true;
+    }
+
+    public boolean hasStung() {
+        return hasState(STUNG);
+    }
+
+    // Breeding
+
+    @Override
+    public EntityBee createChild(EntityAgeable other) {
+        return new EntityBee(worldObj);
     }
 
     @Override
     public boolean isBreedingItem(ItemStack stack) {
-        return isBreedingFlower(Block.getBlockFromItem(stack.getItem()), stack.getItemDamage());
-    }
-
-    /**
-     * MCP name: {@code playStepSound}
-     */
-    @Override
-    protected void func_145780_a(final int x, final int y, final int z, final Block blockIn) {}
-
-    @Override
-    public int getTalkInterval() {
-        return 0;
+        return BeePlantRegistry.isFlower(
+            Block.getBlockFromItem(stack.getItem()),
+            stack.getItem()
+                .getMetadata(stack.getItemDamage()));
     }
 
     @Override
-    public void playLivingSound() {}
+    public boolean interact(EntityPlayer player) {
+        ItemStack held = player.getCurrentEquippedItem();
+        if (held == null || !ModBlocks.WITHER_ROSE.isEnabled() || held.getItem() != ModBlocks.WITHER_ROSE.getItem()) {
+            return super.interact(player);
+        }
+        if (!worldObj.isRemote) {
+            addPotionEffect(new PotionEffect(Potion.wither.id, 40));
+            if (!player.capabilities.isCreativeMode && --held.stackSize <= 0) {
+                player.setCurrentItemOrArmor(0, null);
+            }
+        }
+        return true;
+    }
+
+    // Looks and sounds
+
+    @Override
+    public float getEyeHeight() {
+        return height * 0.6F;
+    }
+
+    public float getRoll(float partialTicks) {
+        return prevRoll + (roll - prevRoll) * partialTicks;
+    }
+
+    @Override
+    public EnumCreatureAttribute getCreatureAttribute() {
+        return EnumCreatureAttribute.ARTHROPOD;
+    }
+
+    @Override
+    protected void func_145780_a(int x, int y, int z, Block block) {} // no step sounds
 
     @Override
     protected String getHurtSound() {
@@ -786,752 +537,51 @@ public class EntityBee extends EntityAnimal implements INoGravityEntity {
         return 0.4F;
     }
 
-    @Override
-    public EntityBee createChild(EntityAgeable entity) {
-        return new EntityBee(entity.worldObj);
-    }
+    // Saving
 
     @Override
-    public float getEyeHeight() {
-        return this.height * 0.5F;
-    }
-
-    @Override
-    protected void fall(float distance) {}
-
-    @Override
-    protected void updateFallState(double distanceFallenThisTick, boolean isOnGround) {}
-
-    public void onHoneyDelivered() {
-        this.setHasNectar(false);
-        this.resetCropCounter();
-    }
-
-    public boolean setBeeAttacker(Entity attacker) {
-        this.setAnger(400 + this.rand.nextInt(400));
-        if (attacker instanceof EntityLivingBase) {
-            this.setRevengeTarget((EntityLivingBase) attacker);
-        }
-
-        return true;
+    public void writeEntityToNBT(NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        writePos(tag, "HivePos", hive);
+        writePos(tag, "FlowerPos", flower);
+        tag.setBoolean("HasNoGravity", isFlying());
+        tag.setBoolean("HasNectar", hasNectar());
+        tag.setBoolean("HasStung", hasStung());
+        tag.setInteger("TicksSincePollination", ticksWithoutNectar);
+        tag.setInteger("CannotEnterHiveTicks", cannotEnterHiveTicks);
+        tag.setInteger("CropsGrownSincePollination", cropsGrown);
+        tag.setInteger("Anger", anger);
+        tag.setString("HurtBy", angryAt == null ? "" : angryAt.toString());
     }
 
     @Override
-    public boolean attackEntityFrom(DamageSource source, float amount) {
-        if (this.isEntityInvulnerable()) {
-            return false;
-        } else {
-            Entity entity = source.getEntity();
-            if (!this.worldObj.isRemote && entity instanceof EntityLivingBase
-                && (!(entity instanceof EntityPlayer) || !((EntityPlayer) entity).capabilities.isCreativeMode)
-                && canEntityBeSeen(entity)) {
-                this.pollinateGoal.cancel();
-                List<Entity> list = this.worldObj
-                    .getEntitiesWithinAABBExcludingEntity(this, this.boundingBox.expand(32.0D, 32.0D, 32.0D));
-                for (Entity entity1 : list) {
-                    if (entity1 instanceof EntityBee) {
-                        ((EntityBee) entity1).setBeeAttacker(entity);
-                    }
-                }
-            }
+    public void readEntityFromNBT(NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        setHive(readPos(tag, "HivePos"));
+        flower = readPos(tag, "FlowerPos");
+        setFlying(tag.getBoolean("HasNoGravity"));
+        setState(STUNG, tag.getBoolean("HasStung"));
+        setNectar(tag.getBoolean("HasNectar"));
+        setCropsGrown(tag.getInteger("CropsGrownSincePollination"));
+        ticksWithoutNectar = tag.getInteger("TicksSincePollination");
+        cannotEnterHiveTicks = tag.getInteger("CannotEnterHiveTicks");
+        setAnger(tag.getInteger("Anger"));
+        String uuid = tag.getString("HurtBy");
+        angryAt = uuid.isEmpty() ? null : UUID.fromString(uuid);
+    }
 
-            return super.attackEntityFrom(source, amount);
+    public static void writePos(NBTTagCompound tag, String name, BlockPos pos) {
+        if (pos != null) {
+            NBTTagCompound posTag = new NBTTagCompound();
+            posTag.setInteger("X", pos.x);
+            posTag.setInteger("Y", pos.y);
+            posTag.setInteger("Z", pos.z);
+            tag.setTag(name, posTag);
         }
     }
 
-    /**
-     * Get this Entity's EnumCreatureAttribute
-     */
-    @Override
-    public EnumCreatureAttribute getCreatureAttribute() {
-        return EnumCreatureAttribute.ARTHROPOD;
-    }
-
-    // protected void handleFluidJump(Tag<Fluid> fluidTag) {
-    // this.setMotion(this.getMotion().add(0.0D, 0.01D, 0.0D));
-    // }
-
-    private boolean isWithinDistance(BlockPos pos, int distance) {
-        return Utils.getVec3FromEntity(this, 1.0F)
-            .squareDistanceTo(pos.getX(), pos.getY(), pos.getZ()) <= distance * distance;
-    }
-
-    @Override
-    public void setNoGravity(boolean noGravity) {
-        getDataWatcher().updateObject(NO_GRAVITY, noGravity ? (byte) 1 : (byte) 0);
-    }
-
-    @Override
-    public boolean hasNoGravity() {
-        return getDataWatcher().getWatchableObjectByte(NO_GRAVITY) == 1;
-    }
-
-    class AngerGoal extends EntityAIHurtByTarget {
-
-        AngerGoal(EntityBee beeIn) {
-            super(beeIn, true);
-        }
-
-        @Override
-        protected boolean isSuitableTarget(EntityLivingBase targetIn, boolean p_75296_2_) {
-            if (targetIn != null && this.taskOwner.canEntityBeSeen(targetIn)
-                && (!(targetIn instanceof EntityPlayer) || !((EntityPlayer) targetIn).capabilities.isCreativeMode)
-                && ((EntityBee) taskOwner).setBeeAttacker(targetIn)) {
-                taskOwner.setAttackTarget(targetIn);
-                return true;
-            }
-            return false;
-        }
-    }
-
-    static class AttackPlayerGoal extends EntityAINearestAttackableTarget {
-
-        AttackPlayerGoal(EntityBee beeIn) {
-            super(beeIn, EntityPlayer.class, 10, true);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            return this.canSting() && super.shouldExecute();
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            boolean flag = this.canSting();
-            if (flag && taskOwner.getAttackTarget() != null) {
-                return super.continueExecuting();
-            } else {
-                targetEntity = null;
-                return false;
-            }
-        }
-
-        private boolean canSting() {
-            EntityBee beeentity = (EntityBee) this.taskOwner;
-            return beeentity.isAngry() && !beeentity.hasStung();
-        }
-    }
-
-    class BeeLookController extends EntityLookHelper {
-
-        BeeLookController(EntityBee beeIn) {
-            super(beeIn);
-        }
-
-        @Override
-        public void onUpdateLook() {
-            if (!isAngry()) {
-                super.onUpdateLook();
-            }
-        }
-    }
-
-    private void startMovingTo(BlockPos pos) {
-        Vec3 vec3d = pos.newVec3();
-        int i = 0;
-        BlockPos blockpos = new BlockPos(this);
-        int j = (int) vec3d.yCoord - blockpos.getY();
-        if (j > 2) {
-            i = 4;
-        } else if (j < -2) {
-            i = -4;
-        }
-
-        int k = 6;
-        int l = 8;
-        int i1 = blockpos.manhattanDistance(pos);
-        if (i1 < 15) {
-            k = i1 / 2;
-            l = i1 / 2;
-        }
-
-        Vec3 vec3d1 = EntityVectorUtils.func_226344_b_(this, k, l, i, vec3d, (float) Math.PI / 10F);
-        if (vec3d1 != null) {
-            // this.navigator.setRangeMultiplier(0.5F);
-            this.getNavigator()
-                .tryMoveToXYZ(vec3d1.xCoord, vec3d1.yCoord, vec3d1.zCoord, 1.0D);
-        }
-    }
-
-    private List<BlockPos> getBlocksInRange(Predicate<BlockPos> predicate, int range, boolean shuffle) {
-        final BlockPos beePos = new BlockPos(EntityBee.this);
-        final List<BlockPos> posList = Lists.newArrayList();
-
-        for (int x1 = -range; x1 <= range; x1++) {
-            for (int y1 = -range; y1 <= range; y1++) {
-                for (int z1 = -range; z1 <= range; z1++) {
-                    BlockPos pos = beePos.add(x1, y1, z1);
-                    if (predicate.test(pos)) {
-                        posList.add(pos);
-                    }
-                }
-            }
-        }
-        if (shuffle) {
-            Collections.shuffle(posList);
-        } else {
-            posList.sort(Comparator.comparingDouble(pos -> pos.getSquaredDistance(beePos)));
-        }
-        return posList;
-    }
-
-    class EnterBeehiveGoal extends EntityBee.PassiveGoal {
-
-        private EnterBeehiveGoal() {}
-
-        @Override
-        public boolean canBeeStart() {
-            if (EntityBee.this.hasHive() && EntityBee.this.canEnterHive()
-                && EntityBee.this.hivePos.isWithinDistance(new BlockPos(EntityBee.this), 2.0D)) {
-                TileEntity tileentity = getHivePos().getTileEntity(worldObj);
-                if (tileentity instanceof TileEntityBeeHive beehivetileentity) {
-                    if (!beehivetileentity.isFullOfBees()) {
-                        return true;
-                    }
-
-                    EntityBee.this.hivePos = null;
-                }
-            }
-
-            return false;
-        }
-
-        @Override
-        public boolean canBeeContinue() {
-            return false;
-        }
-
-        @Override
-        public void startExecuting() {
-            TileEntity tileentity = getHivePos().getTileEntity(worldObj);
-            if (tileentity instanceof TileEntityBeeHive beehivetileentity) {
-                beehivetileentity.tryEnterHive(EntityBee.this, EntityBee.this.hasNectar());
-            }
-
-        }
-    }
-
-    public class FindBeehiveGoal extends EntityBee.PassiveGoal {
-
-        private int ticks = EntityBee.this.worldObj.rand.nextInt(10);
-        private final List<BlockPos> possibleHives = Lists.newArrayList();
-        private PathEntity path = null;
-
-        FindBeehiveGoal() {
-            setMutexBits(0);
-        }
-
-        @Override
-        public boolean canBeeStart() {
-            return EntityBee.this.hivePos != null && !EntityBee.this.hasHome()
-                && EntityBee.this.canEnterHive()
-                && !this.isCloseEnough(EntityBee.this.hivePos)
-                && getHivePos().getBlock(worldObj) instanceof BlockBeeHive;
-        }
-
-        @Override
-        public boolean canBeeContinue() {
-            return this.canBeeStart();
-        }
-
-        @Override
-        public void startExecuting() {
-            this.ticks = 0;
-            super.startExecuting();
-        }
-
-        @Override
-        public void resetTask() {
-            this.ticks = 0;
-            EntityBee.this.getNavigator()
-                .clearPathEntity();
-            // EntityBee.this.getNavigator().resetRangeMultiplier();
-        }
-
-        @Override
-        public void updateTask() {
-            if (EntityBee.this.hivePos != null) {
-                ++this.ticks;
-                if (this.ticks > 600) {
-                    this.makeChosenHivePossibleHive();
-                } else if (getNavigator().noPath()) {
-                    if (!EntityBee.this.isWithinDistance(EntityBee.this.hivePos, 16)) {
-                        if (EntityBee.this.isTooFar(EntityBee.this.hivePos)) {
-                            this.reset();
-                        } else {
-                            EntityBee.this.startMovingTo(EntityBee.this.hivePos);
-                        }
-                    } else {
-                        boolean flag = this.startMovingToFar(EntityBee.this.hivePos);
-                        if (!flag) {
-                            this.makeChosenHivePossibleHive();
-                        } else if (this.path != null && EntityBee.this.getNavigator()
-                            .getPath()
-                            .isSamePath(this.path)) {
-                                this.reset();
-                            } else {
-                                this.path = EntityBee.this.getNavigator()
-                                    .getPath();
-                            }
-
-                    }
-                }
-            }
-        }
-
-        private boolean startMovingToFar(BlockPos pos) {
-            // EntityBee.this.getNavigator().setRangeMultiplier(10.0F);
-            EntityBee.this.getNavigator()
-                .tryMoveToXYZ(pos.getX(), pos.getY(), pos.getZ(), 1.0D);
-            return EntityBee.this.getNavigator()
-                .getPath() != null /* && EntityBee.this.getNavigator().getPath().reachesTarget() */;
-        }
-
-        private boolean isPossibleHive(BlockPos pos) {
-            return this.possibleHives.contains(pos);
-        }
-
-        private void addPossibleHives(BlockPos pos) {
-            this.possibleHives.add(pos);
-
-            while (this.possibleHives.size() > 3) {
-                this.possibleHives.remove(0);
-            }
-
-        }
-
-        private void clearPossibleHives() {
-            this.possibleHives.clear();
-        }
-
-        private void makeChosenHivePossibleHive() {
-            if (EntityBee.this.hivePos != null) {
-                this.addPossibleHives(EntityBee.this.hivePos);
-            }
-
-            this.reset();
-        }
-
-        private void reset() {
-            EntityBee.this.hivePos = null;
-            EntityBee.this.remainingCooldownBeforeLocatingNewHive = 200;
-        }
-
-        private boolean isCloseEnough(BlockPos pos) {
-            if (EntityBee.this.isWithinDistance(pos, 2)) {
-                return true;
-            } else {
-                PathEntity path = EntityBee.this.getNavigator()
-                    .getPath();
-                return path != null && path.isDestinationSame(
-                    Vec3.createVectorHelper(pos.getX(), pos.getY(), pos.getZ()))/* && path.reachesTarget() */
-                    && path.isFinished();
-            }
-        }
-    }
-
-    public class FindFlowerGoal extends EntityBee.PassiveGoal {
-
-        private int ticks = EntityBee.this.worldObj.rand.nextInt(10);
-
-        FindFlowerGoal() {
-            setMutexBits(0);
-        }
-
-        @Override
-        public boolean canBeeStart() {
-            return EntityBee.this.savedFlowerPos != null && !EntityBee.this.hasHome()
-                && this.shouldMoveToFlower()
-                && isValidFlower(worldObj, savedFlowerPos.getX(), savedFlowerPos.getY(), savedFlowerPos.getZ())
-                && !EntityBee.this.isWithinDistance(EntityBee.this.savedFlowerPos, 2);
-        }
-
-        @Override
-        public boolean canBeeContinue() {
-            return this.canBeeStart();
-        }
-
-        @Override
-        public void startExecuting() {
-            this.ticks = 0;
-            super.startExecuting();
-        }
-
-        @Override
-        public void resetTask() {
-            this.ticks = 0;
-            EntityBee.this.getNavigator()
-                .clearPathEntity();
-            // EntityBee.this.getNavigator().resetRangeMultiplier();
-        }
-
-        @Override
-        public void updateTask() {
-            if (EntityBee.this.savedFlowerPos != null) {
-                ++this.ticks;
-                if (this.ticks > 600) {
-                    EntityBee.this.savedFlowerPos = null;
-                } else if (getNavigator().noPath()) {
-                    if (EntityBee.this.isTooFar(EntityBee.this.savedFlowerPos)) {
-                        EntityBee.this.savedFlowerPos = null;
-                    } else {
-                        EntityBee.this.startMovingTo(EntityBee.this.savedFlowerPos);
-                    }
-                }
-            }
-        }
-
-        private boolean shouldMoveToFlower() {
-            return EntityBee.this.ticksWithoutNectarSinceExitingHive > 2400;
-        }
-    }
-
-    class FindPollinationTargetGoal extends EntityBee.PassiveGoal {
-
-        private FindPollinationTargetGoal() {}
-
-        @Override
-        public boolean canBeeStart() {
-            if (EntityBee.this.getCropsGrownSincePollination() >= 10) {
-                return false;
-            } else if (EntityBee.this.rand.nextFloat() < 0.3F) {
-                return false;
-            } else {
-                return EntityBee.this.hasNectar() && EntityBee.this.isHiveValid();
-            }
-        }
-
-        @Override
-        public boolean canBeeContinue() {
-            return this.canBeeStart();
-        }
-
-        @Override
-        public void updateTask() {
-            if (EntityBee.this.rand.nextInt(30) == 0) {
-                for (int i = 1; i <= 2; ++i) {
-                    int x = (int) posX;
-                    int y = (int) posY - i;
-                    int z = (int) posZ;
-                    Block block = worldObj.getBlock(x, y, z);
-                    if (BeePlantRegistry.isCrop(block)
-                        && ((IGrowable) block).func_149851_a/* canFertilize */(worldObj, x, y, z, false)
-                        && ((IGrowable) block).func_149852_a/* shouldFertilize */(worldObj, worldObj.rand, x, y, z)) {
-                        // BlockCrops, BlockStem and BlockBerryBush should use the next meta for growth stage. We can
-                        // change this later if incrementing the meta doesn't work with mod crops.
-                        // For now we'll just increment instead of using the IGrowable grow event, since that often adds
-                        // several growth stages.
-                        worldObj.setBlockMetadataWithNotify(x, y, z, worldObj.getBlockMetadata(x, y, z) + 1, 2);
-                        addCropCounter();
-                    }
-                }
-            }
-        }
-    }
-
-    abstract class PassiveGoal extends EntityAIBase {
-
-        private PassiveGoal() {}
-
-        public abstract boolean canBeeStart();
-
-        public abstract boolean canBeeContinue();
-
-        @Override
-        public boolean shouldExecute() {
-            return this.canBeeStart() && !EntityBee.this.isAngry();
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return this.canBeeContinue() && !EntityBee.this.isAngry();
-        }
-    }
-
-    class PollinateGoal extends EntityBee.PassiveGoal {
-
-        private int pollinationTicks = 0;
-        private int lastPollinationTick = 0;
-        private boolean running;
-        private Vec3 nextTarget;
-        private int ticks = 0;
-
-        PollinateGoal() {
-            this.setMutexBits(0);
-        }
-
-        @Override
-        public boolean canBeeStart() {
-            if (EntityBee.this.remainingCooldownBeforeLocatingNewFlower > 0) {
-                return false;
-            } else if (EntityBee.this.hasNectar()) {
-                return false;
-            } else if (EntityBee.this.worldObj.isRaining()) {
-                return false;
-            } else if (EntityBee.this.rand.nextFloat() < 0.7F) {
-                return false;
-            } else {
-                Optional<BlockPos> optional = this.getFlower();
-                if (optional.isPresent()) {
-                    EntityBee.this.savedFlowerPos = optional.get();
-                    EntityBee.this.getNavigator()
-                        .tryMoveToXYZ(
-                            (double) EntityBee.this.savedFlowerPos.getX() + 0.5D,
-                            (double) EntityBee.this.savedFlowerPos.getY() + 0.5D,
-                            (double) EntityBee.this.savedFlowerPos.getZ() + 0.5D,
-                            1.2F);
-                    return true;
-                } else {
-                    return false;
-                }
-            }
-        }
-
-        @Override
-        public boolean canBeeContinue() {
-            if (!this.running) {
-                return false;
-            } else if (!EntityBee.this.hasFlower()) {
-                return false;
-            } else if (EntityBee.this.worldObj.isRaining()) {
-                return false;
-            } else if (this.completedPollination()) {
-                return EntityBee.this.rand.nextFloat() < 0.2F;
-            } else if (EntityBee.this.ticksExisted % 20 == 0
-                && !isValidFlower(worldObj, savedFlowerPos.getX(), savedFlowerPos.getY(), savedFlowerPos.getZ())) {
-                    EntityBee.this.savedFlowerPos = null;
-                    return false;
-                } else {
-                    return true;
-                }
-        }
-
-        private boolean completedPollination() {
-            return this.pollinationTicks > 400;
-        }
-
-        private boolean isRunning() {
-            return this.running;
-        }
-
-        private void cancel() {
-            this.running = false;
-        }
-
-        @Override
-        public void startExecuting() {
-            this.pollinationTicks = 0;
-            this.ticks = 0;
-            this.lastPollinationTick = 0;
-            this.running = true;
-            EntityBee.this.resetTicksWithoutNectar();
-        }
-
-        @Override
-        public void resetTask() {
-            if (this.completedPollination()) {
-                EntityBee.this.setHasNectar(true);
-            }
-
-            this.running = false;
-            EntityBee.this.getNavigator()
-                .clearPathEntity();
-            EntityBee.this.remainingCooldownBeforeLocatingNewFlower = 200;
-        }
-
-        @Override
-        public void updateTask() {
-            BlockPos beePos = new BlockPos(EntityBee.this);
-            ++this.ticks;
-            if (this.ticks > 600) {
-                EntityBee.this.savedFlowerPos = null;
-            } else {
-                Vec3 vec3d = EntityBee.this.savedFlowerPos.add(0.5D, 0.6F, 0.5D)
-                    .newVec3();
-                if (vec3d.squareDistanceTo(posX, posY, posZ) > 1.0D) {
-                    this.nextTarget = vec3d;
-                    this.moveToNextTarget();
-                } else {
-                    if (this.nextTarget == null) {
-                        this.nextTarget = vec3d;
-                    }
-
-                    boolean flag = beePos.getSquaredDistance(this.nextTarget) <= 0.1D;
-                    boolean flag1 = true;
-                    if (!flag && this.ticks > 600) {
-                        EntityBee.this.savedFlowerPos = null;
-                    } else {
-                        if (flag) {
-                            boolean flag2 = EntityBee.this.rand.nextInt(100) == 0;
-                            if (flag2) {
-                                this.nextTarget = Vec3.createVectorHelper(
-                                    vec3d.xCoord + (double) this.getRandomOffset(),
-                                    vec3d.yCoord,
-                                    vec3d.zCoord + (double) this.getRandomOffset());
-                                EntityBee.this.getNavigator()
-                                    .clearPathEntity();
-                            } else {
-                                flag1 = false;
-                            }
-                        }
-
-                        if (flag1) {
-                            this.moveToNextTarget();
-                        }
-
-                        ++this.pollinationTicks;
-                        if (EntityBee.this.rand.nextFloat() < 0.05F
-                            && this.pollinationTicks > this.lastPollinationTick + 60) {
-                            this.lastPollinationTick = this.pollinationTicks;
-                            EntityBee.this.playSound(Reference.MCAssetVer + ":entity.bee.pollinate", 1.0F, 1.0F);
-                        }
-                    }
-                }
-            }
-        }
-
-        private void moveToNextTarget() {
-            EntityBee.this.getMoveHelper()
-                .setMoveTo(this.nextTarget.xCoord, this.nextTarget.yCoord, this.nextTarget.zCoord, 0.35F);
-        }
-
-        private float getRandomOffset() {
-            return (EntityBee.this.rand.nextFloat() * 2.0F - 1.0F) * 0.33333334F;
-        }
-
-        private Optional<BlockPos> getFlower() {
-            return this.findFlower(5);
-        }
-
-        private Optional<BlockPos> findFlower(int distance) {
-            List<BlockPos> list = getBlocksInRange(
-                pos -> isValidFlower(worldObj, pos.getX(), pos.getY(), pos.getZ()),
-                distance,
-                true);
-            return list.isEmpty() || list.get(0) == null ? Optional.empty() : Optional.of(list.get(0));
-        }
-    }
-
-    class StingGoal extends EntityAIAttackOnCollide {
-
-        StingGoal(EntityCreature creatureIn, Class<? extends Entity> classIn, double speedIn, boolean useLongMemory) {
-            super(creatureIn, classIn, speedIn, useLongMemory);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            return super.shouldExecute() && EntityBee.this.isAngry() && !EntityBee.this.hasStung();
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return super.continueExecuting() && EntityBee.this.isAngry() && !EntityBee.this.hasStung();
-        }
-    }
-
-    class UpdateBeehiveGoal extends EntityBee.PassiveGoal {
-
-        private UpdateBeehiveGoal() {}
-
-        @Override
-        public boolean canBeeStart() {
-            return EntityBee.this.remainingCooldownBeforeLocatingNewHive == 0 && !EntityBee.this.hasHive()
-                && EntityBee.this.canEnterHive();
-        }
-
-        @Override
-        public boolean canBeeContinue() {
-            return false;
-        }
-
-        @Override
-        public void startExecuting() {
-            EntityBee.this.remainingCooldownBeforeLocatingNewHive = 200;
-            List<BlockPos> list = getBlocksInRange(EntityBee.this::doesHiveHaveSpace, 20, false);
-            if (!list.isEmpty()) {
-                for (BlockPos blockpos : list) {
-                    if (!EntityBee.this.findBeehiveGoal.isPossibleHive(blockpos)) {
-                        EntityBee.this.hivePos = blockpos;
-                        return;
-                    }
-                }
-
-                EntityBee.this.findBeehiveGoal.clearPossibleHives();
-                EntityBee.this.hivePos = list.get(0);
-            }
-        }
-    }
-
-    class WanderGoal extends EntityAIBase {
-
-        WanderGoal() {
-            this.setMutexBits(0);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            return EntityBee.this.getNavigator()
-                .noPath() && EntityBee.this.rand.nextInt(10) == 0;
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return !getNavigator().noPath();
-        }
-
-        @Override
-        public void startExecuting() {
-            Vec3 vec3d = this.getRandomLocation();
-            if (vec3d != null) {
-                EntityBee.this.getNavigator()
-                    .setPath(
-                        EntityBee.this.getNavigator()
-                            .getPathToXYZ(vec3d.xCoord, vec3d.yCoord, vec3d.zCoord),
-                        1.0D);
-            }
-        }
-
-        @Nullable
-        private Vec3 getRandomLocation() {
-            Vec3 vec3d;
-            if (isHiveValid() && !isWithinDistance(hivePos, 40)) {
-                Vec3 vec3d1 = hivePos.newVec3();
-                vec3d = vec3d1.subtract(Utils.getVec3FromEntity(EntityBee.this, 1.0F))
-                    .normalize();
-            } else {
-                vec3d = getLook(0.0F);
-            }
-
-            Vec3 vec3d2 = EntityVectorUtils.findAirTarget(EntityBee.this, 8, 7, vec3d, ((float) Math.PI / 2F), 2, 1);
-            return vec3d2 != null ? vec3d2
-                : EntityVectorUtils.findGroundTarget(EntityBee.this, 8, 4, -2, vec3d, (float) Math.PI / 2F);
-        }
-    }
-
-    class TemptBeeWithFlowerGoal extends EntityAITempt {
-
-        public TemptBeeWithFlowerGoal(EntityCreature p_i45316_1_, double p_i45316_2_, boolean p_i45316_5_) {
-            super(p_i45316_1_, p_i45316_2_, null, p_i45316_5_);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (this.delayTemptCounter > 0) {
-                --this.delayTemptCounter;
-                return false;
-            } else {
-                this.temptingPlayer = this.temptedEntity.worldObj.getClosestPlayerToEntity(
-                    this.temptedEntity,
-                    getEntityAttribute(EtFuturumEntityAttributes.flyingSpeed).getAttributeValue());
-
-                if (this.temptingPlayer == null) {
-                    return false;
-                } else {
-                    ItemStack itemstack = this.temptingPlayer.getCurrentEquippedItem();
-                    return itemstack != null
-                        && isBreedingFlower(Block.getBlockFromItem(itemstack.getItem()), itemstack.getItemDamage());
-                }
-            }
-        }
+    public static BlockPos readPos(NBTTagCompound tag, String name) {
+        NBTTagCompound pos = tag.getCompoundTag(name);
+        return pos.hasNoTags() ? null : new BlockPos(pos.getInteger("X"), pos.getInteger("Y"), pos.getInteger("Z"));
     }
 }

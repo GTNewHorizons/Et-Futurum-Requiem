@@ -15,6 +15,7 @@ import com.google.common.collect.Lists;
 
 import ganymedes01.etfuturum.ModBlocks;
 import ganymedes01.etfuturum.api.mappings.RegistryMapping;
+import ganymedes01.etfuturum.blocks.BaseCaveVines;
 import ganymedes01.etfuturum.blocks.BlockBerryBush;
 import ganymedes01.etfuturum.blocks.BlockChorusFlower;
 import ganymedes01.etfuturum.configuration.configs.ConfigEntities;
@@ -74,9 +75,10 @@ public class BeePlantRegistry {
                 if (block instanceof BlockFlower || block instanceof BlockChorusFlower) {
                     addFlower(block, OreDictionary.WILDCARD_VALUE);
                 }
-                if (block instanceof BlockCrops || block instanceof BlockStem || block instanceof BlockBerryBush) {
+                if (block instanceof BlockCrops || block instanceof BlockStem
+                    || block instanceof BlockBerryBush
+                    || block instanceof BaseCaveVines) {
                     addCrop(block);
-                    // TODO: Add cave vines as a pollinatable crop, when they get added
                 }
             }
             addFlower(Blocks.double_plant, 0);
@@ -98,8 +100,6 @@ public class BeePlantRegistry {
             addFlower(ModBlocks.LEAVES.get(), 5);
             addFlower(ModBlocks.LEAVES.get(), 9);
             addFlower(ModBlocks.LEAVES.get(), 13);
-
-            // TODO: This should have pink petals, and spore blossoms as flowers, when added
         }
     }
 }
