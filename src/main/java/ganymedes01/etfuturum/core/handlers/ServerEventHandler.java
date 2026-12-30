@@ -1408,7 +1408,7 @@ public class ServerEventHandler {
                 world.setBlock(x, y, z, Blocks.cauldron);
 
                 if (ConfigSounds.fluidInteract) {
-                    world.playSoundEffect(x, y, z, Reference.MCAssetVer + ":item.bucket.empty_lava", 1, 1);
+                    world.playSoundEffect(x, y, z, Reference.MCAssetVer + ":item.bucket.fill_lava", 1, 1);
                 }
 
                 convertHeldItem(player, 1, new ItemStack(Items.lava_bucket));
@@ -1422,7 +1422,7 @@ public class ServerEventHandler {
                 world.setBlock(x, y, z, ModBlocks.LAVA_CAULDRON.get());
 
                 if (ConfigSounds.fluidInteract) {
-                    world.playSoundEffect(x, y, z, Reference.MCAssetVer + ":item.bucket.fill_lava", 1, 1);
+                    world.playSoundEffect(x, y, z, Reference.MCAssetVer + ":item.bucket.empty_lava", 1, 1);
                 }
 
                 convertHeldItem(player, 1, new ItemStack(Items.bucket));
@@ -1433,7 +1433,7 @@ public class ServerEventHandler {
 
         if (item == Items.water_bucket && meta < 3) {
             if (ConfigSounds.fluidInteract) {
-                world.playSoundEffect(x, y, z, Reference.MCAssetVer + ":item.bucket.fill", 1, 1);
+                world.playSoundEffect(x, y, z, Reference.MCAssetVer + ":item.bucket.empty", 1, 1);
             }
 
             return true;
@@ -1442,20 +1442,17 @@ public class ServerEventHandler {
             world.setBlockMetadataWithNotify(x, y, z, 0, 3);
 
             if (ConfigSounds.fluidInteract) {
-                world.playSoundEffect(x, y, z, Reference.MCAssetVer + ":item.bucket.empty", 1, 1);
+                world.playSoundEffect(x, y, z, Reference.MCAssetVer + ":item.bucket.fill", 1, 1);
             }
 
             return true;
-        } else if (item == Items.glass_bottle
-            || (item == Items.potionitem && heldStack.getItemDamage() == 0 && !heldStack.hasTagCompound())) {
-                String fillOrEmpty = item == Items.glass_bottle && meta > 0 ? "fill" : "empty";
-
-                if (ConfigSounds.fluidInteract) {
-                    world.playSoundEffect(x, y, z, Reference.MCAssetVer + ":item.bottle." + fillOrEmpty, 1, 1);
-                }
-
-                return true;
+        } else if (item == Items.glass_bottle && meta > 0) {
+            if (ConfigSounds.fluidInteract) {
+                world.playSoundEffect(x, y, z, Reference.MCAssetVer + ":item.bottle.fill", 1, 1);
             }
+
+            return true;
+        }
 
         return false;
     }
