@@ -101,6 +101,18 @@ public class BlockObserver extends Block implements IBlockObserver {
         }
     }
 
+    @Override
+    public void onBlockAdded(World world, int x, int y, int z) {
+        // A piston can put it down lit, and the update that would switch it off stayed at its old place
+        int meta = world.getBlockMetadata(x, y, z);
+        if ((meta & 8) != 0 && !world.isRemote
+            && world instanceof IObserverWorldExtension updates
+            && !updates.etfu$hasScheduledUpdate(x, y, z, this)) {
+            world.setBlockMetadataWithNotify(x, y, z, meta & 7, 2);
+            updateNeighborsInFront(world, x, y, z);
+        }
+    }
+
     protected void updateNeighborsInFront(World worldIn, int x, int y, int z) {
         int facing = BlockPistonBase.getPistonOrientation(worldIn.getBlockMetadata(x, y, z));
         int opposite = Facing.oppositeSide[facing];
