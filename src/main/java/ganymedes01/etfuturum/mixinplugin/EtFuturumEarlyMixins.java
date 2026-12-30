@@ -22,6 +22,7 @@ import ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems;
 import ganymedes01.etfuturum.configuration.configs.ConfigEnchantsPotions;
 import ganymedes01.etfuturum.configuration.configs.ConfigEntities;
 import ganymedes01.etfuturum.configuration.configs.ConfigMixins;
+import ganymedes01.etfuturum.configuration.configs.ConfigSounds;
 import ganymedes01.etfuturum.configuration.configs.ConfigTweaks;
 import ganymedes01.etfuturum.configuration.configs.ConfigWorld;
 import ganymedes01.etfuturum.lib.Reference;
@@ -80,6 +81,10 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
 
         if (ConfigMixins.endPortalFix) {
             mixins.add("endportal.MixinBlockEndPortal");
+        }
+
+        if (ConfigSounds.endPortalFillSounds) {
+            mixins.add("endportal.MixinItemEnderEye");
         }
 
         if (ConfigBlocksItems.enableNewBoats) {

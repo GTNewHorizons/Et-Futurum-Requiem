@@ -20,7 +20,6 @@ public class BlockMossCarpet extends BlockCarpet {
 
     public BlockMossCarpet() {
         setHardness(0.1F);
-        setResistance(0.1F);
         setHarvestLevel("hoe", 0);
         setBlockName(Utils.getUnlocalisedName("moss_carpet"));
         setBlockTextureName("moss_block");

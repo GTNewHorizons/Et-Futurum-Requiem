@@ -20,7 +20,6 @@ import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockEndPortalFrame;
 import net.minecraft.block.BlockFarmland;
 import net.minecraft.block.BlockLilyPad;
 import net.minecraft.block.BlockSoulSand;
@@ -75,7 +74,6 @@ import net.minecraft.item.ItemShears;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.network.play.server.S29PacketSoundEffect;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.potion.PotionHelper;
@@ -86,7 +84,6 @@ import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.DamageSource;
-import net.minecraft.util.Direction;
 import net.minecraft.util.EntityDamageSource;
 import net.minecraft.util.EntityDamageSourceIndirect;
 import net.minecraft.util.EnumFacing;
@@ -144,7 +141,6 @@ import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.collect.Lists;
 
-import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.common.eventhandler.EventPriority;
@@ -167,7 +163,6 @@ import ganymedes01.etfuturum.blocks.BlockHoney;
 import ganymedes01.etfuturum.blocks.BlockMagma;
 import ganymedes01.etfuturum.client.sound.ModSounds;
 import ganymedes01.etfuturum.compat.ExternalContent;
-import ganymedes01.etfuturum.compat.ModsList;
 import ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems;
 import ganymedes01.etfuturum.configuration.configs.ConfigEnchantsPotions;
 import ganymedes01.etfuturum.configuration.configs.ConfigEntities;
@@ -883,108 +878,6 @@ public class ServerEventHandler {
                 final int side = event.face;
                 if (player.canPlayerEdit(x, y, z, side, heldStack)) {
                     if (event.getResult() == event.useItem) {
-                        // Eye of Ender place sounds
-                        if (ConfigSounds.endPortalFillSounds && heldStack != null
-                            && !world.isRemote
-                            && heldStack.getItem() == Items.ender_eye
-                            && oldBlock == Blocks.end_portal_frame
-                            && !BlockEndPortalFrame.isEnderEyeInserted(meta)) {
-                            world.playSoundEffect(
-                                x + .5F,
-                                y + .5F,
-                                z + .5F,
-                                Reference.MCAssetVer + ":block.end_portal_frame.fill",
-                                1,
-                                1);
-                            int j1 = meta & 3;
-                            int j2 = 0;
-                            int k1 = 0;
-                            boolean flag1 = false;
-                            boolean flag = true;
-                            int k2 = Direction.rotateRight[j1];
-                            int l1;
-                            int i2;
-                            int l2;
-
-                            for (l1 = -2; l1 <= 2; ++l1) {
-                                l2 = x + Direction.offsetX[k2] * l1;
-                                i2 = z + Direction.offsetZ[k2] * l1;
-
-                                if (world.getBlock(l2, y, i2) == Blocks.end_portal_frame) {
-                                    if (!BlockEndPortalFrame.isEnderEyeInserted(world.getBlockMetadata(l2, y, i2))) {
-                                        if (l2 != x || i2 != z) { // We add this so it doesn't care for the block
-                                                                  // clicked at, as the eye won't be there quite yet.
-                                            flag = false;
-                                            break;
-                                        }
-                                    }
-
-                                    k1 = l1;
-
-                                    if (!flag1) {
-                                        j2 = l1;
-                                        flag1 = true;
-                                    }
-                                }
-                            }
-                            if (flag && k1 == j2 + 2) {
-                                for (l1 = j2; l1 <= k1; ++l1) {
-                                    l2 = x + Direction.offsetX[k2] * l1;
-                                    i2 = z + Direction.offsetZ[k2] * l1;
-                                    l2 += Direction.offsetX[j1] * 4;
-                                    i2 += Direction.offsetZ[j1] * 4;
-
-                                    if (world.getBlock(l2, y, i2) != Blocks.end_portal_frame || (!BlockEndPortalFrame
-                                        .isEnderEyeInserted(world.getBlockMetadata(l2, y, i2)))) {
-                                        if (l2 != x || i2 != z) { // We add this so it doesn't care for the block
-                                                                  // clicked at, as the eye won't be there quite yet.
-                                            flag = false;
-                                            break;
-                                        }
-                                    }
-                                }
-
-                                int i3;
-
-                                for (l1 = j2 - 1; l1 <= k1 + 1; l1 += 4) {
-                                    for (l2 = 1; l2 <= 3; ++l2) {
-                                        i2 = x + Direction.offsetX[k2] * l1;
-                                        i3 = z + Direction.offsetZ[k2] * l1;
-                                        i2 += Direction.offsetX[j1] * l2;
-                                        i3 += Direction.offsetZ[j1] * l2;
-
-                                        if (world.getBlock(i2, y, i3) != Blocks.end_portal_frame
-                                            || (!BlockEndPortalFrame
-                                                .isEnderEyeInserted(world.getBlockMetadata(i2, y, i3)))) {
-                                            if (i2 != x || i3 != z) { // We add this so it doesn't care for the block
-                                                                      // clicked at, as the eye won't be there quite
-                                                                      // yet.
-                                                flag = false;
-                                                break;
-                                            }
-                                        }
-                                    }
-                                }
-                                if (flag) {
-                                    for (WorldServer worldserver : FMLCommonHandler.instance()
-                                        .getMinecraftServerInstance().worldServers) {
-                                        for (Object playerobj : worldserver.playerEntities) {
-                                            if (playerobj instanceof EntityPlayerMP playermp) {
-                                                playermp.playerNetServerHandler.sendPacket(
-                                                    new S29PacketSoundEffect(
-                                                        Reference.MCAssetVer + ":block.end_portal.spawn",
-                                                        playermp.posX,
-                                                        playermp.lastTickPosY,
-                                                        playermp.posZ,
-                                                        1F,
-                                                        1F));
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
                         // --- For blocks with no place sound (reeds, redstone, cake, beds etc) --- //
                         if (ConfigSounds.fixSilentPlacing && heldStack != null && !world.isRemote) {
                             Block block = null;
@@ -1282,7 +1175,7 @@ public class ServerEventHandler {
                         }
 
                         if (heldStack != null) {
-                            doMudConversion(world, x, y, z, player, oldBlock, meta, heldStack);
+                            doMudConversion(world, x, y, z, event.face, player, oldBlock, meta, heldStack);
                         }
 
                         if (ConfigFunctions.mobSpawnerEgging && oldBlock == Blocks.mob_spawner
@@ -1369,78 +1262,38 @@ public class ServerEventHandler {
         }
     }
 
-    private boolean doMudConversion(World world, int x, int y, int z, EntityPlayer player, Block oldBlock, int meta,
-        ItemStack heldStack) {
-        boolean isValid = heldStack.getItem() == Items.potionitem && heldStack.getItemDamage() == 0
-            && Items.potionitem.getEffects(heldStack) == null;
-        if (!isValid && ModsList.EXTRA_UTILITIES.isLoaded()) {
-            int itemDamage = heldStack.getItemDamage();
-            isValid = heldStack.getItem() == ExternalContent.Items.EXTRAUTILS_WATERING_CAN.get()
-                && (itemDamage == 0 || itemDamage == 3);
-        }
-        if (ModBlocks.MUD.isEnabled() && isValid
-            && ((oldBlock == Blocks.dirt && meta != 2) || oldBlock == ModBlocks.COARSE_DIRT.get())) { // TODO: Rooted
-                                                                                                      // dirt
-            world.setBlock(x, y, z, ModBlocks.MUD.get());
-            world
-                .playSoundEffect(x + 0.5F, y + 0.5F, z + 0.5F, Reference.MCAssetVer + ":item.bottle.empty", 1.0F, 1.0F);
-            player.swingItem();
-            if (world.isRemote) {
-                double d0 = 0.0625D;
-                for (int l = 0; l < 10; ++l) {
-                    double d1 = x + world.rand.nextFloat();
-                    double d2 = y + world.rand.nextFloat();
-                    double d3 = z + world.rand.nextFloat();
+    /** Turns dirt into mud with a water bottle or a watering can. */
+    private boolean doMudConversion(World world, int x, int y, int z, int side, EntityPlayer player, Block oldBlock,
+        int meta, ItemStack heldStack) {
+        Item item = heldStack.getItem();
+        int damage = heldStack.getItemDamage();
+        boolean waterBottle = item == Items.potionitem && damage == 0 && !Utils.hasPotionEffect(heldStack);
+        boolean wateringCan = item == ExternalContent.Items.EXTRAUTILS_WATERING_CAN.get()
+            && (damage == 0 || damage == 3);
+        boolean dirt = oldBlock == Blocks.dirt && meta != 2 || oldBlock == ModBlocks.COARSE_DIRT.get();
+        if (!ModBlocks.MUD.isEnabled() || !dirt || !waterBottle && !wateringCan || side == 0) return false;
 
-                    if (l == 0 && !world.getBlock(x, y + 1, z)
-                        .isOpaqueCube()) {
-                        d2 = y + 1 + d0;
-                    }
-
-                    if (l == 1 && !world.getBlock(x, y - 1, z)
-                        .isOpaqueCube()) {
-                        d2 = y - d0;
-                    }
-
-                    if (l == 2 && !world.getBlock(x, y, z + 1)
-                        .isOpaqueCube()) {
-                        d3 = z + 1 + d0;
-                    }
-
-                    if (l == 3 && !world.getBlock(x, y, z - 1)
-                        .isOpaqueCube()) {
-                        d3 = z - d0;
-                    }
-
-                    if (l == 4 && !world.getBlock(x + 1, y, z)
-                        .isOpaqueCube()) {
-                        d1 = x + 1 + d0;
-                    }
-
-                    if (l == 5 && !world.getBlock(x - 1, y, z)
-                        .isOpaqueCube()) {
-                        d1 = x - d0;
-                    }
-
-                    if (d1 < x || d1 > x + 1 || d2 < 0.0D || d2 > y + 1 || d3 < z || d3 > z + 1) {
-                        world.spawnParticle("splash", d1, d2, d3, 0, 0, 0);
-                    }
-                }
+        player.swingItem();
+        world.setBlock(x, y, z, ModBlocks.MUD.get());
+        if (world instanceof WorldServer server) {
+            server.playSoundEffect(x + 0.5, y + 0.5, z + 0.5, "game.neutral.swim.splash", 1, 1);
+            server.playSoundEffect(x + 0.5, y + 0.5, z + 0.5, Reference.MCAssetVer + ":item.bottle.empty", 1, 1);
+            for (int i = 0; i < 5; i++) {
+                double splashX = x + world.rand.nextDouble();
+                double splashZ = z + world.rand.nextDouble();
+                server.func_147487_a("splash", splashX, y + 1, splashZ, 1, 0, 0, 0, 0);
             }
-            if (!player.capabilities.isCreativeMode && heldStack.getItem() == Items.potionitem) {
-                final ItemStack bottle = new ItemStack(Items.glass_bottle);
-                if (heldStack.stackSize <= 1) {
-                    player.setCurrentItemOrArmor(0, bottle);
-                } else {
-                    player.inventory.decrStackSize(player.inventory.currentItem, 1);
-                    if (!player.inventory.addItemStackToInventory(bottle)) {
-                        player.dropPlayerItemWithRandomChoice(bottle, false);
-                    }
-                }
-            }
-            return true;
         }
-        return false;
+
+        if (waterBottle && !player.capabilities.isCreativeMode) {
+            ItemStack emptyBottle = new ItemStack(Items.glass_bottle);
+            if (--heldStack.stackSize <= 0) {
+                player.inventory.setInventorySlotContents(player.inventory.currentItem, emptyBottle);
+            } else if (!player.inventory.addItemStackToInventory(emptyBottle) && !world.isRemote) {
+                player.dropPlayerItemWithRandomChoice(emptyBottle, false);
+            }
+        }
+        return true;
     }
 
     @SubscribeEvent
@@ -2260,38 +2113,31 @@ public class ServerEventHandler {
         }
     }
 
+    /** A creeper with potion effects leaves them behind as a cloud, for a quarter of the time it had left. */
     @SubscribeEvent
-    public void onExplosion(ExplosionEvent kaboom) {
-        if (ConfigBlocksItems.enableLingeringPotions && !kaboom.world.isRemote
-            && kaboom.explosion.exploder instanceof EntityCreeper creeper) {
-            Collection<PotionEffect> collection = creeper.getActivePotionEffects();
-            if (!collection.isEmpty()) {
-                ItemStack potion = new ItemStack(ModItems.LINGERING_POTION.get());
-                NBTTagCompound compound1 = new NBTTagCompound();
-                NBTTagList potionList = new NBTTagList();
+    public void onExplosion(ExplosionEvent.Detonate event) {
+        if (!ConfigBlocksItems.enableLingeringPotions || event.world.isRemote
+            || !(event.explosion.exploder instanceof EntityCreeper creeper)) return;
+        Collection<PotionEffect> effects = creeper.getActivePotionEffects();
+        if (effects.isEmpty()) return;
 
-                for (PotionEffect potioneffect : collection) {
-                    NBTTagCompound compound2 = new NBTTagCompound();
-                    potioneffect.writeCustomPotionEffectToNBT(compound2);
-                    potionList.appendTag(compound2);
-                }
-
-                compound1.setTag("CustomPotionEffects", potionList);
-                potion.setTagCompound(compound1);
-
-                EntityLingeringEffect entityareaeffectcloud = new EntityLingeringEffect(kaboom.world, potion, creeper);
-                entityareaeffectcloud.setPosition(creeper.posX, creeper.posY, creeper.posZ);
-                entityareaeffectcloud.setColorOverride(PotionHelper.calcPotionLiquidColor(collection));
-                // entityareaeffectcloud.setRadius(2.5F);
-                // entityareaeffectcloud.setRadiusOnUse(-0.5F);
-                // entityareaeffectcloud.setWaitTime(10);
-                // entityareaeffectcloud.setDuration(entityareaeffectcloud.getDuration() / 2);
-                // entityareaeffectcloud.setRadiusPerTick(-entityareaeffectcloud.getRadius() /
-                // (float)entityareaeffectcloud.getDuration());
-
-                kaboom.world.spawnEntityInWorld(entityareaeffectcloud);
+        NBTTagList effectList = new NBTTagList();
+        for (PotionEffect effect : effects) {
+            int id = effect.getPotionID();
+            int duration = effect.getDuration();
+            if (!Potion.potionTypes[id].isInstant()) {
+                duration = Math.max(duration / 4, 1);
             }
+            PotionEffect cloudEffect = new PotionEffect(id, duration, effect.getAmplifier(), effect.getIsAmbient());
+            effectList.appendTag(cloudEffect.writeCustomPotionEffectToNBT(new NBTTagCompound()));
         }
+        ItemStack potion = ModItems.LINGERING_POTION.newItemStack();
+        potion.setTagInfo("CustomPotionEffects", effectList);
+
+        EntityLingeringEffect cloud = new EntityLingeringEffect(event.world, potion, creeper);
+        cloud.setPosition(creeper.posX, creeper.posY, creeper.posZ);
+        cloud.setColorOverride(PotionHelper.calcPotionLiquidColor(effects));
+        event.world.spawnEntityInWorld(cloud);
     }
 
     @SubscribeEvent

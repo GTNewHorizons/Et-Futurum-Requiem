@@ -33,21 +33,11 @@ public class BlockCopperDoor extends BaseDoor implements IDegradable {
         float subY, float subZ) {
         int meta = world.getBlockMetadata(x, y, z);
         if (!tryWaxOnWaxOff(world, x, y + (meta < 8 ? 1 : 0), z, player)) {
-            int i1 = this.func_150012_g(world, x, y, z); // getFullMetadata
-            int j1 = i1 & 7;
-            j1 ^= 4;
-
-            int multiplier = (getCopperMeta(meta) % 4) + 1;
-            if ((i1 & 8) == 0) {
-                world.setBlockMetadataWithNotify(x, y, z, j1, 2);
-                world.markBlockRangeForRenderUpdate(x, y, z, x, y, z);
-                world.scheduleBlockUpdateWithPriority(x, y, z, this, 20 * multiplier, 10);
-            } else {
-                world.setBlockMetadataWithNotify(x, y - 1, z, j1, 2);
-                world.markBlockRangeForRenderUpdate(x, y - 1, z, x, y, z);
-                world.scheduleBlockUpdateWithPriority(x, y - 1, z, this, 20 * multiplier, 10);
-            }
-
+            // The lower half remembers whether the door is open
+            int lowerY = meta < 8 ? y : y - 1;
+            int lowerMeta = world.getBlockMetadata(x, lowerY, z);
+            world.setBlockMetadataWithNotify(x, lowerY, z, lowerMeta ^ 4, 2);
+            world.markBlockRangeForRenderUpdate(x, lowerY, z, x, lowerY + 1, z);
             world.playAuxSFXAtEntity(player, 1003, x, y, z, 0);
         }
         return true;
@@ -87,7 +77,7 @@ public class BlockCopperDoor extends BaseDoor implements IDegradable {
     @Override
     public void setCopperBlock(Block newBlock, int newMeta, World world, int x, int y, int z) {
         Block previousBlock = world.getBlock(x, y, z);
-        boolean isUpperHalf = world.getBlockMetadata(x, y, z) > 7;
+        boolean isUpperHalf = isUpperHalf(world, x, y, z);
 
         IDegradable.super.setCopperBlock(newBlock, newMeta, world, x, y, z);
 
@@ -104,36 +94,21 @@ public class BlockCopperDoor extends BaseDoor implements IDegradable {
         }
     }
 
-    /**
-     * Only evaluate the top half of the door for copper oxidation speed calc
-     *
-     * @param meta
-     * @param world
-     * @param x
-     * @param y
-     * @param z
-     * @return
-     */
+    /** The middle of the whole door is where its halves meet. */
     @Override
-    public boolean countTowardsDegredation(int meta, IBlockAccess world, int x, int y, int z) {
-        return IDegradable.super.countTowardsDegredation(meta, world, x, y, z) && world.getBlockMetadata(x, y, z) > 7;
+    public double getMiddle(World world, int x, int y, int z) {
+        return isUpperHalf(world, x, y, z) ? 0 : 1;
     }
 
-    private final ThreadLocal<Boolean> playSound = ThreadLocal.withInitial(() -> true);
-
     @Override
-    public void playSound(World world, double x, double y, double z, int type) {
-        if (playSound.get()) {
-            IDegradable.super.playSound(world, x, y + 0.5D, z, type);
-        }
-    }
-
     public void spawnParticles(World world, int x, int y, int z, int type) {
-        boolean top = world.getBlockMetadata(x, y, z) > 7;
-        playSound.set(!top);
+        int otherHalf = isUpperHalf(world, x, y, z) ? y - 1 : y + 1;
         IDegradable.super.spawnParticles(world, x, y, z, type);
-        playSound.set(top);
-        IDegradable.super.spawnParticles(world, x, top ? y - 1 : y + 1, z, type);
-        playSound.set(true);
+        IDegradable.super.spawnParticles(world, x, otherHalf, z, type);
     }
+
+    private static boolean isUpperHalf(World world, int x, int y, int z) {
+        return world.getBlockMetadata(x, y, z) > 7;
+    }
+
 }

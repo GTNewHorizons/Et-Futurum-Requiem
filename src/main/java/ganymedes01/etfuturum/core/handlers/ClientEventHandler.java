@@ -9,7 +9,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.WeakHashMap;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBasePressurePlate;
@@ -66,12 +65,12 @@ import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.event.world.WorldEvent;
 
-import org.apache.commons.lang3.tuple.MutablePair;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
+import com.google.common.collect.MapMaker;
 
 import cpw.mods.fml.client.FMLClientHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -132,12 +131,6 @@ public class ClientEventHandler {
     private boolean showedDebugWarning;
     private int currPage;
     private ElytraGlideSound elytraSound;
-    /**
-     * Represents the two values that govern the last chime age in 1.17 and up.
-     * Left = field_26997 (Seems to be related to pitch)
-     * Right = lastChimeAge
-     */
-    private static final Map<Entity, MutablePair<Float, Integer>> AMETHYST_CHIME_CACHE = new WeakHashMap<>();
     /**
      * Used by sound events to get the unlocalized name for the specific state of a block. This is handled on the item's
      * end of things.
@@ -931,24 +924,7 @@ public class ClientEventHandler {
             }
         } else if (ConfigSounds.newBlockSounds && ModSounds.soundAmethystBlock.getStepResourcePath()
             .equals(event.name)) {
-                MutablePair<Float, Integer> pair = AMETHYST_CHIME_CACHE.get(entity);
-                if (pair == null) {
-                    pair = new MutablePair<>(0.0F, 0);
-                }
-                float field_26997 = pair.getLeft();
-                int lastChimeAge = pair.getRight();
-                if (entity.ticksExisted >= lastChimeAge + 20) {
-                    field_26997 = (float) ((double) field_26997
-                        * Math.pow(0.996999979019165D, entity.ticksExisted - lastChimeAge));
-                    field_26997 = Math.min(1.0F, field_26997 + 0.07F);
-                    float f = 0.5F + field_26997 * entity.worldObj.rand.nextFloat() * 1.2F;
-                    float g = 0.1F + field_26997 * 1.2F;
-                    entity.playSound(Reference.MCAssetVer + ":block.amethyst_block.chime", g, f);
-                    lastChimeAge = entity.ticksExisted;
-                    pair.setLeft(field_26997);
-                    pair.setRight(lastChimeAge);
-                    AMETHYST_CHIME_CACHE.put(entity, pair);
-                }
+                playAmethystChime(entity);
             }
     }
 
@@ -1127,4 +1103,27 @@ public class ClientEventHandler {
         GL11.glAlphaFunc(GL11.GL_GREATER, 0.1F);
     }
 
+    /** Compares entities with ==, because after a respawn the new player equals the old one. */
+    private static final Map<Entity, AmethystChime> AMETHYST_CHIMES = new MapMaker().weakKeys()
+        .makeMap();
+
+    private static class AmethystChime {
+
+        private int lastTick;
+        private float strength;
+    }
+
+    /** The chime gets louder and higher the longer an entity walks on amethyst. */
+    private static void playAmethystChime(Entity entity) {
+        AmethystChime chime = AMETHYST_CHIMES.computeIfAbsent(entity, e -> new AmethystChime());
+        int pause = entity.ticksExisted - chime.lastTick;
+        if (pause < 20) return;
+
+        chime.lastTick = entity.ticksExisted;
+        chime.strength = Math.min(chime.strength * (float) Math.pow(0.997, pause) + 0.07F, 1);
+        entity.playSound(
+            Reference.MCAssetVer + ":block.amethyst_block.chime",
+            0.1F + 1.2F * chime.strength,
+            0.5F + 1.2F * chime.strength * entity.worldObj.rand.nextFloat());
+    }
 }

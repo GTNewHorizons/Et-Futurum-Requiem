@@ -19,12 +19,9 @@ public class EtFuturumFXParticle extends EntityFX {
     protected int color;
     protected int textures;
     protected int currentTexture = 0;
-    protected float entityBrightness;
-    private boolean fadingColor;
     protected boolean fadeAway;
-    private float fadeTargetRed;
-    private float fadeTargetGreen;
-    private float fadeTargetBlue;
+    /** Red, green and blue from 0 to 1, or null if the colour stays. */
+    private float[] fadeColor;
     float particleAngle;
     float prevParticleAngle;
     protected boolean usesSheet;
@@ -41,14 +38,13 @@ public class EtFuturumFXParticle extends EntityFX {
         this.posX = x;
         this.posY = y;
         this.posZ = z;
-        this.motionX = this.motionX * 0.009999999776482582D + mx;
-        this.motionY = this.motionY * 0.009999999776482582D + my;
-        this.motionZ = this.motionZ * 0.009999999776482582D + mz;
+        this.motionX = mx;
+        this.motionY = my;
+        this.motionZ = mz;
         this.particleMaxAge = maxAge;
         this.noClip = true;
         this.color = color;
         this.particleScale = scale;
-        fadingColor = false;
         particleAlpha = (this.color >> 24 & 0xff) / 255F;
         particleRed = (this.color >> 16 & 0xff) / 255F;
         particleGreen = (this.color >> 8 & 0xff) / 255F;
@@ -102,7 +98,7 @@ public class EtFuturumFXParticle extends EntityFX {
         double size = 0.1D * particleScale;
 
         tessellator.startDrawingQuads();
-        tessellator.setBrightness(getBrightnessForRender(entityBrightness));
+        tessellator.setBrightness(getBrightnessForRender(partialTicks));
         tessellator.setColorRGBA_F(particleRed, particleGreen, particleBlue, particleAlpha);
         for (int corner = 0; corner < 4; corner++) {
             int right = corner < 2 ? -1 : 1;
@@ -122,14 +118,14 @@ public class EtFuturumFXParticle extends EntityFX {
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex);
     }
 
+    /** @param index position in a sheet of 16 by 16 pictures */
     @Override
-    public void setParticleTextureIndex(int p_70536_1_) {
+    public void setParticleTextureIndex(int index) {
         if (!usesSheet) {
-            throw new RuntimeException("Invalid call to Particle.setMiscTex");
-        } else {
-            this.particleTextureIndexX = p_70536_1_ % 16;
-            this.particleTextureIndexY = p_70536_1_ / 16;
+            throw new IllegalStateException(getClass().getSimpleName() + " has no texture sheet");
         }
+        particleTextureIndexX = index % 16;
+        particleTextureIndexY = index / 16;
     }
 
     @Override
@@ -137,28 +133,23 @@ public class EtFuturumFXParticle extends EntityFX {
         return 3;
     }
 
+    /** Sets the colour this particle turns to in the second half of its life. */
     public void setColorFade(int rgb) {
-        this.fadeTargetRed = (float) ((rgb & 16711680) >> 16) / 255.0F;
-        this.fadeTargetGreen = (float) ((rgb & 65280) >> 8) / 255.0F;
-        this.fadeTargetBlue = (float) (rgb & 255) / 255.0F;
-        this.fadingColor = true;
+        fadeColor = new float[] { (rgb >> 16 & 0xff) / 255F, (rgb >> 8 & 0xff) / 255F, (rgb & 0xff) / 255F };
     }
 
     @Override
     public void onUpdate() {
         super.onUpdate();
-        this.prevParticleAngle = this.particleAngle;
-        entityBrightness = worldObj.getLightBrightness((int) posX, (int) posY, (int) posZ);
+        prevParticleAngle = particleAngle;
 
-        if (particleAge > particleMaxAge / 2) {
-            if (fadeAway) {
-                setAlphaF(1.0F - ((float) particleAge - (float) (particleMaxAge / 2)) / (float) particleMaxAge);
-            }
-
-            if (fadingColor) {
-                particleRed += (fadeTargetRed - particleRed) * 0.2F;
-                particleGreen += (fadeTargetGreen - particleGreen) * 0.2F;
-                particleBlue += (fadeTargetBlue - particleBlue) * 0.2F;
+        float life = (float) particleAge / particleMaxAge;
+        if (life > 0.5F) {
+            if (fadeAway) particleAlpha = 1.5F - life;
+            if (fadeColor != null) {
+                particleRed += (fadeColor[0] - particleRed) * 0.2F;
+                particleGreen += (fadeColor[1] - particleGreen) * 0.2F;
+                particleBlue += (fadeColor[2] - particleBlue) * 0.2F;
             }
         }
     }

@@ -1122,6 +1122,7 @@ public class EtFuturum {
         config.addSoundEvent(ver, "block.beehive.work", "neutral");
         config.addSoundEvent(ver, "block.beehive.shear", "player");
         config.addSoundEvent(ver, "block.sponge.absorb", "block");
+        config.addSoundEvent(ver, "block.wet_sponge.dries", "block");
         config.addSoundEvent(ver, "block.copper_bulb.turn_on", "block");
         config.addSoundEvent(ver, "block.copper_bulb.turn_off", "block");
         config.addSoundEvent(ver, "block.bubble_column.bubble_pop", "block");
