@@ -49,9 +49,9 @@ public abstract class TileEntityFastFurnace extends TileEntityFurnace {
             cook();
         }
         if (isBurning() != wasBurning) {
-            switchBlock();
             markDirty();
         }
+        updateBlock();
     }
 
     private void cook() {
@@ -113,7 +113,13 @@ public abstract class TileEntityFastFurnace extends TileEntityFurnace {
         return getItemBurnTime(fuel) / 2;
     }
 
-    private void switchBlock() {
+    /**
+     * Compares with the block, because other mods can light the furnace or use up its fuel too.
+     */
+    private void updateBlock() {
+        Block wrongBlock = (isBurning() ? unlitBlock : litBlock).get();
+        if (worldObj.getBlock(xCoord, yCoord, zCoord) != wrongBlock) return;
+
         int meta = worldObj.getBlockMetadata(xCoord, yCoord, zCoord);
         worldObj.setBlock(xCoord, yCoord, zCoord, (isBurning() ? litBlock : unlitBlock).get(), meta, 3);
         // A newly placed furnace turns away from its neighbours, so turn it back
