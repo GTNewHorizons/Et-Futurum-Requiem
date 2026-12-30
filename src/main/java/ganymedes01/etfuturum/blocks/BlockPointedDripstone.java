@@ -511,13 +511,15 @@ public class BlockPointedDripstone extends Block {
         // 64/5625 ≈ 1.138% chance (vanilla growth rate)
         if (rand.nextInt(5625) >= 64) return;
 
-        // Stalactite growth: extend tip downward if air below
-        if (world.isAirBlock(x, tipY - 1, z)) {
+        // A blocked tip grows nothing
+        if (!world.isAirBlock(x, tipY - 1, z)) return;
+
+        // Grow the stalactite or the stalagmite below it, with equal odds
+        if (rand.nextBoolean()) {
             growTip(world, x, tipY, z, false);
             return;
         }
 
-        // Stalactite tip is blocked; try growing the stalagmite instead
         int targetY = findStalagmiteTipY(world, x, tipY, z);
         if (targetY < 0) return;
 
