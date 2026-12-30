@@ -260,11 +260,13 @@ public class BlockPointedDripstone extends Block {
 
         this.collapsing = false;
 
-        // Let a merged stalagmite below turn back into a regular tip
-        world.notifyBlockOfNeighborChange(x, scanY, z, this);
-
         if (count > 0 && !world.isRemote) {
             world.spawnEntityInWorld(new EntityFallingDripstone(world, x + 0.5D, y + 0.5D, z + 0.5D, meta, count));
+        }
+
+        // Lets water flow in, and a merged stalagmite below turn back into a regular tip
+        for (int i = 0; i < count; i++) {
+            world.notifyBlocksOfNeighborChange(x, y - i, z, this);
         }
     }
 
@@ -365,6 +367,12 @@ public class BlockPointedDripstone extends Block {
 
     @Override
     public int getRenderType() {
+        return 1;
+    }
+
+    /// Pistons break it.
+    @Override
+    public int getMobilityFlag() {
         return 1;
     }
 
