@@ -6,6 +6,7 @@ import net.minecraft.block.BlockCauldron;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.IIcon;
@@ -25,6 +26,22 @@ public class BlockLavaCauldron extends BlockCauldron {
         this.setResistance(2);
         this.setLightLevel(1.0F);
         this.setBlockName(Utils.getUnlocalisedName("lava_cauldron"));
+    }
+
+    /// Skips the water cauldron interactions. Buckets are handled in ServerEventHandler.
+    @Override
+    public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float subX,
+        float subY, float subZ) {
+        return world.isRemote;
+    }
+
+    @Override
+    public void fillWithRain(World world, int x, int y, int z) {}
+
+    /// A lava cauldron is always full, whatever its metadata.
+    @Override
+    public int getComparatorInputOverride(World world, int x, int y, int z, int side) {
+        return 3;
     }
 
     @Override

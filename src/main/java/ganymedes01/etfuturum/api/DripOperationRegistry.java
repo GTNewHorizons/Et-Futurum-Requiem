@@ -83,7 +83,7 @@ public class DripOperationRegistry {
 
             if (world.rand.nextInt(256) >= 15) return false;
 
-            world.setBlock(targetX, targetY, targetZ, ModBlocks.LAVA_CAULDRON.get(), 3, 3);
+            world.setBlock(targetX, targetY, targetZ, ModBlocks.LAVA_CAULDRON.get());
             return true;
         }
     }
