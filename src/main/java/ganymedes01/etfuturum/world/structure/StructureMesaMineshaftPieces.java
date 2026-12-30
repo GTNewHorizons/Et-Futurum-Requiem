@@ -81,11 +81,24 @@ public class StructureMesaMineshaftPieces {
                 && super.generateStructureChestContents(world, bounds, rand, x, y, z, items, count);
         }
 
-        /** Loads the save data. */
+        /**
+         * Vanilla places the cave spider spawner without asking canPlace, so remove it again where the sky is visible.
+         */
         @Override
-        protected void func_143011_b(NBTTagCompound nbt) {
-            nbt.setBoolean("hps", true); // "Has placed spawner": mesa mines have no cave spider spawners
-            super.func_143011_b(nbt);
+        public boolean addComponentParts(World world, Random rand, StructureBoundingBox bounds) {
+            boolean built = super.addComponentParts(world, rand, bounds);
+            for (int z = 0; z < Math.max(boundingBox.getXSize(), boundingBox.getZSize()); z++) {
+                if (getBlockAtCurrentPosition(world, 1, 0, z, bounds) == Blocks.mob_spawner && !canPlace(
+                    world,
+                    Blocks.mob_spawner,
+                    getXWithOffset(1, z),
+                    getYWithOffset(0),
+                    getZWithOffset(1, z),
+                    bounds)) {
+                    super.placeBlockAtCurrentPosition(world, Blocks.air, 0, 1, 0, z, bounds);
+                }
+            }
+            return built;
         }
     }
 
