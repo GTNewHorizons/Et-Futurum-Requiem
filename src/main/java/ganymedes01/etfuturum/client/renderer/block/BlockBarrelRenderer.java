@@ -10,6 +10,20 @@ import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 @ThreadSafeISBRH(perThread = false)
 public class BlockBarrelRenderer extends BlockModelBase {
 
+    /**
+     * How the sides are turned for each way the lid can face, so that the planks always run towards it.
+     * The values are those of the uvRotate fields: 1 and 2 are a quarter turn, 3 is half a turn.
+     */
+    private static final int[][] TURNS = {
+        // east, west, south, north, top, bottom
+        { 3, 3, 3, 3, 0, 0 }, // down
+        { 0, 0, 0, 0, 0, 0 }, // up
+        { 3, 0, 1, 2, 0, 0 }, // north
+        { 0, 3, 2, 1, 3, 3 }, // south
+        { 1, 2, 0, 3, 2, 1 }, // west
+        { 2, 1, 3, 0, 1, 2 }, // east
+    };
+
     public BlockBarrelRenderer(int modelID) {
         super(modelID);
     }
@@ -23,55 +37,19 @@ public class BlockBarrelRenderer extends BlockModelBase {
     @Override
     public boolean renderWorldBlock(IBlockAccess world, int x, int y, int z, Block block, int modelId,
         RenderBlocks renderer) {
-        int l = BlockPistonBase.getPistonOrientation(renderer.blockAccess.getBlockMetadata(x, y, z));
-
-        switch (l) {
-            case 0:
-                renderer.uvRotateEast = 3;
-                renderer.uvRotateWest = 3;
-                renderer.uvRotateSouth = 3;
-                renderer.uvRotateNorth = 3;
-                break;
-            case 1:
-                break;
-            case 2:
-                renderer.uvRotateSouth = 1;
-                renderer.uvRotateNorth = 2;
-                renderer.uvRotateEast = 3;
-                break;
-            case 3:
-                renderer.uvRotateSouth = 2;
-                renderer.uvRotateNorth = 1;
-                renderer.uvRotateWest = 3;
-                renderer.uvRotateTop = 3;
-                renderer.uvRotateBottom = 3;
-                break;
-            case 4:
-                renderer.uvRotateEast = 1;
-                renderer.uvRotateWest = 2;
-                renderer.uvRotateNorth = 3;
-                renderer.uvRotateTop = 2;
-                renderer.uvRotateBottom = 1;
-                break;
-            case 5:
-                renderer.uvRotateEast = 2;
-                renderer.uvRotateWest = 1;
-                renderer.uvRotateSouth = 3;
-                renderer.uvRotateTop = 1;
-                renderer.uvRotateBottom = 2;
-                break;
-        }
-
-        boolean flag = renderer.renderStandardBlock(block, x, y, z);
-
-        renderer.uvRotateEast = 0;
-        renderer.uvRotateWest = 0;
-        renderer.uvRotateSouth = 0;
-        renderer.uvRotateNorth = 0;
-        renderer.uvRotateTop = 0;
-        renderer.uvRotateBottom = 0;
-
-        return flag;
+        int facing = BlockPistonBase.getPistonOrientation(world.getBlockMetadata(x, y, z));
+        turnSides(renderer, TURNS[facing % TURNS.length]);
+        boolean drawn = renderer.renderStandardBlock(block, x, y, z);
+        turnSides(renderer, TURNS[1]);
+        return drawn;
     }
 
+    private static void turnSides(RenderBlocks renderer, int[] turns) {
+        renderer.uvRotateEast = turns[0];
+        renderer.uvRotateWest = turns[1];
+        renderer.uvRotateSouth = turns[2];
+        renderer.uvRotateNorth = turns[3];
+        renderer.uvRotateTop = turns[4];
+        renderer.uvRotateBottom = turns[5];
+    }
 }
