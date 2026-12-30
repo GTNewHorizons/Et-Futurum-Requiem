@@ -49,6 +49,7 @@ public class ConfigMixins extends ConfigBase {
     public static boolean enablePlayersSleepingPecentageGamerule;
     public static boolean enableJumpClimbing;
     public static boolean worldSaveThumbnails;
+    public static boolean languageSearch;
     public static boolean modernLoadingScreen;
     public static boolean adjustedLiquidPhysics;
     public static boolean liquidItemFloat;
@@ -103,6 +104,11 @@ public class ConfigMixins extends ConfigBase {
                 catBackport,
                 true,
                 "Saves and displays icon.png thumbnails in the world selection screen, like 1.14+.\nModified Client Classes: net.minecraft.client.gui.GuiSelectWorld");
+            languageSearch = getBoolean(
+                "languageSearch",
+                catBackport,
+                true,
+                "Adds a search box to the language selection screen, like 1.21.11+.\nModified Client Classes: net.minecraft.client.gui.GuiLanguage, net.minecraft.client.gui.GuiLanguage$List");
             modernLoadingScreen = getBoolean(
                 "modernLoadingScreen",
                 catBackport,
