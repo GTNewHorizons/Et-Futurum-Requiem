@@ -83,6 +83,7 @@ item.record.flurry.desc=Hyper Potions - Flurry
 item.record.relic.desc=Aaron Cherof - Relic
 
 gui.smithing.upgrade=Upgrade Gear
+etfuturum.gui.language_search=Search...
 gui.warn.continue=Continue...
 gui.warn.dismiss=Don't show me this again.
 gui.warn.notice=NOTICE:
