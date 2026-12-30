@@ -74,30 +74,31 @@ public class WorldGenDripstone implements IWorldGenerator {
                     world.setBlock(x, y, z, ModBlocks.DRIPSTONE_BLOCK.get(), 0, 2);
 
                     if ((surroundingAir & ForgeDirection.UP.flag) != 0) {
-                        int height = (int) ((humidity.sample(x, y + 1, z) - NOISE_THRESHOLD) / 0.05);
-
-                        for (int y2 = 0; y2 < height; y2++) {
-                            world.setBlock(x, y + 1 + y2, z, pointed, pointed.up.getMetaPrimitive(true, 0), 2);
-                        }
-
-                        for (int y2 = 0; y2 < height; y2++) {
-                            pointed.onNeighborBlockChange(world, x, y + 1 + y2, z, pointed);
-                        }
+                        placeColumn(world, x, y + 1, z, pointed, true, humidity);
                     }
 
                     if ((surroundingAir & ForgeDirection.DOWN.flag) != 0) {
-                        int height = (int) ((humidity.sample(x, y - 1, z) - NOISE_THRESHOLD) / 0.05);
-
-                        for (int y2 = 0; y2 < height; y2++) {
-                            world.setBlock(x, y - 1 - y2, z, pointed, pointed.up.getMetaPrimitive(false, 0), 2);
-                        }
-
-                        for (int y2 = 0; y2 < height; y2++) {
-                            pointed.onNeighborBlockChange(world, x, y - 1 - y2, z, pointed);
-                        }
+                        placeColumn(world, x, y - 1, z, pointed, false, humidity);
                     }
                 }
             }
+        }
+    }
+
+    /// Places a column of pointed dripstone starting at (x,y,z), stopping at the first block that isn't air.
+    private static void placeColumn(World world, int x, int y, int z, BlockPointedDripstone pointed, boolean up,
+        NoiseSampler humidity) {
+        int maxHeight = (int) ((humidity.sample(x, y, z) - NOISE_THRESHOLD) / 0.05);
+        int step = up ? 1 : -1;
+        int height = 0;
+
+        while (height < maxHeight && world.isAirBlock(x, y + height * step, z)) {
+            world.setBlock(x, y + height * step, z, pointed, pointed.up.getMetaPrimitive(up, 0), 2);
+            height++;
+        }
+
+        for (int i = 0; i < height; i++) {
+            pointed.onNeighborBlockChange(world, x, y + i * step, z, pointed);
         }
     }
 }
