@@ -1158,40 +1158,29 @@ public class ServerEventHandler {
                             }
                         }
 
-                        // Seeds/Wart placing sounds
+                        // Planting seeds or nether wart
                         if (ConfigSounds.seedPlanting && side == 1
                             && heldStack != null
-                            && heldStack.getItem() instanceof IPlantable
-                            && player.canPlayerEdit(x, y + 1, z, side, heldStack)) {
-                            /*
-                             * This code was adapted from AstroTibs' ASMC.
-                             * Used with permission!
-                             */
-                            if (world.getBlock(x, y, z)
-                                .canSustainPlant(world, x, y, z, ForgeDirection.UP, (IPlantable) heldStack.getItem())
-                                && world.isAirBlock(x, y + 1, z)) {
-                                // Mundane seeds
-                                if (oldBlock instanceof BlockFarmland) {
-                                    world.playSoundEffect(
-                                        x + 0.5,
-                                        y + 1F,
-                                        z + 0.5,
-                                        ModSounds.soundCrops.func_150496_b()/* getPlaceSound */,
-                                        ModSounds.soundCrops.getVolume(),
-                                        ModSounds.soundCrops.getPitch());
-                                    return;
-                                }
-                                // Nether wart
-                                else if (oldBlock instanceof BlockSoulSand) {
-                                    world.playSoundEffect(
-                                        x + 0.5,
-                                        y + 1F,
-                                        z + 0.5,
-                                        ModSounds.soundCropWarts.func_150496_b()/* getPlaceSound */,
-                                        ModSounds.soundCropWarts.getVolume(),
-                                        ModSounds.soundCropWarts.getPitch());
-                                    return;
-                                }
+                            && heldStack.getItem() instanceof IPlantable) {
+                            Block.SoundType planted = oldBlock instanceof BlockFarmland ? ModSounds.soundCrops
+                                : oldBlock instanceof BlockSoulSand ? ModSounds.soundCropWarts : null;
+                            if (planted != null && world.isAirBlock(x, y + 1, z)
+                                && player.canPlayerEdit(x, y + 1, z, side, heldStack)
+                                && oldBlock.canSustainPlant(
+                                    world,
+                                    x,
+                                    y,
+                                    z,
+                                    ForgeDirection.UP,
+                                    (IPlantable) heldStack.getItem())) {
+                                world.playSoundEffect(
+                                    x + 0.5,
+                                    y + 1,
+                                    z + 0.5,
+                                    planted.func_150496_b(), // getPlaceSound
+                                    planted.getVolume(),
+                                    planted.getPitch());
+                                return;
                             }
                         }
 
