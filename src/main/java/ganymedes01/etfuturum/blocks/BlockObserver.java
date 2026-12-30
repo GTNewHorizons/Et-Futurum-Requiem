@@ -93,10 +93,20 @@ public class BlockObserver extends Block implements IBlockObserver {
         int observedY = observerY + Facing.offsetsYForSide[facing];
         int observedZ = observerZ + Facing.offsetsZForSide[facing];
         if (observedX == changedX && observedY == changedY && observedZ == changedZ) {
-            if ((myMeta & 8) == 0
-                && !((IObserverWorldExtension) world).etfu$hasScheduledUpdate(observerX, observerY, observerZ, this)) {
-                world.scheduleBlockUpdate(observerX, observerY, observerZ, this, 2);
-            }
+            startPulse(world, observerX, observerY, observerZ, myMeta);
+        }
+    }
+
+    /** A moved observer pulses once, unless it was lit on the way. Flying machines rely on this. */
+    public void onMovedByPiston(World world, int x, int y, int z, int movedMeta) {
+        if (!world.isRemote && world.getBlock(x, y, z) == this) {
+            startPulse(world, x, y, z, movedMeta);
+        }
+    }
+
+    private void startPulse(World world, int x, int y, int z, int meta) {
+        if ((meta & 8) == 0 && !((IObserverWorldExtension) world).etfu$hasScheduledUpdate(x, y, z, this)) {
+            world.scheduleBlockUpdate(x, y, z, this, 2);
         }
     }
 
