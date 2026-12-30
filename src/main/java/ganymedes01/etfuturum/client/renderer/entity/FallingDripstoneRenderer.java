@@ -63,7 +63,7 @@ public class FallingDripstoneRenderer extends Render {
         int countDown = count - n;
         if (countDown == 1) return 3; // Tip
         if (countDown == 2) return 2; // Frustum
-        if (n == 1) return 0; // Base
+        if (n == 0) return 0; // Base
         return 1; // Middle
     }
 
