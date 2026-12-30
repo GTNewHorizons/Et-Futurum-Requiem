@@ -45,7 +45,7 @@ dependencies {
 
     // Mods with optional compat
     compileOnly("com.falsepattern:rple-mc1.7.10:2.2.4:api") { transitive = false }
-    compileOnly("com.github.GTNewHorizons:Angelica:2.2.61:api") { transitive = false }
+    compileOnly("com.github.GTNewHorizons:Angelica:2.2.61:dev") { transitive = false }
     compileOnly("com.github.GTNewHorizons:Applied-Energistics-2-NH:1.0.36:dev") { transitive = false }
     compileOnly("com.github.GTNewHorizons:Battlegear2-for-Backhand:1.7.4-backhand")
     compileOnly("com.github.GTNewHorizons:Baubles-Expanded:2.3.2-GTNH:dev")
