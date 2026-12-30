@@ -20,8 +20,6 @@ import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.event.terraingen.InitMapGenEvent;
 import net.minecraftforge.event.terraingen.SaplingGrowTreeEvent;
 
-import org.apache.commons.lang3.ArrayUtils;
-
 import com.google.common.collect.Maps;
 
 import cpw.mods.fml.common.eventhandler.Event;
@@ -193,8 +191,8 @@ public class WorldEventHandler {
 
     // Hives should always face south so we never want to generate them on the north face of a log, since the log would
     // block the hive opening.
-    private static final ForgeDirection[] VALID_HIVE_DIRS = ArrayUtils
-        .removeElements(Utils.FORGE_DIRECTIONS, ForgeDirection.NORTH);
+    private static final ForgeDirection[] VALID_HIVE_DIRS = { ForgeDirection.SOUTH, ForgeDirection.EAST,
+        ForgeDirection.WEST };
 
     /**
      * Tries to place a bee nest at the tree at this location. Basically "walks" up the tree we started at until there's
@@ -209,8 +207,10 @@ public class WorldEventHandler {
             int hiveZ = z + hiveDir.offsetZ;
             if (world.getBlock(hiveX, y, hiveZ) == targetLog
                 && world.getBlockMetadata(hiveX, y, hiveZ) == targetLogMeta) {
-                x += hiveDir.offsetX;
-                z += hiveDir.offsetZ;
+                x = hiveX;
+                z = hiveZ;
+                hiveX += hiveDir.offsetX;
+                hiveZ += hiveDir.offsetZ;
             } // If the block next to the log we started at is the same log, move the x or z we look for since this is
               // probably a 2x2 tree. Or could just be an adjacent tree of the same species. That's fine too.
             while (y < world.getHeight() - 2) { // Keep following the same log until there's a leaf block above the
@@ -220,7 +220,7 @@ public class WorldEventHandler {
                     // If the beehive location is below leaves or the same species of log, we've found the spot for our
                     // buzzy friends to call home.
                     Block hiveHangingBlock = world.getBlock(hiveX, y + 1, hiveZ);
-                    if (hiveHangingBlock.isLeaves(world, x, y + 1, z) || (hiveHangingBlock == targetLog
+                    if (hiveHangingBlock.isLeaves(world, hiveX, y + 1, hiveZ) || (hiveHangingBlock == targetLog
                         && world.getBlockMetadata(hiveX, y + 1, hiveZ) == targetLogMeta)) {
                         // We just gotta make sure we're not also replacing a block that already exists, and there's
                         // nothing in front of where our nest will be.

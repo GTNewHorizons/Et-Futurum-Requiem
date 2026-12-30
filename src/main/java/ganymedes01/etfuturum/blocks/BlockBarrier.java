@@ -1,8 +1,9 @@
 package ganymedes01.etfuturum.blocks;
 
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Random;
-import java.util.WeakHashMap;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
@@ -28,7 +29,7 @@ public class BlockBarrier extends BaseBlock implements IFloatingParticleBlock {
     /**
      * Caches barrier particles spawned, so we don't just spam barrier particles
      */
-    protected static final Map<BlockPos, EntityFX> INVISIBLE_BLOCK_FX_MAP = new WeakHashMap<>();
+    protected static final Map<BlockPos, EntityFX> INVISIBLE_BLOCK_FX_MAP = new HashMap<>();
 
     public BlockBarrier() {
         super(Material.rock);
@@ -55,10 +56,27 @@ public class BlockBarrier extends BaseBlock implements IFloatingParticleBlock {
         if (player.capabilities.isCreativeMode && heldItem != null
             && heldItem.getItem() == Item.getItemFromBlock(this)) {
             BlockPos pos = new BlockPos(x, y, z);
-            if (!INVISIBLE_BLOCK_FX_MAP.containsKey(pos) || INVISIBLE_BLOCK_FX_MAP.get(pos).isDead) {
-                EntityFX particle = CustomParticles.spawnInvisibleBlockParticle(world, x + .5F, y + .5F, z + .5F);
-                INVISIBLE_BLOCK_FX_MAP.put(pos, particle);
+            EntityFX shown = INVISIBLE_BLOCK_FX_MAP.get(pos);
+            if (shown == null || isGone(shown, world)) {
+                forgetGoneParticles(world);
+                INVISIBLE_BLOCK_FX_MAP
+                    .put(pos, CustomParticles.spawnInvisibleBlockParticle(world, x + .5F, y + .5F, z + .5F));
             }
+        }
+    }
+
+    @SideOnly(Side.CLIENT)
+    private static boolean isGone(EntityFX particle, World world) {
+        return particle.isDead || particle.worldObj != world;
+    }
+
+    @SideOnly(Side.CLIENT)
+    private static void forgetGoneParticles(World world) {
+        // No lambda here, it would not be stripped from the server
+        Iterator<EntityFX> particles = INVISIBLE_BLOCK_FX_MAP.values()
+            .iterator();
+        while (particles.hasNext()) {
+            if (isGone(particles.next(), world)) particles.remove();
         }
     }
 

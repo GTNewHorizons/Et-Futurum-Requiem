@@ -942,7 +942,8 @@ public class ClientEventHandler {
 
     @SubscribeEvent
     public void spawnEvent(EntityJoinWorldEvent event) {
-        if (event.entity instanceof EntityBee) {
+        // In singleplayer the server's entities come through here too
+        if (event.world.isRemote && event.entity instanceof EntityBee) {
             soundList.add(new BeeFlySound((EntityBee) event.entity));
         }
     }
