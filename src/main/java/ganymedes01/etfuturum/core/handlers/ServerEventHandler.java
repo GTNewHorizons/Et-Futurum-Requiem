@@ -7,6 +7,7 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
@@ -2582,27 +2583,33 @@ public class ServerEventHandler {
     }
 
     private void doConcreteTracking() {
-        for (Iterator<EntityFallingBlock> iterator = fallingConcreteBlocks.iterator(); iterator.hasNext();) {
-            EntityFallingBlock block = iterator.next();
-            if (!block.isDead) {
-                int i = MathHelper.floor_double(block.posX);
-                int j = MathHelper.floor_double(block.posY);
-                int k = MathHelper.floor_double(block.posZ);
-
-                for (int jOff = 0; jOff <= (block.motionY < -1.0 ? 1 : 0); jOff++) { // If it's moving downward faster
-                                                                                     // than a threshold speed: 1 in
-                                                                                     // this case
-                    if (block.worldObj.getBlock(i, j - jOff, k)
-                        .getMaterial() == Material.water) {
-                        block.worldObj.setBlock(i, j - jOff, k, ModBlocks.CONCRETE.get(), block.field_145814_a, 3); // metadata
-                        block.setDead();
-                        iterator.remove();
-                    }
-                }
-            } else {
-                iterator.remove();
+        if (fallingConcreteBlocks.isEmpty()) return;
+        // A copy, because placing the concrete can load a chunk that has more falling powder
+        for (EntityFallingBlock powder : new ArrayList<>(fallingConcreteBlocks)) {
+            // The world no longer knows it once its chunk is unloaded
+            boolean gone = powder.isDead || powder.worldObj.getEntityByID(powder.getEntityId()) != powder;
+            if (gone || hardenInWater(powder)) {
+                fallingConcreteBlocks.remove(powder);
             }
         }
+    }
+
+    private static boolean hardenInWater(EntityFallingBlock powder) {
+        World world = powder.worldObj;
+        int x = MathHelper.floor_double(powder.posX);
+        int y = MathHelper.floor_double(powder.posY);
+        int z = MathHelper.floor_double(powder.posZ);
+        // Faster than 1 block per tick it could skip the surface
+        int lowestY = powder.motionY < -1 ? y - 1 : y;
+        for (int waterY = y; waterY >= lowestY; waterY--) {
+            if (world.blockExists(x, waterY, z) && world.getBlock(x, waterY, z)
+                .getMaterial() == Material.water) {
+                world.setBlock(x, waterY, z, ModBlocks.CONCRETE.get(), powder.field_145814_a /* metadata */, 3);
+                powder.setDead();
+                return true;
+            }
+        }
+        return false;
     }
 
     private final ItemStackSet noBurnItems = new ItemStackSet();
