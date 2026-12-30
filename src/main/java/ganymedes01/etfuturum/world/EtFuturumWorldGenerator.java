@@ -503,7 +503,7 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
                 }
             }
 
-            if (dripstoneGen != null) {
+            if (dripstoneGen != null && world.provider.dimensionId == 0) {
                 dripstoneGen.generate(rand, chunkX, chunkZ, world, chunkGenerator, chunkProvider);
             }
 
