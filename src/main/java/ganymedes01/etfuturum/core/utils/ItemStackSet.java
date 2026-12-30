@@ -4,6 +4,7 @@ import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
+/** From NotEnoughItems by CodeChicken, licensed under the LGPL. */
 public class ItemStackSet extends ItemStackMap<ItemStack> implements ItemFilter {
 
     public ItemStackSet() {}

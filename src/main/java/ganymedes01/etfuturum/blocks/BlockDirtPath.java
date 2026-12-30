@@ -8,7 +8,6 @@ import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
-import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -34,21 +33,6 @@ public class BlockDirtPath extends Block {
         setBlockName(Utils.getUnlocalisedName("dirt_path"));
         setCreativeTab(EtFuturum.creativeTabBlocks);
         setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 0.9375F, 1.0F);
-    }
-
-    /**
-     * Returns a bounding box from the pool of bounding boxes (this means this box can change after the pool has been
-     * cleared to be reused)
-     */
-    @Override
-    public AxisAlignedBB getCollisionBoundingBoxFromPool(World worldIn, int x, int y, int z) {
-        return AxisAlignedBB.getBoundingBox(
-            (double) x + this.minX,
-            (double) y + this.minY,
-            (double) z + this.minZ,
-            (double) x + this.maxX,
-            (double) y + this.maxY,
-            (double) z + this.maxZ);
     }
 
     @Override

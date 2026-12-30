@@ -7,6 +7,7 @@ import net.minecraft.potion.Potion;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldProviderEnd;
 import net.minecraft.world.WorldProviderHell;
+import net.minecraft.world.WorldProviderSurface;
 
 public final class ModernLightmap {
 
@@ -29,9 +30,21 @@ public final class ModernLightmap {
     public static final float[][] BLOCK_TINT_CURVE = { generateTintCurve(BLOCK_TINT[0]),
         generateTintCurve(BLOCK_TINT[1]), generateTintCurve(BLOCK_TINT[2]) };
 
-    private static final float[] OVERWORLD_TABLE = generateTable(0.0F);
+    private static final float[] OVERWORLD_TABLE = new WorldProviderSurface() {
 
-    private static final float[] NETHER_TABLE = generateTable(0.1F);
+        float[] table() {
+            generateLightBrightnessTable();
+            return lightBrightnessTable;
+        }
+    }.table();
+
+    private static final float[] NETHER_TABLE = new WorldProviderHell() {
+
+        float[] table() {
+            generateLightBrightnessTable();
+            return lightBrightnessTable;
+        }
+    }.table();
 
     private static final float NO_AMBIENT_LIGHT = -1.0F;
 
@@ -131,15 +144,6 @@ public final class ModernLightmap {
             }
         }
         return true;
-    }
-
-    private static float[] generateTable(float ambientLight) {
-        float[] table = new float[16];
-        for (int i = 0; i <= 15; i++) {
-            float f1 = 1.0F - (float) i / 15.0F;
-            table[i] = (1.0F - f1) / (f1 * 3.0F + 1.0F) * (1.0F - ambientLight) + ambientLight;
-        }
-        return table;
     }
 
     private static float[] generateTintCurve(float tint) {

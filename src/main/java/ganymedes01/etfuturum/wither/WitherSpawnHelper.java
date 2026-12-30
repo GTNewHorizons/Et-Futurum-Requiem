@@ -1,7 +1,6 @@
 package ganymedes01.etfuturum.wither;
 
-import static net.minecraft.block.Block.getBlockById;
-
+import net.minecraft.block.Block;
 import net.minecraft.entity.boss.EntityWither;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -10,6 +9,8 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntitySkull;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
+
+import com.gtnewhorizon.gtnhlib.blockpos.BlockPos;
 
 import ganymedes01.etfuturum.blocks.BlockSoulSoil;
 
@@ -99,67 +100,38 @@ public class WitherSpawnHelper {
         return w.getBlock(x, y, z) == Blocks.soul_sand || w.getBlock(x, y, z) instanceof BlockSoulSoil;
     }
 
+    // ox, oy, oz: foot of the T; u: from the foot to the heads; f: along the arms
     private static void summon(World w, int ox, int oy, int oz, int[] u, int[] f) {
-        for (int i = 0; i < PATTERN_BASE.length; i++) {
-            int dy = PATTERN_BASE[i][1];
-            int dz = PATTERN_BASE[i][2];
-            if (i < 3) {
-                w.setBlock(
-                    ox + dy * u[0] + dz * f[0],
-                    oy + dy * u[1] + dz * f[1],
-                    oz + dy * u[2] + dz * f[2],
-                    getBlockById(0),
-                    8,
-                    2);
-            }
-            w.setBlock(
-                ox + dy * u[0] + dz * f[0],
-                oy + dy * u[1] + dz * f[1],
-                oz + dy * u[2] + dz * f[2],
-                getBlockById(0),
-                0,
-                2);
+        BlockPos[] body = new BlockPos[PATTERN_BASE.length];
+        int[] removed = new int[body.length];
+        for (int i = 0; i < body.length; i++) {
+            int up = PATTERN_BASE[i][1];
+            int side = PATTERN_BASE[i][2];
+            int x = ox + up * u[0] + side * f[0];
+            int y = oy + up * u[1] + side * f[1];
+            int z = oz + up * u[2] + side * f[2];
+            body[i] = new BlockPos(x, y, z);
+            removed[i] = Block.getIdFromBlock(w.getBlock(x, y, z));
+            w.setBlock(x, y, z, Blocks.air, 0, 2); // 2: tell the clients, but not the neighbours yet
+        }
+        for (int i = 0; i < body.length; i++) {
+            w.playAuxSFX(2001, body[i].x, body[i].y, body[i].z, removed[i]); // breaking particles and sound
         }
 
-        if (w.isRemote) return;
+        EntityWither wither = new EntityWither(w);
+        float yaw = f[0] != 0 ? 0F : 90F;
+        wither.setLocationAndAngles(ox + 0.5D, oy + 0.55D, oz + 0.5D, yaw, 0F);
+        wither.renderYawOffset = yaw;
+        wither.func_82206_m(); // starts charging
 
-        int sx = ox + 2 * u[0];
-        int sy = oy + 2 * u[1];
-        int sz = oz + 2 * u[2];
-
-        float yaw = (f[0] != 0) ? 0.0F : 90.0F;
-
-        EntityWither entityWither = new EntityWither(w);
-        entityWither.setLocationAndAngles(sx + 0.5, sy + 0.55, sz + 0.5, yaw, 0.0F);
-        entityWither.renderYawOffset = yaw;
-        entityWither.func_82206_m();
-
-        for (Object obj : w
-            .getEntitiesWithinAABB(EntityPlayer.class, entityWither.boundingBox.expand(50.0, 50.0, 50.0))) {
-            ((EntityPlayer) obj).triggerAchievement(AchievementList.field_150963_I);
+        for (EntityPlayer player : w
+            .getEntitiesWithinAABB(EntityPlayer.class, wither.boundingBox.expand(50D, 50D, 50D))) {
+            player.triggerAchievement(AchievementList.field_150963_I);
         }
+        w.spawnEntityInWorld(wither);
 
-        w.spawnEntityInWorld(entityWither);
-
-        for (int i = 0; i < 120; i++) {
-            w.spawnParticle(
-                "snowballpoof",
-                sx + w.rand.nextDouble(),
-                sy - 2 + w.rand.nextDouble() * 3.9,
-                sz + w.rand.nextDouble(),
-                0,
-                0,
-                0);
-        }
-
-        for (int i = 0; i < PATTERN_BASE.length; i++) {
-            int dy = PATTERN_BASE[i][1];
-            int dz = PATTERN_BASE[i][2];
-            w.notifyBlockChange(
-                ox + dy * u[0] + dz * f[0],
-                oy + dy * u[1] + dz * f[1],
-                oz + dy * u[2] + dz * f[2],
-                getBlockById(0));
+        for (BlockPos pos : body) {
+            w.notifyBlockChange(pos.x, pos.y, pos.z, Blocks.air);
         }
     }
 

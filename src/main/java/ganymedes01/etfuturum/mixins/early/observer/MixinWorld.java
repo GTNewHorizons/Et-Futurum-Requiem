@@ -3,9 +3,11 @@ package ganymedes01.etfuturum.mixins.early.observer;
 import net.minecraft.block.Block;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
+import net.minecraftforge.common.util.ForgeDirection;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -26,35 +28,25 @@ public abstract class MixinWorld {
     @Shadow
     public abstract Block getBlock(int p_147439_1_, int p_147439_2_, int p_147439_3_);
 
+    /** The order of normal block updates. */
+    @Unique
+    private static final ForgeDirection[] etfu$NOTIFY_ORDER = { ForgeDirection.WEST, ForgeDirection.EAST,
+        ForgeDirection.DOWN, ForgeDirection.UP, ForgeDirection.NORTH, ForgeDirection.SOUTH };
+
     private int observedX, observedY, observedZ;
 
-    private void etfu$notifySurroundingObservers(int x, int y, int z, Block block, int sideExcept) {
+    private void etfu$notifySurroundingObservers(int x, int y, int z, Block block) {
         observedX = x;
         observedY = y;
         observedZ = z;
-        /* blockExists checks added to prevent MC-123860 */
-        if (sideExcept != 4 && blockExists(x - 1, y, z)) {
-            this.etfu$notifyObserver(x - 1, y, z, block);
-        }
-
-        if (sideExcept != 5 && blockExists(x + 1, y, z)) {
-            this.etfu$notifyObserver(x + 1, y, z, block);
-        }
-
-        if (sideExcept != 0) {
-            this.etfu$notifyObserver(x, y - 1, z, block);
-        }
-
-        if (sideExcept != 1) {
-            this.etfu$notifyObserver(x, y + 1, z, block);
-        }
-
-        if (sideExcept != 2 && blockExists(x, y, z - 1)) {
-            this.etfu$notifyObserver(x, y, z - 1, block);
-        }
-
-        if (sideExcept != 3 && blockExists(x, y, z + 1)) {
-            this.etfu$notifyObserver(x, y, z + 1, block);
+        for (ForgeDirection side : etfu$NOTIFY_ORDER) {
+            int sideX = x + side.offsetX;
+            int sideY = y + side.offsetY;
+            int sideZ = z + side.offsetZ;
+            // Never loads a chunk, that caused MC-123860
+            if (blockExists(sideX, sideY, sideZ)) {
+                etfu$notifyObserver(sideX, sideY, sideZ, block);
+            }
         }
     }
 
@@ -75,7 +67,7 @@ public abstract class MixinWorld {
         int flag, CallbackInfo ci) {
         /* Ensure that observers are also notified */
         if (BlockObserver.areNotificationsEnabled() && !this.isRemote && etfu$shouldObserverNotify(flag)) {
-            etfu$notifySurroundingObservers(x, y, z, newBlock, -1);
+            etfu$notifySurroundingObservers(x, y, z, newBlock);
         }
     }
 
@@ -86,7 +78,7 @@ public abstract class MixinWorld {
         if (BlockObserver.areNotificationsEnabled() && !this.isRemote
             && cir.getReturnValue()
             && etfu$shouldObserverNotify(flag)) {
-            etfu$notifySurroundingObservers(x, y, z, getBlock(x, y, z), -1);
+            etfu$notifySurroundingObservers(x, y, z, getBlock(x, y, z));
         }
     }
 
