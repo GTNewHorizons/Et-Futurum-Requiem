@@ -7,6 +7,9 @@ import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityMobSpawner;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.WorldGenerator;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -147,8 +150,10 @@ public class WorldGenGeode extends WorldGenerator {
         return Math.sqrt(x * x + y * y + z * z);
     }
 
-    /** Leaves unbreakable blocks alone. Returns whether the block was placed */
+    /** Leaves unbreakable blocks, containers and mob spawners alone. Returns whether the block was placed */
     private static boolean replaceBlock(World world, int x, int y, int z, Block block, int meta) {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (tile instanceof IInventory || tile instanceof TileEntityMobSpawner) return false;
         return world.getBlock(x, y, z)
             .getBlockHardness(world, x, y, z) >= 0 && world.setBlock(x, y, z, block, meta, 2);
     }
