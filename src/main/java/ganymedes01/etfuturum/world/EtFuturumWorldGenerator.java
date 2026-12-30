@@ -46,6 +46,7 @@ import ganymedes01.etfuturum.world.generate.decorate.WorldGenCaveVines;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenCherryTrees;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenGlowLichen;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenPinkPetals;
+import ganymedes01.etfuturum.world.generate.feature.WorldGenDripstone;
 import ganymedes01.etfuturum.world.generate.feature.WorldGenFossil;
 import ganymedes01.etfuturum.world.generate.feature.WorldGenGeode;
 import ganymedes01.etfuturum.world.generate.structure.WorldGenRuinedPortal;
@@ -96,6 +97,7 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
     protected WorldGenerator glowLichenGen;
     protected WorldGenerator caveVineGen;
     protected WorldGenerator mudGen;
+    protected IWorldGenerator dripstoneGen;
     protected WorldGenerator shipwreckGen;
     protected WorldGenerator ruinedPortalGen;
 
@@ -370,6 +372,10 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
 
             mudBiomes = Lists.newArrayList(BiomeDictionary.getBiomesForType(Type.SWAMP));
         }
+
+        if (ModBlocks.DRIPSTONE_BLOCK.isEnabled() && ConfigWorld.dripstoneWorldgen) {
+            dripstoneGen = new WorldGenDripstone();
+        }
     }
 
     @Override
@@ -495,6 +501,10 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
                 if (y > 0 && mudBiomes.contains(world.getBiomeGenForCoords(x, z))) {
                     mudGen.generate(world, rand, x, world.getTopSolidOrLiquidBlock(x, z), z);
                 }
+            }
+
+            if (dripstoneGen != null && world.provider.dimensionId == 0) {
+                dripstoneGen.generate(rand, chunkX, chunkZ, world, chunkGenerator, chunkProvider);
             }
 
             if (fossilGen != null && rand.nextInt(64) == 0
