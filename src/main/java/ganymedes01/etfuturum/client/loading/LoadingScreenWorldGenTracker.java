@@ -1,7 +1,8 @@
 package ganymedes01.etfuturum.client.loading;
 
-import ganymedes01.etfuturum.client.SpawnChunkProgress;
 import net.minecraft.world.chunk.Chunk;
+
+import ganymedes01.etfuturum.client.SpawnChunkProgress;
 
 public class LoadingScreenWorldGenTracker {
 

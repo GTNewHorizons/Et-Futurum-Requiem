@@ -81,7 +81,7 @@ public class LoadingScreenStateTracker {
 
     public static boolean shouldDelayReset(int playerTicksExisted) {
         return completionPending
-                && (playerTicksExisted < COMPLETION_RESET_DELAY_TICKS || isDownloadTerrainHandoffPending());
+            && (playerTicksExisted < COMPLETION_RESET_DELAY_TICKS || isDownloadTerrainHandoffPending());
     }
 
     public static void clearCompletionPending() {

@@ -34,41 +34,31 @@
  * For more details, see https://docs.gradle.org/8.0.1/userguide/java_library_plugin.html#sec:java_library_configurations_graph
  */
 dependencies {
-    api("com.github.GTNewHorizons:GTNHLib:0.11.22:dev")
-    compileOnly('curse.maven:rple-1050511:7358368') {transitive=false}
-    compileOnly("thaumcraft:Thaumcraft:1.7.10-4.2.3.5:dev") {transitive=false}
-    compileOnly "mcp.mobius.waila:Waila:1.5.11-RC2-NONEI_1.7.10:dev"
-    compileOnly('com.github.GTNewHorizons:Baubles-Expanded:2.2.21-GTNH:dev')
-    compileOnly("com.github.GTNewHorizons:Botania:1.13.28-GTNH:api") {transitive = false}
-    compileOnly("com.github.GTNewHorizons:CraftTweaker:3.4.7:dev")
-    compileOnly "team.chisel:Chisel:2.9.5.12:deobf"
-    compileOnly "team.chisel.ctmlib:CTMLib:MC1.7.10-1.4.1.5:deobf"
-    compileOnly "codechicken:NotEnoughItems:1.7.10-1.0.5.120:dev"
-    compileOnly "codechicken:CodeChickenLib:1.7.10-1.1.3.140:dev"
-    compileOnly "codechicken:CodeChickenCore:1.7.10-1.0.7.47:dev"
-    compileOnly 'com.github.GTNewHorizons:ironchest:6.1.13'
-    compileOnly 'curse.maven:applied-energistics-2-223794:2296430'
-    compileOnly 'com.github.GTNewHorizons:Battlegear2-for-Backhand:1.6.8-backhand'
-    compileOnly('com.github.GTNewHorizons:ForbiddenMagic:0.9.16-GTNH:dev') {
-        transitive = false
-    }
-    compileOnly("com.github.GTNewHorizons:TinkersConstruct:1.14.93-GTNH:dev") {
-        transitive = false
-    }
-    compileOnly("com.github.GTNewHorizons:Angelica:2.1.49:api") {
-        transitive = false
-    }
-    compileOnly("com.github.GTNewHorizons:lwjgl3ify:3.0.25:api") {
-        transitive = false
-    }
-    compileOnly("thaumcraft:Thaumcraft:1.7.10-4.2.3.5:dev") {
-        transitive = false
-    }
-    shadowImplementation('com.github.makamys:MCLib:0.4') {
-        exclude group: "codechicken"
-    }
+    api("com.github.GTNewHorizons:GTNHLib:0.12.27:dev")
+    shadowImplementation("com.github.makamys:MCLib:0.4") { exclude group: "codechicken" }
 
-    compileOnly('com.github.GTNewHorizons:Backhand:1.8.11:dev') {transitive = false}
+    // Also loaded by runClient and runServer
+    devOnlyNonPublishable("com.github.GTNewHorizons:Backhand:1.9.2:dev")
+    devOnlyNonPublishable("com.github.GTNewHorizons:CodeChickenCore:1.5.3:dev")
+    devOnlyNonPublishable("com.github.GTNewHorizons:LiquidLogged:0.3.1:dev")
+    devOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.9.40-GTNH:dev")
+
+    // Mods with optional compat
+    compileOnly("com.falsepattern:rple-mc1.7.10:2.2.4:api") { transitive = false }
+    compileOnly("com.github.GTNewHorizons:Angelica:2.2.61:api") { transitive = false }
+    compileOnly("com.github.GTNewHorizons:Applied-Energistics-2-NH:1.0.36:dev") { transitive = false }
+    compileOnly("com.github.GTNewHorizons:Battlegear2-for-Backhand:1.7.4-backhand")
+    compileOnly("com.github.GTNewHorizons:Baubles-Expanded:2.3.2-GTNH:dev")
+    compileOnly("com.github.GTNewHorizons:Botania:1.14.5-GTNH:api") { transitive = false }
+    compileOnly("com.github.GTNewHorizons:CraftTweaker:3.5.0:dev")
+    compileOnly("com.github.GTNewHorizons:Dashboard:1.0.39:api")
+    compileOnly("com.github.GTNewHorizons:ForbiddenMagic:0.10.2-GTNH:dev") { transitive = false }
+    compileOnly("com.github.GTNewHorizons:ForgeMultipart:2.0.3:dev") { transitive = false }
+    compileOnly("com.github.GTNewHorizons:TinkersConstruct:1.15.10-GTNH:dev") { transitive = false }
+    compileOnly("com.github.GTNewHorizons:ironchest:6.2.0")
+    compileOnly("com.github.GTNewHorizons:lwjgl3ify:3.1.3:api") { transitive = false }
+    compileOnly("com.github.GTNewHorizons:waila:1.20.4:dev")
+    compileOnly("thaumcraft:Thaumcraft:1.7.10-4.2.3.5:dev") { transitive = false }
 }
 
 configurations.configureEach {

@@ -1,15 +1,17 @@
 package ganymedes01.etfuturum.mixins.early.worldthumbnail;
 
-import ganymedes01.etfuturum.client.SpawnChunkProgress;
-import ganymedes01.etfuturum.client.loading.LoadingScreenStateTracker;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.world.WorldServer;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import ganymedes01.etfuturum.client.SpawnChunkProgress;
+import ganymedes01.etfuturum.client.loading.LoadingScreenStateTracker;
 
 @Mixin(MinecraftServer.class)
 public class MixinMinecraftServer {

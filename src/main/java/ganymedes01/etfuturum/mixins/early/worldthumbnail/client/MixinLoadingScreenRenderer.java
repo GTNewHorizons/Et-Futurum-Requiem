@@ -1,23 +1,26 @@
 package ganymedes01.etfuturum.mixins.early.worldthumbnail.client;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Share;
-import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
-import cpw.mods.fml.client.FMLClientHandler;
-import ganymedes01.etfuturum.client.GuiLoadingBridge;
-import ganymedes01.etfuturum.client.SpawnChunkProgress;
-import ganymedes01.etfuturum.client.loading.LoadingScreenStateTracker;
-import ganymedes01.etfuturum.client.loading.LoadingScreenText;
 import net.minecraft.client.LoadingScreenRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.server.integrated.IntegratedServer;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
+
+import cpw.mods.fml.client.FMLClientHandler;
+import ganymedes01.etfuturum.client.GuiLoadingBridge;
+import ganymedes01.etfuturum.client.SpawnChunkProgress;
+import ganymedes01.etfuturum.client.loading.LoadingScreenStateTracker;
+import ganymedes01.etfuturum.client.loading.LoadingScreenText;
 
 @Mixin(LoadingScreenRenderer.class)
 public class MixinLoadingScreenRenderer {
@@ -37,15 +40,13 @@ public class MixinLoadingScreenRenderer {
     }
 
     @WrapOperation(
-            method = "setLoadingProgress",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lcpw/mods/fml/client/FMLClientHandler;handleLoadingScreen(Lnet/minecraft/client/gui/ScaledResolution;)Z",
-                    remap = false
-            )
-    )
+        method = "setLoadingProgress",
+        at = @At(
+            value = "INVOKE",
+            target = "Lcpw/mods/fml/client/FMLClientHandler;handleLoadingScreen(Lnet/minecraft/client/gui/ScaledResolution;)Z",
+            remap = false))
     private boolean etfu$modernLoadingScreen(FMLClientHandler handler, ScaledResolution resolution,
-                                             Operation<Boolean> original, @Share("progress") LocalIntRef progressRef) {
+        Operation<Boolean> original, @Share("progress") LocalIntRef progressRef) {
         if (original.call(handler, resolution)) {
             return true;
         }
