@@ -1,17 +1,19 @@
 package ganymedes01.etfuturum.api;
 
-import com.google.common.collect.Lists;
-import ganymedes01.etfuturum.ModBlocks;
-import ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems;
+import java.util.List;
 
 import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
+
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.List;
+import com.google.common.collect.Lists;
+
+import ganymedes01.etfuturum.ModBlocks;
+import ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems;
 
 public class DripOperationRegistry {
 
@@ -28,10 +30,8 @@ public class DripOperationRegistry {
      * Assumption: called server-side only, from BlockPointedDripstone.updateTick.
      */
     @ApiStatus.Internal
-    public static void runOperations(World world,
-                                     int tipX, int tipY, int tipZ,
-                                     int targetX, int targetY, int targetZ,
-                                     @NotNull Fluid fluid) {
+    public static void runOperations(World world, int tipX, int tipY, int tipZ, int targetX, int targetY, int targetZ,
+        @NotNull Fluid fluid) {
         for (IDripOperation op : OPERATIONS) {
             if (op.apply(world, tipX, tipY, tipZ, targetX, targetY, targetZ, fluid)) {
                 return;
@@ -56,10 +56,8 @@ public class DripOperationRegistry {
     static final class WaterCauldronFillOperation implements IDripOperation {
 
         @Override
-        public boolean apply(World world,
-                             int tipX, int tipY, int tipZ,
-                             int targetX, int targetY, int targetZ,
-                             @NotNull Fluid fluid) {
+        public boolean apply(World world, int tipX, int tipY, int tipZ, int targetX, int targetY, int targetZ,
+            @NotNull Fluid fluid) {
             if (fluid != FluidRegistry.WATER) return false;
             if (world.getBlock(targetX, targetY, targetZ) != Blocks.cauldron) return false;
 
@@ -77,10 +75,8 @@ public class DripOperationRegistry {
     static final class LavaCauldronFillOperation implements IDripOperation {
 
         @Override
-        public boolean apply(World world,
-                             int tipX, int tipY, int tipZ,
-                             int targetX, int targetY, int targetZ,
-                             @NotNull Fluid fluid) {
+        public boolean apply(World world, int tipX, int tipY, int tipZ, int targetX, int targetY, int targetZ,
+            @NotNull Fluid fluid) {
             if (fluid != FluidRegistry.LAVA) return false;
             if (world.getBlock(targetX, targetY, targetZ) != Blocks.cauldron) return false;
             if (world.getBlockMetadata(targetX, targetY, targetZ) != 0) return false;

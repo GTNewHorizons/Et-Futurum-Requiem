@@ -1,8 +1,9 @@
 package ganymedes01.etfuturum.client;
 
+import net.minecraft.client.Minecraft;
+
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import net.minecraft.client.Minecraft;
 
 @SideOnly(Side.CLIENT)
 public class ChunkLoadingProgress {
@@ -14,7 +15,8 @@ public class ChunkLoadingProgress {
         }
         int renderDist = mc.gameSettings.renderDistanceChunks;
         int expected = (renderDist * 2 + 1) * (renderDist * 2 + 1);
-        int loaded = mc.theWorld.getChunkProvider().getLoadedChunkCount();
+        int loaded = mc.theWorld.getChunkProvider()
+            .getLoadedChunkCount();
         return Math.min(1.0F, (float) loaded / expected);
     }
 
@@ -23,7 +25,8 @@ public class ChunkLoadingProgress {
         if (mc.theWorld == null) {
             return false;
         }
-        return mc.theWorld.getChunkProvider().chunkExists(chunkX, chunkZ);
+        return mc.theWorld.getChunkProvider()
+            .chunkExists(chunkX, chunkZ);
     }
 
     public static int getPlayerChunkX() {

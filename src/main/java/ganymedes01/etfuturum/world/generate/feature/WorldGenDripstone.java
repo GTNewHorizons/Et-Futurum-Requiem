@@ -6,7 +6,6 @@ import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.IChunkProvider;
-
 import net.minecraftforge.common.util.ForgeDirection;
 
 import com.gtnewhorizon.gtnhlib.noise.NoiseSampler;
@@ -14,6 +13,7 @@ import com.gtnewhorizon.gtnhlib.noise.NormalizedSampler;
 import com.gtnewhorizon.gtnhlib.noise.OctavesSampler;
 import com.gtnewhorizon.gtnhlib.noise.ScaledSampler;
 import com.gtnewhorizon.gtnhlib.util.StdLCG;
+
 import cpw.mods.fml.common.IWorldGenerator;
 import ganymedes01.etfuturum.ModBlocks;
 import ganymedes01.etfuturum.blocks.BlockPointedDripstone;
@@ -29,10 +29,8 @@ public class WorldGenDripstone implements IWorldGenerator {
     private final StdLCG rand = new StdLCG();
 
     @Override
-    public void generate(
-        Random random, int chunkX, int chunkZ, World world, IChunkProvider chunkGenerator,
-        IChunkProvider chunkProvider
-    ) {
+    public void generate(Random random, int chunkX, int chunkZ, World world, IChunkProvider chunkGenerator,
+        IChunkProvider chunkProvider) {
         rand.setSeed(world.getSeed());
         NoiseSampler humidity = new ScaledSampler(new NormalizedSampler(new OctavesSampler(rand, 6)), 0.02);
 
@@ -48,12 +46,15 @@ public class WorldGenDripstone implements IWorldGenerator {
 
                 BiomeGenBase biome = world.getBiomeGenForCoords(x, z);
 
-                boolean validBiome = biome.rootHeight >= 0.5 || biome.temperature >= 0.5 && biome.temperature <= 1.5 && biome.rainfall >= 0.5;
+                boolean validBiome = biome.rootHeight >= 0.5
+                    || biome.temperature >= 0.5 && biome.temperature <= 1.5 && biome.rainfall >= 0.5;
 
                 // We only want to generate in mountainy or humid biomes
                 if (!validBiome) continue;
 
-                int start = (ConfigWorld.deepslateGenerationMode != -1 ? ConfigWorld.deepslateMaxY : 10) + random.nextInt(8) - 4;
+                int start = (ConfigWorld.deepslateGenerationMode != -1 ? ConfigWorld.deepslateMaxY : 10)
+                    + random.nextInt(8)
+                    - 4;
 
                 for (int y = start; y < world.getHeightValue(x, z) - MAX_HEIGHT; y++) {
                     if (humidity.sample(x, y, z) < NOISE_THRESHOLD) continue;

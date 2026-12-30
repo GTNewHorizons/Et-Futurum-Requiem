@@ -1,9 +1,7 @@
 package ganymedes01.etfuturum.blocks;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
-import ganymedes01.etfuturum.EtFuturum;
-import ganymedes01.etfuturum.core.utils.Utils;
+import java.util.List;
+
 import net.minecraft.block.BlockNewLog;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.creativetab.CreativeTabs;
@@ -13,9 +11,13 @@ import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.common.util.ForgeDirection;
 
-import java.util.List;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import ganymedes01.etfuturum.EtFuturum;
+import ganymedes01.etfuturum.core.utils.Utils;
 
 public class BlockStrippedLogCompat extends BlockNewLog implements ISubBlocksBlock {
+
     String[] icon_names;
     String prefix;
     String suffix;
@@ -30,17 +32,17 @@ public class BlockStrippedLogCompat extends BlockNewLog implements ISubBlocksBlo
 
         this.mod = mod;
         this.modName = mod;
-        if(mod.equals("bop")) {
+        if (mod.equals("bop")) {
             this.modName = "biomesoplenty";
         }
         this.icon_names = elements;
-        if(stripped) {
+        if (stripped) {
             prefix = "stripped_";
             isStripped = true;
         } else {
             prefix = "";
         }
-        if(wood) {
+        if (wood) {
             suffix = "_wood";
             isWood = true;
         } else {
@@ -60,9 +62,8 @@ public class BlockStrippedLogCompat extends BlockNewLog implements ISubBlocksBlo
 
     @Override
     @SideOnly(Side.CLIENT)
-    public void getSubBlocks(Item itemIn, CreativeTabs tab, List<ItemStack> list)
-    {
-        for(int i = 0; i < icon_names.length; i++) {
+    public void getSubBlocks(Item itemIn, CreativeTabs tab, List<ItemStack> list) {
+        for (int i = 0; i < icon_names.length; i++) {
             list.add(new ItemStack(itemIn, 1, i));
         }
     }
@@ -80,11 +81,11 @@ public class BlockStrippedLogCompat extends BlockNewLog implements ISubBlocksBlo
 
         for (int i = 0; i < this.field_150167_a.length; ++i) {
 
-            if(isStripped) {
+            if (isStripped) {
                 this.field_150167_a[i] = iconRegister.registerIcon(modName + ":stripped_" + icon_names[i] + "_log");
             } else {
-                if(this.mod.equals("bop")) {
-                    if(this.icon_names[i].equals("bigflowerstem")) {
+                if (this.mod.equals("bop")) {
+                    if (this.icon_names[i].equals("bigflowerstem")) {
                         this.field_150167_a[i] = iconRegister.registerIcon(modName + ":" + icon_names[i] + "_side");
                     } else {
                         this.field_150167_a[i] = iconRegister.registerIcon(modName + ":log_" + icon_names[i] + "_side");
@@ -95,7 +96,7 @@ public class BlockStrippedLogCompat extends BlockNewLog implements ISubBlocksBlo
                 }
             }
 
-            if(isWood) {
+            if (isWood) {
                 this.field_150166_b[i] = this.field_150167_a[i];
             } else {
                 this.field_150166_b[i] = iconRegister.registerIcon(modName + ":stripped_" + icon_names[i] + "_log_top");

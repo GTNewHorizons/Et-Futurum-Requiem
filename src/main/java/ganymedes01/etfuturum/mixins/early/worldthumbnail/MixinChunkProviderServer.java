@@ -1,14 +1,16 @@
 package ganymedes01.etfuturum.mixins.early.worldthumbnail;
 
-import ganymedes01.etfuturum.client.loading.LoadingScreenWorldGenTracker;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.gen.ChunkProviderServer;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import ganymedes01.etfuturum.client.loading.LoadingScreenWorldGenTracker;
 
 @Mixin(ChunkProviderServer.class)
 public class MixinChunkProviderServer {
@@ -22,12 +24,8 @@ public class MixinChunkProviderServer {
     }
 
     @Inject(
-            method = "populate",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/world/chunk/Chunk;setChunkModified()V"
-            )
-    )
+        method = "populate",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/chunk/Chunk;setChunkModified()V"))
     private void etfu$markPopulated(IChunkProvider provider, int chunkX, int chunkZ, CallbackInfo ci) {
         Chunk chunk = ((ChunkProviderServer) (Object) this).provideChunk(chunkX, chunkZ);
         LoadingScreenWorldGenTracker.markTerrain(chunkX, chunkZ, chunk);

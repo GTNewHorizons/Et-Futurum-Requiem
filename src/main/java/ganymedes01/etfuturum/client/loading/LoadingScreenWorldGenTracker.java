@@ -1,13 +1,14 @@
 package ganymedes01.etfuturum.client.loading;
 
-import ganymedes01.etfuturum.client.SpawnChunkProgress;
 import net.minecraft.world.chunk.Chunk;
+
+import ganymedes01.etfuturum.client.SpawnChunkProgress;
 
 public class LoadingScreenWorldGenTracker {
 
     public static void markTerrain(int chunkX, int chunkZ, Chunk chunk) {
-        // populate/loadChunk fire during normal play too, skip unless the loading screen is up
-        if (!LoadingScreenStateTracker.isActive()) {
+        // Skip populate/loadChunk fires after spawn progress is complete. It can happen even during normal play
+        if (!SpawnChunkProgress.isActive()) {
             return;
         }
         SpawnChunkProgress.markPopulated(chunkX, chunkZ);
