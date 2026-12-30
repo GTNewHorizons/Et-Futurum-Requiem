@@ -9,6 +9,7 @@ import net.minecraftforge.common.DimensionManager;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
+import ganymedes01.etfuturum.entities.EntityNewBoat;
 
 public class BoatMoveHandler implements IMessageHandler<BoatMoveMessage, IMessage> {
 
@@ -17,7 +18,7 @@ public class BoatMoveHandler implements IMessageHandler<BoatMoveMessage, IMessag
         WorldServer vehWorld = DimensionManager.getWorld(message.dimensionId);
         if (vehWorld != null) {
             Entity vehicle = vehWorld.getEntityByID(message.entityId);
-            if (vehicle == null) return null;
+            if (!(vehicle instanceof EntityNewBoat)) return null;
             if (vehicle.riddenByEntity != ctx.getServerHandler().playerEntity) {
                 /* Only take position updates from the riding player */
                 return null;
