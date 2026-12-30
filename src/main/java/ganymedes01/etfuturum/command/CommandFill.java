@@ -5,9 +5,10 @@ import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
-import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
@@ -33,16 +34,22 @@ public class CommandFill extends CommandBase {
         if (args.length < 7) {
             throw new WrongUsageException("commands.etfuturum.fill.usage");
         }
-        EntityPlayerMP entityplayermp = getCommandSenderAsPlayer(sender);
+        ChunkCoordinates position = sender.getPlayerCoordinates();
+        double senderX = position.posX;
+        double senderY = position.posY;
+        double senderZ = position.posZ;
+        if (sender instanceof EntityPlayer player) { // not rounded
+            senderX = player.posX;
+            senderY = player.posY;
+            senderZ = player.posZ;
+        }
         int i = 0;
-        int fromX = MathHelper.floor_double(func_110666_a/* clamp_coord */(sender, entityplayermp.posX, args[i++]));
-        int fromY = MathHelper
-            .floor_double(func_110665_a/* clamp_double */(sender, entityplayermp.posY, args[i++], 0, 0));
-        int fromZ = MathHelper.floor_double(func_110666_a/* clamp_coord */(sender, entityplayermp.posZ, args[i++]));
-        int toX = MathHelper.floor_double(func_110666_a/* clamp_coord */(sender, entityplayermp.posX, args[i++]));
-        int toY = MathHelper
-            .floor_double(func_110665_a/* clamp_double */(sender, entityplayermp.posY, args[i++], 0, 0));
-        int toZ = MathHelper.floor_double(func_110666_a/* clamp_coord */(sender, entityplayermp.posZ, args[i++]));
+        int fromX = MathHelper.floor_double(func_110666_a/* clamp_coord */(sender, senderX, args[i++]));
+        int fromY = MathHelper.floor_double(func_110665_a/* clamp_double */(sender, senderY, args[i++], 0, 0));
+        int fromZ = MathHelper.floor_double(func_110666_a/* clamp_coord */(sender, senderZ, args[i++]));
+        int toX = MathHelper.floor_double(func_110666_a/* clamp_coord */(sender, senderX, args[i++]));
+        int toY = MathHelper.floor_double(func_110665_a/* clamp_double */(sender, senderY, args[i++], 0, 0));
+        int toZ = MathHelper.floor_double(func_110666_a/* clamp_coord */(sender, senderZ, args[i++]));
         Block block = CommandBase.getBlockByText(sender, args[i++]);
         int meta = 0;
         if (i < args.length) {

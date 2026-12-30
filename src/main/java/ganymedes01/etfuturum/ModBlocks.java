@@ -534,11 +534,11 @@ public enum ModBlocks {
             .setBlockSound(ModSounds.soundDeepslateBricks)
             .setHardness(ConfigFunctions.useStoneHardnessForDeepslate ? 2.0f : 3.5f)
             .setResistance(6)),
-    TUFF_SLAB(ConfigBlocksItems.enableDeepslate,
+    TUFF_SLAB(ConfigBlocksItems.enableTuff,
         new BaseSlab(false, Material.rock, "tuff", "polished_tuff", "tuff_bricks").setBlockSound(ModSounds.soundTuff)
             .setHardness(1.5F)
             .setResistance(6)),
-    DOUBLE_TUFF_SLAB(ConfigBlocksItems.enableDeepslate,
+    DOUBLE_TUFF_SLAB(ConfigBlocksItems.enableTuff,
         new BaseSlab(true, Material.rock, "tuff", "polished_tuff", "tuff_bricks").setBlockSound(ModSounds.soundTuff)
             .setHardness(1.5F)
             .setResistance(6)),
