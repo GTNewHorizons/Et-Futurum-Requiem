@@ -264,11 +264,11 @@ public class NBTStructure {
         BlockPos size = getSize(getFacingFromInt(facing));
         BlockPos pos = getPosFromTagList(comp.getTagList("pos", 3));
         if (facing == 1) { // South
-            pos = new BlockPos(size.getX() - pos.getX(), pos.getY(), size.getZ() - pos.getZ());
+            pos = new BlockPos(size.getX() - 1 - pos.getX(), pos.getY(), size.getZ() - 1 - pos.getZ());
         } else if (facing == 2) { // West
             pos = new BlockPos(pos.getZ(), pos.getY(), pos.getX());
         } else if (facing == 3) { // East
-            pos = new BlockPos(size.getX() - pos.getZ(), pos.getY(), size.getZ() - pos.getX());
+            pos = new BlockPos(size.getX() - 1 - pos.getZ(), pos.getY(), size.getZ() - 1 - pos.getX());
         }
         return pos;
     }
@@ -386,8 +386,8 @@ public class NBTStructure {
     protected void setBlockState(World world, Random rand, int x, int y, int z, BlockStateContainer state,
         float integrity) {
         if (integrity >= 1 || (0 < integrity && rand.nextFloat() <= integrity)) {
-            BlockStateContainer newState = getBlockStateContainer(world, rand, x, y, z, state);
-            if (newState != null) {
+            state = getBlockStateContainer(world, rand, x, y, z, state);
+            if (state != null) {
                 boolean wasWater = isWaterSource(world, x, y, z);
                 world.setBlock(x, y, z, state.getBlock(), state.getMeta(), 2);
                 fillWaterIfNeeded(world, x, y, z, wasWater);

@@ -153,7 +153,7 @@ public class EFRBlockStateConverter extends BlockStateConverter {
             case "dark_oak_button":
                 return Blocks.wooden_button;
             case "stone_brick_wall":
-                return Blocks.cobblestone_wall;
+                return ModBlocks.STONE_WALL.isEnabled() ? ModBlocks.STONE_WALL.get() : Blocks.cobblestone_wall;
             case "magma_block":
                 return ModBlocks.MAGMA.isEnabled() ? ModBlocks.MAGMA.get() : Blocks.netherrack;
             case "lantern":
@@ -167,6 +167,9 @@ public class EFRBlockStateConverter extends BlockStateConverter {
                 return Blocks.air;
         }
 
+        if (nameToFind.endsWith("_slab") && "double".equals(blockStates.get("type"))) {
+            nameToFind = "double_" + nameToFind;
+        }
         Block efrBlock = GameRegistry.findBlock("etfuturum", nameToFind);
         if (efrBlock != null) {
             return efrBlock;
