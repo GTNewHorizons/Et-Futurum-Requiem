@@ -109,6 +109,8 @@ public class EntityFallingDripstone extends EntityFallingBlock implements IEntit
         this.count = buf.readInt();
         this.yOffset = count - 0.5F;
         this.setSize(0.98F, this.count);
+        // Realign the bounding box with the new yOffset
+        this.setPosition(this.posX, this.posY, this.posZ);
     }
 
     @Override
