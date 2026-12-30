@@ -276,32 +276,19 @@ public class ClientEventHandler {
     }
 
     private void tickEndFlashes(World world) {
-        if (!ConfigWorld.endFlashes) {
-            wasInEnd = false;
-            return;
+        boolean inEnd = ConfigWorld.endFlashes && world.provider instanceof WorldProviderEnd;
+        if (inEnd && !wasInEnd) {
+            endFlashState.reset();
         }
-        if (world.provider instanceof WorldProviderEnd) {
-            if (!wasInEnd) {
-                endFlashState.reset();
-                wasInEnd = true;
-            }
-            endFlashState.tick(world.getTotalWorldTime());
-            if (endFlashState.flashStartedThisTick() && !(mc.currentScreen instanceof GuiWinGame)) {
-                mc.getSoundHandler()
-                    .playDelayedSound(
-                        new EndFlashSound(endFlashState.getXAngle(), endFlashState.getYAngle()),
-                        EndFlashState.SOUND_DELAY_IN_TICKS);
-            }
-        } else {
-            wasInEnd = false;
+        wasInEnd = inEnd;
+        if (inEnd && endFlashState.tick(world.getTotalWorldTime()) && !(mc.currentScreen instanceof GuiWinGame)) {
+            mc.getSoundHandler()
+                .playDelayedSound(new EndFlashSound(endFlashState.getXAngle(), endFlashState.getYAngle()), 30);
         }
     }
 
     public static float getEndFlashIntensity(float partialTicks) {
-        if (!ConfigWorld.endFlashes || !INSTANCE.wasInEnd) {
-            return 0.0F;
-        }
-        return INSTANCE.endFlashState.getIntensity(partialTicks);
+        return INSTANCE.wasInEnd ? INSTANCE.endFlashState.getIntensity(partialTicks) : 0;
     }
 
     public static float getEndFlashXAngle() {

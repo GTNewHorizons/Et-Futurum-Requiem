@@ -1,114 +1,116 @@
 package ganymedes01.etfuturum.client.gui;
 
-import java.util.Iterator;
+import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraftforge.common.config.Configuration;
 
 import cpw.mods.fml.client.config.GuiCheckBox;
 
 /**
- * Adapted from Biomes o' Plenty by Glitchfiend
- * https://github.com/Glitchfiend/BiomesOPlenty/blob/BOP-1.7.10%2B2-2.0.x/src/main/java/biomesoplenty/client/gui/StartupWarningGUI.java
+ * Shown before the main menu when the old config file still exists.
  */
 public class GuiConfigWarning extends GuiScreen {
 
-    private final GuiScreen parentGuiScreen;
-    private final Configuration config;
-    private boolean never;
-    private int yLevel;
+    private static final int QUIT = 0;
+    private static final int CONTINUE = 1;
+    private static final int DISMISS = 2;
 
-    public GuiConfigWarning(GuiScreen parentGuiScreen, Configuration config) {
-        this.parentGuiScreen = parentGuiScreen;
-        this.config = config;
+    private static final int LINE_HEIGHT = 10;
+    private static final int BUTTON_WIDTH = 128;
+
+    private final GuiScreen next;
+    private final Configuration oldConfig;
+    private final List<String> lines = new ArrayList<>();
+    private int top;
+    private GuiCheckBox dismiss;
+
+    public GuiConfigWarning(GuiScreen next, Configuration oldConfig) {
+        this.next = next;
+        this.oldConfig = oldConfig;
     }
 
     @Override
     public void initGui() {
+        lines.clear();
+        for (String text : new String[] { "gui.warn.configSplit1", "gui.warn.configSplit2" }) {
+            lines.add("");
+            lines.addAll(fontRendererObj.listFormattedStringToWidth(I18n.format(text), width - 20));
+        }
 
-        // --- Buttons --- //
+        // Title, lines, check box and buttons, with a gap before the last two
+        int textHeight = (1 + lines.size()) * LINE_HEIGHT;
+        top = Math.max(5, (height - textHeight - 10 - 11 - 10 - 20) / 2);
+        int y = top + textHeight + 10;
+
+        // This also runs when the window changes its size
+        boolean ticked = dismiss != null && dismiss.isChecked();
+        dismiss = new GuiCheckBox(DISMISS, 0, y, EnumChatFormatting.ITALIC + I18n.format("gui.warn.dismiss"), ticked);
+        dismiss.xPosition = (width - dismiss.width) / 2;
+        y += 11 + 10;
 
         buttonList.clear();
-
+        buttonList.add(dismiss);
+        buttonList
+            .add(new GuiButton(QUIT, width / 2 - 4 - BUTTON_WIDTH, y, BUTTON_WIDTH, 20, I18n.format("menu.quit")));
         buttonList.add(
             new GuiButton(
-                0,
-                width / 2 + 1,
-                height / 4 + 120 + 12,
-                128,
+                CONTINUE,
+                width / 2 + 4,
+                y,
+                BUTTON_WIDTH,
                 20,
-                "\u00a7c" + I18n.format("gui.warn.continue")));
+                EnumChatFormatting.RED + I18n.format("gui.warn.continue")));
+    }
 
-        buttonList.add(new GuiButton(1, width / 2 - 129, height / 4 + 120 + 12, 128, 20, I18n.format("menu.quit")));
-
-        String check = I18n.format("gui.warn.dismiss");
-        buttonList.add(
-            new GuiCheckBox(
-                2,
-                width / 2 - ((fontRendererObj.getStringWidth(check) + 13) / 2),
-                height / 4 + 108,
-                "\u00a7o" + check,
-                never));
+    @Override
+    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        drawDefaultBackground();
+        int y = top;
+        drawCenteredString(
+            fontRendererObj,
+            EnumChatFormatting.BOLD + I18n.format("gui.warn.notice"),
+            width / 2,
+            y,
+            0xDDD605);
+        for (String line : lines) {
+            y += LINE_HEIGHT;
+            drawCenteredString(fontRendererObj, line, width / 2, y, 0xFFFFFF);
+        }
+        super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
     @Override
     protected void actionPerformed(GuiButton button) {
-        if (button.enabled) {
-            if (button.id == 0) {
-                this.mc.displayGuiScreen(this.parentGuiScreen);
-            } else if (button.id == 1) {
-                this.mc.shutdown();
-                onGuiClosed();
-            } else if (button.id == 2) {
-                never = !never;
-                ((GuiCheckBox) button).setIsChecked(never);
-            }
+        // The game does not close its screen when it quits, so save after every click
+        saveChoice();
+        if (button.id == QUIT) {
+            mc.shutdown();
+        } else if (button.id == CONTINUE) {
+            mc.displayGuiScreen(next);
+        }
+    }
+
+    @Override
+    protected void keyTyped(char typedChar, int keyCode) {
+        if (keyCode == 1) { // Esc
+            mc.displayGuiScreen(next);
         }
     }
 
     @Override
     public void onGuiClosed() {
-        config.getCategory("warned")
+        saveChoice();
+    }
+
+    private void saveChoice() {
+        oldConfig.getCategory("warned")
             .get("configWarningShown")
-            .set(never);
-        config.save();
-    }
-
-    @Override
-    public void drawScreen(int x, int y, float renderPartialTicks) {
-        this.drawDefaultBackground();
-        String header = "\u00a7l" + I18n.format("gui.warn.notice");
-        drawCenteredString(fontRendererObj, header, width / 2, ((height / 4 - 60) + 60), 0xDDD605);
-
-        String errMsg = I18n.format("gui.warn.configSplit1");
-        fontRendererObj.resetStyles();
-        fontRendererObj.textColor = 0xFFFFFF;
-        this.renderCenteredSplitString(errMsg, width / 2, ((height / 4 - 60) + 60) + 12, width - 9, false);
-
-        String errMsg2 = I18n.format("gui.warn.configSplit2");
-        fontRendererObj.resetStyles();
-        fontRendererObj.textColor = 0xFFFFFF;
-        this.renderCenteredSplitString(errMsg2, width / 2, 9 + yLevel, width - 9, false);
-
-        super.drawScreen(x, y, renderPartialTicks);
-    }
-
-    private void renderCenteredSplitString(String text, int x, int y, int width, boolean shadow) {
-        List<String> list = fontRendererObj.listFormattedStringToWidth(text, width);
-
-        for (Iterator<String> iterator = list.iterator(); iterator
-            .hasNext(); yLevel = (y += fontRendererObj.FONT_HEIGHT)) {
-            String s1 = iterator.next();
-            fontRendererObj.renderStringAligned(
-                s1,
-                x - (fontRendererObj.getStringWidth(s1) / 2),
-                y,
-                width,
-                fontRendererObj.textColor,
-                shadow);
-        }
+            .set(dismiss.isChecked());
+        oldConfig.save();
     }
 }

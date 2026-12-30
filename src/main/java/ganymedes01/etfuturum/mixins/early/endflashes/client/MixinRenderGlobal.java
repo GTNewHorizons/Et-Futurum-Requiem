@@ -56,20 +56,17 @@ public class MixinRenderGlobal {
         this.renderEngine.bindTexture(END_FLASH);
         GL11.glColor4f(intensity, intensity, intensity, intensity);
 
+        // Turn towards the flash like the camera of a player who looks at it, then draw straight ahead
         GL11.glPushMatrix();
         GL11.glRotatef(180.0F - ClientEventHandler.getEndFlashYAngle(), 0.0F, 1.0F, 0.0F);
-        GL11.glRotatef(-90.0F - ClientEventHandler.getEndFlashXAngle(), 1.0F, 0.0F, 0.0F);
-        GL11.glTranslatef(0.0F, 100.0F, 0.0F);
-        GL11.glScalef(60.0F, 1.0F, 60.0F);
-
+        GL11.glRotatef(-ClientEventHandler.getEndFlashXAngle(), 1.0F, 0.0F, 0.0F);
         Tessellator tessellator = Tessellator.instance;
         tessellator.startDrawingQuads();
-        tessellator.addVertexWithUV(-1.0D, 0.0D, -1.0D, 0.0D, 0.0D);
-        tessellator.addVertexWithUV(1.0D, 0.0D, -1.0D, 1.0D, 0.0D);
-        tessellator.addVertexWithUV(1.0D, 0.0D, 1.0D, 1.0D, 1.0D);
-        tessellator.addVertexWithUV(-1.0D, 0.0D, 1.0D, 0.0D, 1.0D);
+        tessellator.addVertexWithUV(-60, -60, -100, 0, 0);
+        tessellator.addVertexWithUV(60, -60, -100, 1, 0);
+        tessellator.addVertexWithUV(60, 60, -100, 1, 1);
+        tessellator.addVertexWithUV(-60, 60, -100, 0, 1);
         tessellator.draw();
-
         GL11.glPopMatrix();
 
         GL11.glPopAttrib();
