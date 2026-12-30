@@ -16,10 +16,4 @@ public class TileEntitySmoker extends TileEntityFastFurnace {
         return SmokerRecipes.smelting()
             .getSmeltingResult(input);
     }
-
-    // GT5U adds the pollution with a mixin that needs this method in this class
-    @Override
-    public void updateEntity() {
-        super.updateEntity();
-    }
 }

@@ -7,6 +7,8 @@ import net.minecraft.tileentity.TileEntityFurnace;
 import net.minecraft.world.World;
 
 import ganymedes01.etfuturum.ModBlocks;
+import ganymedes01.etfuturum.compat.CompatGregTech;
+import ganymedes01.etfuturum.compat.ModsList;
 import ganymedes01.etfuturum.lib.Reference;
 
 /**
@@ -52,6 +54,9 @@ public abstract class TileEntityFastFurnace extends TileEntityFurnace {
             markDirty();
         }
         updateBlock();
+        if (isBurning() && ModsList.GREGTECH_NH.isLoaded()) {
+            CompatGregTech.addFurnacePollution(this);
+        }
     }
 
     private void cook() {
