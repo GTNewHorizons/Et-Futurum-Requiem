@@ -155,44 +155,6 @@ public class Utils {
         return start + delta * (end - start);
     }
 
-    /**
-     * A two-dimensional lerp between values on the 4 corners of the unit square.
-     * Arbitrary values are specified for the corners and the output is interpolated
-     * between them.
-     *
-     * @param deltaX the x-coordinate on the unit square
-     * @param deltaY the y-coordinate on the unit square
-     * @param x0y0   the output if {@code deltaX} is 0 and {@code deltaY} is 0
-     * @param x1y0   the output if {@code deltaX} is 1 and {@code deltaY} is 0
-     * @param x0y1   the output if {@code deltaX} is 0 and {@code deltaY} is 1
-     * @param x1y1   the output if {@code deltaX} is 1 and {@code deltaY} is 1
-     */
-    /**
-     * A three-dimensional lerp between values on the 8 corners of the unit cube.
-     * Arbitrary values are specified for the corners and the output is interpolated
-     * between them.
-     *
-     * @param deltaX the x-coordinate on the unit cube
-     * @param deltaY the y-coordinate on the unit cube
-     * @param deltaZ the z-coordinate on the unit cube
-     * @param x0y0z0 the output if {@code deltaX} is 0, {@code deltaY} is 0 and
-     *               {@code deltaZ} is 0
-     * @param x1y0z0 the output if {@code deltaX} is 1, {@code deltaY} is 0 and
-     *               {@code deltaZ} is 0
-     * @param x0y1z0 the output if {@code deltaX} is 0, {@code deltaY} is 1 and
-     *               {@code deltaZ} is 0
-     * @param x1y1z0 the output if {@code deltaX} is 1, {@code deltaY} is 1 and
-     *               {@code deltaZ} is 0
-     * @param x0y0z1 the output if {@code deltaX} is 0, {@code deltaY} is 0 and
-     *               {@code deltaZ} is 1
-     * @param x1y0z1 the output if {@code deltaX} is 1, {@code deltaY} is 0 and
-     *               {@code deltaZ} is 1
-     * @param x0y1z1 the output if {@code deltaX} is 0, {@code deltaY} is 1 and
-     *               {@code deltaZ} is 1
-     * @param x1y1z1 the output if {@code deltaX} is 1, {@code deltaY} is 1 and
-     *               {@code deltaZ} is 1
-     */
-
     public static <T> T getRandom(List<T> list, Random rand) {
         return list.get(rand.nextInt(list.size()));
     }
