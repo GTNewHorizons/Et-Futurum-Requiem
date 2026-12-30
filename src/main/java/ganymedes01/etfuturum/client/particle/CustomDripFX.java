@@ -103,7 +103,8 @@ public class CustomDripFX extends EntityFX {
 
             AxisAlignedBB aabb = block.getCollisionBoundingBoxFromPool(worldObj, bX, bY, bZ);
 
-            if (aabb.isVecInside(Vec3.createVectorHelper(this.posX, this.posY, this.posZ))) {
+            // Signs, pressure plates etc. are solid but have no collision box
+            if (aabb != null && aabb.isVecInside(Vec3.createVectorHelper(this.posX, this.posY, this.posZ))) {
                 this.setDead();
             }
         }
