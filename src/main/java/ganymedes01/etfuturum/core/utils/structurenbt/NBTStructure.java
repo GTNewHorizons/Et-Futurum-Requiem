@@ -31,13 +31,13 @@ import org.apache.commons.lang3.tuple.Pair;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import com.gtnewhorizon.gtnhlib.blockpos.BlockPos;
 
 import ganymedes01.etfuturum.EtFuturum;
 import ganymedes01.etfuturum.compat.CompatLiquidLogged;
 import ganymedes01.etfuturum.compat.ModsList;
 import ganymedes01.etfuturum.core.assets.MojangAssets;
 import ganymedes01.etfuturum.core.utils.Logger;
-import ganymedes01.etfuturum.core.utils.helpers.BlockPos;
 
 public class NBTStructure {
     // TODO: Add crashes when the wrong args are used
@@ -126,6 +126,8 @@ public class NBTStructure {
                                 comp.getCompoundTag("nbt")
                                     .getString("metadata"));
                         } else if (state.getType() == BlockStateContainer.BlockStateType.BLOCK_ENTITY) {
+                            // Equal blocks share one state, but each has its own loot and NBT
+                            state = state.copy();
                             getNBTAction(pos, state, comp.getCompoundTag("nbt"), getFacingFromInt(facing));
                         }
                     }
@@ -141,6 +143,13 @@ public class NBTStructure {
                             : map.get(
                                 entry.getKey()
                                     .down());
+                    if (belowState != null) {
+                        belowState = belowState.copy();
+                        map.put(
+                            entry.getKey()
+                                .down(),
+                            belowState);
+                    }
                     BlockStateContainer state = setStructureBlockAction(
                         entry.getKey(),
                         belowState,
@@ -383,6 +392,8 @@ public class NBTStructure {
                 world.setBlock(x, y, z, state.getBlock(), state.getMeta(), 2);
                 fillWaterIfNeeded(world, x, y, z, wasWater);
                 if (state.getType() == BlockStateContainer.BlockStateType.BLOCK_ENTITY) {
+                    // Chests turn themselves when placed
+                    world.setBlockMetadataWithNotify(x, y, z, state.getMeta(), 2);
                     TileEntity te = world.getTileEntity(x, y, z);
                     if (te != null) {
                         NBTTagCompound nbt = state.getCompound() != null ? state.getCompound() : new NBTTagCompound();

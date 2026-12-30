@@ -33,6 +33,14 @@ public class BlockStateContainer {
         type = block instanceof ITileEntityProvider ? BlockStateType.BLOCK_ENTITY : BlockStateType.BLOCK;
     }
 
+    private BlockStateContainer(BlockStateContainer other) {
+        theObject = other.theObject;
+        theCompound = other.theCompound == null ? null : (NBTTagCompound) other.theCompound.copy();
+        type = other.type;
+        theMeta = other.theMeta;
+        lootTable = other.lootTable;
+    }
+
     public BlockStateContainer(Block block) {
         this(block, 0);
     }
@@ -45,6 +53,10 @@ public class BlockStateContainer {
 
     public BlockStateContainer(Class<? extends Entity> entity) {
         this(entity, new NBTTagCompound());
+    }
+
+    public BlockStateContainer copy() {
+        return new BlockStateContainer(this);
     }
 
     public Block getBlock() {
