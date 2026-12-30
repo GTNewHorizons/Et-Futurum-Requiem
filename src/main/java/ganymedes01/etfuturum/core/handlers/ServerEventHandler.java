@@ -65,9 +65,9 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
-import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
+import net.minecraft.item.ItemBow;
 import net.minecraft.item.ItemBucket;
 import net.minecraft.item.ItemHoe;
 import net.minecraft.item.ItemPotion;
@@ -610,73 +610,70 @@ public class ServerEventHandler {
         }
     }
 
+    /** The slot of the tipped arrows the bow shoots next, or -1 if the shot is none of our business. */
+    private static int findTippedArrows(EntityPlayer player, ItemStack bow) {
+        if (!ModItems.TIPPED_ARROW.isEnabled() || bow == null || !(bow.getItem() instanceof ItemBow)) return -1;
+
+        for (int slot = 0; slot < player.inventory.getSizeInventory(); slot++) {
+            ItemStack stack = player.inventory.getStackInSlot(slot);
+            if (stack == null || stack.stackSize <= 0) continue;
+            if (stack.getItem() == Items.arrow) return -1;
+            if (stack.getItem() == ModItems.TIPPED_ARROW.get()) return slot;
+        }
+        return -1;
+    }
+
     @SubscribeEvent
     public void arrowNock(ArrowNockEvent event) {
-        if (event.result == null) return;
-        IInventory invt = event.entityPlayer.inventory;
-        for (int i = 0; i < invt.getSizeInventory(); i++) {
-            ItemStack stack = invt.getStackInSlot(i);
-            if (stack == null || stack.stackSize <= 0) continue;
-            if (stack.getItem() == Items.arrow) return;
-            if (stack.getItem() == ModItems.TIPPED_ARROW.get()) {
-                event.setCanceled(true);
-                event.entityPlayer.setItemInUse(
-                    event.result,
-                    event.result.getItem()
-                        .getMaxItemUseDuration(event.result));
-                return;
-            }
-        }
+        if (findTippedArrows(event.entityPlayer, event.result) == -1) return;
+
+        event.entityPlayer.setItemInUse(event.result, event.result.getMaxItemUseDuration());
+        event.setCanceled(true);
     }
 
     @SubscribeEvent
     public void arrowLoose(ArrowLooseEvent event) {
-        if (event.bow == null) return;
+        EntityPlayer player = event.entityPlayer;
+        int slot = findTippedArrows(player, event.bow);
+        if (slot == -1) return;
 
-        IInventory invt = event.entityPlayer.inventory;
-        for (int i = 0; i < invt.getSizeInventory(); i++) {
-            ItemStack arrow = invt.getStackInSlot(i);
-            if (arrow != null && arrow.stackSize > 0 && arrow.getItem() == ModItems.TIPPED_ARROW.get()) {
-                float charge = event.charge / 20.0F;
-                charge = (charge * charge + charge * 2.0F) / 3.0F;
+        float seconds = event.charge / 20F;
+        float strength = Math.min((seconds * seconds + 2F * seconds) / 3F, 1F);
+        // Not cancelled, so that a faster bow of another mod can still do its own shot
+        if (strength < 0.1F) return;
 
-                if (charge < 0.1D) return;
-                if (charge > 1.0F) charge = 1.0F;
+        World world = player.worldObj;
+        boolean creative = player.capabilities.isCreativeMode;
+        ItemStack arrows = player.inventory.getStackInSlot(slot);
+        if (!world.isRemote) {
+            EntityTippedArrow arrow = new EntityTippedArrow(world, player, strength * 2F);
+            arrow.setArrow(arrows);
+            arrow.setIsCritical(strength == 1F);
+            int power = EnchantmentHelper.getEnchantmentLevel(Enchantment.power.effectId, event.bow);
+            if (power > 0) {
+                arrow.setDamage(arrow.getDamage() + 0.5D * power + 0.5D);
+            }
+            arrow.setKnockbackStrength(EnchantmentHelper.getEnchantmentLevel(Enchantment.punch.effectId, event.bow));
+            if (EnchantmentHelper.getEnchantmentLevel(Enchantment.flame.effectId, event.bow) > 0) {
+                arrow.setFire(100);
+            }
+            if (creative) {
+                arrow.canBePickedUp = 2; // Only by creative players
+            }
+            world.spawnEntityInWorld(arrow);
+        }
 
-                EntityTippedArrow arrowEntity = new EntityTippedArrow(
-                    event.entityPlayer.worldObj,
-                    event.entityPlayer,
-                    charge * 2.0F);
-                arrowEntity.setArrow(arrow);
-
-                if (event.entityPlayer.capabilities.isCreativeMode) arrowEntity.canBePickedUp = 2;
-
-                if (charge == 1.0F) arrowEntity.setIsCritical(true);
-
-                int power = EnchantmentHelper.getEnchantmentLevel(Enchantment.power.effectId, event.bow);
-                if (power > 0) arrowEntity.setDamage(arrowEntity.getDamage() + power * 0.5D + 0.5D);
-
-                int punch = EnchantmentHelper.getEnchantmentLevel(Enchantment.punch.effectId, event.bow);
-                if (punch > 0) arrowEntity.setKnockbackStrength(punch);
-
-                if (EnchantmentHelper.getEnchantmentLevel(Enchantment.flame.effectId, event.bow) > 0)
-                    arrowEntity.setFire(100);
-
-                event.bow.damageItem(1, event.entityPlayer);
-                event.entityPlayer.worldObj.playSoundAtEntity(
-                    event.entityPlayer,
-                    "random.bow",
-                    1.0F,
-                    1.0F / (event.entityPlayer.worldObj.rand.nextFloat() * 0.4F + 1.2F) + charge * 0.5F);
-
-                if (!event.entityPlayer.capabilities.isCreativeMode && --arrow.stackSize <= 0)
-                    event.entityPlayer.inventory.setInventorySlotContents(i, null);
-
-                if (!event.entityPlayer.worldObj.isRemote) event.entityPlayer.worldObj.spawnEntityInWorld(arrowEntity);
-                event.setCanceled(true);
-                return;
+        // Infinity doesn't save tipped arrows. Offhand mods keep this stack, so it has to shrink itself.
+        if (!creative) {
+            arrows.stackSize--;
+            if (arrows.stackSize <= 0) {
+                player.inventory.setInventorySlotContents(slot, null);
             }
         }
+        event.bow.damageItem(1, player);
+        float pitch = 0.63F + 0.2F * world.rand.nextFloat() + 0.5F * strength;
+        world.playSoundAtEntity(player, "random.bow", 1F, pitch);
+        event.setCanceled(true);
     }
 
     @SubscribeEvent
