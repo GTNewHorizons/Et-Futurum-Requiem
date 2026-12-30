@@ -13,7 +13,6 @@ public class BlockBlueIce extends BlockPackedIce {
         this.setHarvestLevel("pickaxe", 0);
         this.setStepSound(soundTypeGlass);
         this.setHardness(2.8F);
-        this.setResistance(2.8F);
         this.setBlockName(Utils.getUnlocalisedName("blue_ice"));
         this.setBlockTextureName("blue_ice");
         this.setCreativeTab(EtFuturum.creativeTabBlocks);

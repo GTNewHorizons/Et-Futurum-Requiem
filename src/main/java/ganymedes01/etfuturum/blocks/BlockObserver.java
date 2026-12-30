@@ -32,7 +32,6 @@ public class BlockObserver extends Block implements IBlockObserver {
         super(Material.rock);
         this.setHardness(3F);
         this.setHarvestLevel("pickaxe", 0);
-        this.setResistance(3F);
         this.setBlockName(Utils.getUnlocalisedName("observer"));
         this.setBlockTextureName("observer");
         this.setCreativeTab(EtFuturum.creativeTabBlocks);

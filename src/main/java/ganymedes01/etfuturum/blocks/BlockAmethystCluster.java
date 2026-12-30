@@ -30,7 +30,6 @@ public class BlockAmethystCluster extends BlockAmethystBlock {
     public BlockAmethystCluster(int type) {
         super(Material.glass);
         setHardness(1.5F);
-        setResistance(1.5F);
         setBlockSound(type == 0 ? ModSounds.soundAmethystBudMed : ModSounds.soundAmethystCluster);
         setNames("amethyst_cluster");
         setHarvestLevel("pickaxe", 0);

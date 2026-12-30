@@ -20,7 +20,7 @@ public class BlockRawOre extends BaseSubtypesBlock implements IInitAction {
         setToolClass("pickaxe", 1, 1);
         setToolClass("pickaxe", 2, 2);
         setHardness(5);
-        setResistance(6);
+        setResistance(10F);
     }
 
     @Override
@@ -44,7 +44,7 @@ public class BlockRawOre extends BaseSubtypesBlock implements IInitAction {
             } catch (Exception ignored) {
                 setHarvestLevel("pickaxe", 1, 0);
                 blockHardness = 5;
-                blockResistance = 6;
+                blockResistance = 30; // a fifth of this counts
             }
             world.clearBlocksCache();
         }

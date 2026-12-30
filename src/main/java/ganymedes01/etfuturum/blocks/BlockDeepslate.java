@@ -31,7 +31,7 @@ public class BlockDeepslate extends BlockRotatedPillar {
     public BlockDeepslate() {
         super(Material.rock);
         this.setHardness(ConfigFunctions.useStoneHardnessForDeepslate ? 1.5f : 3.0f);
-        this.setResistance(6);
+        this.setResistance(10F);
         this.setBlockName(Utils.getUnlocalisedName("deepslate"));
         this.setBlockTextureName("deepslate");
         this.setCreativeTab(EtFuturum.creativeTabBlocks);

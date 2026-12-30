@@ -16,7 +16,7 @@ public class BlockSmoothSandstoneSlab extends BaseSlab {
     public BlockSmoothSandstoneSlab(int theMeta, boolean p_i45410_1_) {
         super(p_i45410_1_, Material.rock, "smooth" + (theMeta == 1 ? "_red" : "") + "_sandstone");
         meta = theMeta;
-        setResistance(6);
+        setResistance(10F);
         setHardness(2.0F);
         setBlockName(Utils.getUnlocalisedName("smooth" + (meta == 1 ? "_red" : "") + "_sandstone_slab"));
     }

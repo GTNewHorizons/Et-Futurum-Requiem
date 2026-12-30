@@ -17,7 +17,6 @@ public class BlockAmethystBlock extends BaseBlock {
     public BlockAmethystBlock(Material material) {
         super(material);
         setHardness(1.5F);
-        setResistance(1.5F);
         setBlockSound(ModSounds.soundAmethystBlock);
         setNames("amethyst_block");
     }

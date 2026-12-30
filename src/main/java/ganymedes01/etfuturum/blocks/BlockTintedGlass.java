@@ -17,7 +17,6 @@ public class BlockTintedGlass extends BlockGlass {
     public BlockTintedGlass() {
         super(Material.glass, false);
         setHardness(0.3f);
-        setResistance(0.3f);
         setLightOpacity(255);
         setBlockTextureName("tinted_glass");
         setBlockName(Utils.getUnlocalisedName("tinted_glass"));

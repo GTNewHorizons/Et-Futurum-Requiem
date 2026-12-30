@@ -18,7 +18,6 @@ public class BlockMud extends BaseBlock {
         setBlockSound(ModSounds.soundMud);
         setNames("mud");
         setHardness(0.5F);
-        setResistance(0.5F);
         setCreativeTab(EtFuturum.creativeTabBlocks);
         setHarvestLevel("shovel", 0);
     }

@@ -21,7 +21,6 @@ public class BlockGlazedTerracotta extends BaseBlock {
     public BlockGlazedTerracotta(int meta) {
         super(Material.rock);
         setHardness(1.4F);
-        setResistance(1.4F);
         setNames(ModRecipes.dye_names[meta] + "_glazed_terracotta");
         this.meta = meta;
     }

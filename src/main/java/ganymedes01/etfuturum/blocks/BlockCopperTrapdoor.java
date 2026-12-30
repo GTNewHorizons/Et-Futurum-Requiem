@@ -17,6 +17,7 @@ public class BlockCopperTrapdoor extends BaseTrapdoor implements IDegradable {
     public BlockCopperTrapdoor(int meta) {
         super(Material.iron, "copper_trapdoor");
         setBlockSound(ModSounds.soundCopper);
+        setResistance(10F);
         setTickRandomly(meta < 7);
         String name = ((ISubBlocksBlock) ModBlocks.COPPER_BLOCK.get()).getTypes()[meta].replace("_block", "");
         setBlockTextureName(name.replace("waxed_", "") + "_trapdoor");
