@@ -80,7 +80,7 @@ public class EntityAIRabbitEatCrops extends EntityAIBase {
     public void startExecuting() {
         if (distanceSqTo(cropX, cropY, cropZ) < 1D) {
             World world = rabbit.worldObj;
-            world.playAuxSFX(2001, cropX, cropY, cropZ, Block.getIdFromBlock(Blocks.carrots) + (RIPE << 12));
+            world.playAuxSFX(2001, cropX, cropY, cropZ, Block.getIdFromBlock(Blocks.carrots));
             world.setBlockMetadataWithNotify(cropX, cropY, cropZ, RIPE - 1, 2);
             rabbit.onCarrotEaten();
             nextLook = rabbit.ticksExisted + 20;
