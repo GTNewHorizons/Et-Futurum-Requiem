@@ -75,6 +75,7 @@ public class FoxRenderer extends RenderLiving {
             ModelFox mf = (ModelFox) mainModel;
             GL11.glTranslatef(mf.head.rotationPointX / 16f, mf.head.rotationPointY / 16f, mf.head.rotationPointZ / 16f);
 
+            GL11.glRotatef((float) Math.toDegrees(mf.head.rotateAngleZ), 0f, 0f, 1f);
             GL11.glRotatef((float) Math.toDegrees(mf.head.rotateAngleY), 0f, 1f, 0f);
             GL11.glRotatef((float) Math.toDegrees(mf.head.rotateAngleX), 1f, 0f, 0f);
 
