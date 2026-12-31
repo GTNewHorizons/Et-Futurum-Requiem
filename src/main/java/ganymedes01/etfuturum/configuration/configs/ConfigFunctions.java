@@ -8,11 +8,8 @@ import net.minecraft.item.Item;
 
 import org.spongepowered.asm.mixin.MixinEnvironment;
 
-import cpw.mods.fml.client.FMLClientHandler;
 import cpw.mods.fml.common.registry.GameRegistry;
-import ganymedes01.etfuturum.compat.ModsList;
 import ganymedes01.etfuturum.configuration.ConfigBase;
-import ganymedes01.etfuturum.core.utils.Logger;
 import ganymedes01.etfuturum.mixinplugin.EtFuturumEarlyMixins;
 
 public class ConfigFunctions extends ConfigBase {
@@ -23,7 +20,6 @@ public class ConfigFunctions extends ConfigBase {
     public static boolean enableFancySkulls;
     public static boolean enableTransparentAmour;
     public static boolean enableUpdatedFoodValues;
-    public static boolean enablePlayerSkinOverlay;
     public static boolean enableAutoAddSmoker;
     public static boolean enableAutoAddBlastFurnace;
     public static boolean enableAutoAddComposter;
@@ -269,11 +265,6 @@ public class ConfigFunctions extends ConfigBase {
             true,
             "Bows render pulling animation in inventory");
         enableFancySkulls = getBoolean("enableFancySkulls", catClient, true, "Skulls render 3D in inventory");
-        enablePlayerSkinOverlay = getBoolean(
-            "enablePlayerSkinOverlay",
-            catClient,
-            false,
-            "Allows use of 1.8 skin format, and Alex skins. Also includes some fixes from SkinPort. (Per SkinPort author's permission) Disable if skin is displaying oddly. Not compatible with OptiFine, use FastCraft instead.");
         enableExtraF3HTooltips = getBoolean(
             "enableExtraF3HTooltips",
             catClient,
@@ -350,21 +341,6 @@ public class ConfigFunctions extends ConfigBase {
                 }
             } else {
                 System.err.println("Shulker ban list entry \"" + itemName + "\" is formatted incorrectly!");
-            }
-        }
-
-        if (EtFuturumEarlyMixins.side == MixinEnvironment.Side.CLIENT && ConfigFunctions.enablePlayerSkinOverlay) {
-            if (ModsList.EARS.isLoaded() || ModsList.FOAMFIX.isLoaded()
-                || ModsList.SKINPORT.isLoaded()
-                || ModsList.MOREPLAYERMODELS.isLoaded()
-                || ModsList.DRAGON_BLOCK_C.isLoaded()
-                || FMLClientHandler.instance()
-                    .hasOptifine()) {
-                ConfigFunctions.enablePlayerSkinOverlay = false;
-                Logger.warn("Another skin backporting mod is in use, which introduce changes to player skins.");
-                Logger
-                    .warn("Either Ears, FoamFix, MorePlayerModels, SkinPort, Dragon Block C or OptiFine is installed.");
-                Logger.warn("Et Futurum Requiem's skin backport has been disabled to prevent conflicts.");
             }
         }
     }
