@@ -233,7 +233,6 @@ public class ServerEventHandler {
         playersClosedContainers.clear();
         armorTracker.clear();
         fallingConcreteBlocks.clear();
-        replacedWhileLoading.clear();
         droppedEntityItems.invalidateAll();
     }
 
@@ -496,14 +495,11 @@ public class ServerEventHandler {
 
     // Map of dim ID -> packed chunk coords
     private final Int2ObjectMap<LongSet> loadedChunks = new Int2ObjectLinkedOpenHashMap<>();
-    private final Map<Chunk, List<Entity>> replacedWhileLoading = new HashMap<>();
 
     @SubscribeEvent
     public void chunkLoad(ChunkEvent.Load event) {
         if (event.world.isRemote) return;
         getLongSet(event.world.provider.dimensionId).add(toLongCoords(event.getChunk()));
-        List<Entity> replaced = replacedWhileLoading.remove(event.getChunk());
-        if (replaced != null) replaced.forEach(event.getChunk()::removeEntity);
     }
 
     @SubscribeEvent
@@ -553,9 +549,7 @@ public class ServerEventHandler {
             if (chunkProv.chunkExists(chunkX, chunkZ)) {
                 Chunk chunk = chunkProv.loadChunk(chunkX, chunkZ);
                 chunk.addEntity(newEntity);
-                // The game is still going through the chunk's entities, removing one now would make it skip the next
-                replacedWhileLoading.computeIfAbsent(chunk, $ -> new ArrayList<>())
-                    .add(oldEntity);
+                chunk.removeEntity(oldEntity);
             }
         }
     }
@@ -1804,8 +1798,6 @@ public class ServerEventHandler {
                 if (ArrayUtils.contains(biomeTags, BiomeDictionary.Type.SNOWY)) {
                     EntityStray stray = new EntityStray(world);
                     replaceEntity(entity, stray, world, event);
-                    // Already in the world by the time this event fires
-                    entity.setDead();
                     stray.onSpawnWithEgg(null);
                     event.setResult(Result.DENY);
                 }
@@ -1821,7 +1813,6 @@ public class ServerEventHandler {
                         && ArrayUtils.contains(biomeTags, BiomeDictionary.Type.SANDY)) {
                         EntityHusk husk = new EntityHusk(world);
                         replaceEntity(entity, husk, world, event);
-                        entity.setDead();
                         husk.onSpawnWithEgg(null);
                         event.setResult(Result.DENY);
                     }
