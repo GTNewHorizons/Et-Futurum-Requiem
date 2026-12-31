@@ -7,6 +7,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntityBrewingStand;
 import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.event.ForgeEventFactory;
 
 import ganymedes01.etfuturum.ModItems;
 import ganymedes01.etfuturum.api.BrewingFuelRegistry;
@@ -67,9 +68,10 @@ public class TileEntityNewBrewingStand extends TileEntityBrewingStand {
 
     @Override
     protected void brewPotions() {
-        ItemStack[] before = new ItemStack[FUEL_SLOT];
-        for (int i = 0; i < before.length; i++) {
-            before[i] = ItemStack.copyItemStack(brewingItemStacks[i]);
+        ItemStack ingredient = ItemStack.copyItemStack(brewingItemStacks[INGREDIENT_SLOT]);
+        if (isDragonBreath(ingredient)) {
+            brewLingeringPotions();
+            return;
         }
 
         // Vanilla only asks canBrew() here if no other mod cancelled the brewing
@@ -78,20 +80,6 @@ public class TileEntityNewBrewingStand extends TileEntityBrewingStand {
         if (!couldBrew) {
             return;
         }
-        fuel--;
-
-        ItemStack ingredient = before[INGREDIENT_SLOT];
-        if (isDragonBreath(ingredient)) {
-            for (int i = 0; i < INGREDIENT_SLOT; i++) {
-                ItemStack potion = before[i];
-                if (potion != null && potion.getItem() instanceof ItemPotion
-                    && ItemPotion.isSplash(potion.getItemDamage())) {
-                    brewingItemStacks[i] = ModItems.LINGERING_POTION
-                        .newItemStack(potion.stackSize, potion.getItemDamage());
-                }
-            }
-        }
-
         if (ingredient.stackSize > 1 && ingredient.getItem()
             .hasContainerItem(ingredient)) {
             // Vanilla replaced the whole stack with one container item: drop that and put the rest back
@@ -99,7 +87,36 @@ public class TileEntityNewBrewingStand extends TileEntityBrewingStand {
             ingredient.stackSize--;
             brewingItemStacks[INGREDIENT_SLOT] = ingredient;
         }
+        finishBrewing();
+    }
 
+    /** Doesn't call vanilla, which would tell other mods that the brew is done before the potions are lingering */
+    private void brewLingeringPotions() {
+        if (ForgeEventFactory.onPotionAttemptBreaw(brewingItemStacks) || !canBrew()) {
+            return;
+        }
+        for (int i = 0; i < INGREDIENT_SLOT; i++) {
+            ItemStack potion = brewingItemStacks[i];
+            if (potion != null && potion.getItem() instanceof ItemPotion
+                && ItemPotion.isSplash(potion.getItemDamage())) {
+                brewingItemStacks[i] = ModItems.LINGERING_POTION.newItemStack(potion.stackSize, potion.getItemDamage());
+            }
+        }
+
+        ItemStack breath = brewingItemStacks[INGREDIENT_SLOT];
+        ItemStack bottle = breath.getItem()
+            .getContainerItem(breath);
+        if (--breath.stackSize > 0) {
+            dropItem(bottle);
+        } else {
+            brewingItemStacks[INGREDIENT_SLOT] = bottle;
+        }
+        ForgeEventFactory.onPotionBrewed(brewingItemStacks);
+        finishBrewing();
+    }
+
+    private void finishBrewing() {
+        fuel--;
         worldObj
             .playSound(xCoord, yCoord, zCoord, Reference.MCAssetVer + ":block.brewing_stand.brew", 1.0F, 1.0F, true);
     }
@@ -139,7 +156,7 @@ public class TileEntityNewBrewingStand extends TileEntityBrewingStand {
 
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return slot == FUEL_SLOT ? stack.getItem() == Items.blaze_powder : super.isItemValidForSlot(slot, stack);
+        return slot == FUEL_SLOT ? BrewingFuelRegistry.isFuel(stack) : super.isItemValidForSlot(slot, stack);
     }
 
     @Override
