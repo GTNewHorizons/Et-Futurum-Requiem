@@ -2,8 +2,6 @@ package ganymedes01.etfuturum.entities;
 
 import java.util.List;
 
-import net.minecraft.block.Block;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityFallingBlock;
 import net.minecraft.item.ItemStack;
@@ -16,30 +14,32 @@ import ganymedes01.etfuturum.ModBlocks;
 import ganymedes01.etfuturum.blocks.BlockPointedDripstone;
 import io.netty.buffer.ByteBuf;
 
+/// A whole stalactite that lost its support. Its position is the middle of the topmost piece, the rest hangs below.
 public class EntityFallingDripstone extends EntityFallingBlock implements IEntityAdditionalSpawnData {
 
-    private int fallHurtMax = 40;
-    private float fallHurtAmount = 4.0F;
-    private boolean hurtEntities = true;
+    private static final int MAX_DAMAGE = 40;
+
     private int count = 1;
 
     public EntityFallingDripstone(World world) {
         super(world);
+        this.field_145811_e/* block */ = ModBlocks.POINTED_DRIPSTONE.get();
     }
 
     public EntityFallingDripstone(World world, double x, double y, double z, int meta, int count) {
         super(world, x, y, z, ModBlocks.POINTED_DRIPSTONE.get(), meta);
-        this.count = count;
-        this.fallHurtAmount = Math.max(count, 6); // 1 HP per piece (min 6) per block fallen
-        // The entity is anchored to the topmost block and spans `count` blocks downward,
-        // so yOffset and size must be updated before setPosition recomputes the bounding box.
-        this.yOffset = count - 0.5F;
-        this.setSize(0.98F, count);
-        this.setPosition(x, y, z);
+        setCount(count);
     }
 
     public int getCount() {
         return count;
+    }
+
+    private void setCount(int count) {
+        this.count = Math.max(count, 1);
+        this.yOffset = this.count - 0.5F;
+        this.setSize(0.98F, this.count);
+        this.setPosition(this.posX, this.posY, this.posZ);
     }
 
     @Override
@@ -47,55 +47,42 @@ public class EntityFallingDripstone extends EntityFallingBlock implements IEntit
         this.prevPosX = this.posX;
         this.prevPosY = this.posY;
         this.prevPosZ = this.posZ;
-        ++this.field_145812_b; // fallTime
         this.motionY -= 0.04D;
         this.moveEntity(this.motionX, this.motionY, this.motionZ);
         this.motionX *= 0.98D;
         this.motionY *= 0.98D;
         this.motionZ *= 0.98D;
 
-        if (this.worldObj.isRemote) return;
+        // A portal can take it away while it moves, dropping it here as well would double it
+        if (this.worldObj.isRemote || this.isDead) return;
 
-        int x = MathHelper.floor_double(this.posX);
-        int y = MathHelper.floor_double(this.posY);
-        int z = MathHelper.floor_double(this.posZ);
+        int time = ++this.field_145812_b/* fallTime */;
+        boolean lost = time > 600 || time > 100 && (this.posY < 1 || this.posY > 256);
 
-        if (this.onGround) {
-            this.motionX *= 0.7D;
-            this.motionZ *= 0.7D;
-            this.motionY *= -0.5D;
-            dropItems();
-            this.setDead();
-        } else if ((this.field_145812_b > 100 && (y < 1 || y > 256)) || this.field_145812_b > 600) {
-            dropItems();
+        if (this.onGround || lost) {
+            for (int left = this.count; left > 0; left -= 64) {
+                this.entityDropItem(new ItemStack(ModBlocks.POINTED_DRIPSTONE.get(), Math.min(left, 64)), 0.5F);
+            }
             this.setDead();
         }
     }
 
-    private void dropItems() {
-        if (!this.field_145813_c) return; // shouldDropItem
-        Block block = ModBlocks.POINTED_DRIPSTONE.get();
-        this.entityDropItem(new ItemStack(block, this.count, block.damageDropped(this.field_145814_a)), 0.5F);
-    }
-
     @Override
     protected void fall(float distance) {
-        if (!this.hurtEntities || this.worldObj.isRemote) return;
         int blocks = MathHelper.ceiling_float_int(distance - 1.0F);
-        if (blocks <= 0) return;
+        if (this.worldObj.isRemote || blocks <= 0) return;
 
-        float baseDmg = Math.min(blocks * this.fallHurtAmount, this.fallHurtMax);
-        List<Entity> entities = this.worldObj.getEntitiesWithinAABBExcludingEntity(this, this.boundingBox);
-        for (Entity entity : entities) {
-            float dmg = baseDmg;
-            if (entity instanceof EntityLivingBase) {
-                ItemStack helmet = ((EntityLivingBase) entity).getEquipmentInSlot(4);
-                if (helmet != null) {
-                    dmg *= 0.75F; // helmet reduces damage by 1/4
-                    helmet.damageItem(2, (EntityLivingBase) entity); // 2× durability cost
-                }
+        // 1 HP per piece (at least 6) for each block fallen
+        float damage = Math.min(blocks * Math.max(this.count, 6), MAX_DAMAGE);
+
+        List<EntityLivingBase> hit = this.worldObj.getEntitiesWithinAABB(EntityLivingBase.class, this.boundingBox);
+        for (EntityLivingBase entity : hit) {
+            ItemStack helmet = entity.getEquipmentInSlot(4);
+            if (helmet != null) {
+                helmet.damageItem(2, entity);
+                if (helmet.stackSize <= 0) entity.setCurrentItemOrArmor(4, null);
             }
-            entity.attackEntityFrom(BlockPointedDripstone.STALACTITE_DAMAGE, dmg);
+            entity.attackEntityFrom(BlockPointedDripstone.STALACTITE_DAMAGE, helmet == null ? damage : damage * 0.75F);
         }
     }
 
@@ -106,30 +93,18 @@ public class EntityFallingDripstone extends EntityFallingBlock implements IEntit
 
     @Override
     public void readSpawnData(ByteBuf buf) {
-        this.count = buf.readInt();
-        this.yOffset = count - 0.5F;
-        this.setSize(0.98F, this.count);
-        // Realign the bounding box with the new yOffset
-        this.setPosition(this.posX, this.posY, this.posZ);
+        setCount(buf.readInt());
     }
 
     @Override
     protected void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        tag.setBoolean("HurtEntities", this.hurtEntities);
-        tag.setFloat("FallHurtAmount", this.fallHurtAmount);
-        tag.setInteger("FallHurtMax", this.fallHurtMax);
         tag.setInteger("Count", this.count);
     }
 
     @Override
     protected void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        this.hurtEntities = tag.getBoolean("HurtEntities");
-        this.fallHurtMax = tag.getInteger("FallHurtMax");
-        this.count = tag.getInteger("Count");
-        this.fallHurtAmount = Math.max(this.count, 6); // always derived from count
-        this.yOffset = count - 0.5F;
-        this.setSize(0.98F, this.count);
+        setCount(tag.getInteger("Count"));
     }
 }

@@ -5,6 +5,7 @@ import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockTorch;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
 import ganymedes01.etfuturum.EtFuturum;
 import ganymedes01.etfuturum.client.particle.CustomParticles;
@@ -21,39 +22,19 @@ public class BlockSoulTorch extends BlockTorch {
         setCreativeTab(EtFuturum.creativeTabBlocks);
     }
 
-    /**
-     * A randomly called display update to be able to add particles or other items for display
-     */
     @Override
     public void randomDisplayTick(World world, int x, int y, int z, Random rand) {
-        int l = world.getBlockMetadata(x, y, z);
-        double d0 = (float) x + 0.5F;
-        double d1 = (float) y + 0.7F;
-        double d2 = (float) z + 0.5F;
-        double d3 = 0.2199999988079071D;
-        double d4 = 0.27000001072883606D;
-
-        switch (l) {
-            case 1:
-                world.spawnParticle("smoke", d0 - d4, d1 + d3, d2, 0.0D, 0.0D, 0.0D);
-                CustomParticles.spawnSoulFlame(world, d0 - d4, d1 + d3, d2);
-                break;
-            case 2:
-                world.spawnParticle("smoke", d0 + d4, d1 + d3, d2, 0.0D, 0.0D, 0.0D);
-                CustomParticles.spawnSoulFlame(world, d0 + d4, d1 + d3, d2);
-                break;
-            case 3:
-                world.spawnParticle("smoke", d0, d1 + d3, d2 - d4, 0.0D, 0.0D, 0.0D);
-                CustomParticles.spawnSoulFlame(world, d0, d1 + d3, d2 - d4);
-                break;
-            case 4:
-                world.spawnParticle("smoke", d0, d1 + d3, d2 + d4, 0.0D, 0.0D, 0.0D);
-                CustomParticles.spawnSoulFlame(world, d0, d1 + d3, d2 + d4);
-                break;
-            default:
-                world.spawnParticle("smoke", d0, d1, d2, 0.0D, 0.0D, 0.0D);
-                CustomParticles.spawnSoulFlame(world, d0, d1, d2);
-                break;
-        }
+        ForgeDirection wall = switch (world.getBlockMetadata(x, y, z)) {
+            case 1 -> ForgeDirection.WEST;
+            case 2 -> ForgeDirection.EAST;
+            case 3 -> ForgeDirection.NORTH;
+            case 4 -> ForgeDirection.SOUTH;
+            default -> ForgeDirection.UNKNOWN; // stands on the floor
+        };
+        double flameX = x + 0.5D + wall.offsetX * 0.27D;
+        double flameY = y + (wall == ForgeDirection.UNKNOWN ? 0.7D : 0.92D);
+        double flameZ = z + 0.5D + wall.offsetZ * 0.27D;
+        world.spawnParticle("smoke", flameX, flameY, flameZ, 0.0D, 0.0D, 0.0D);
+        CustomParticles.spawnSoulFlame(world, flameX, flameY, flameZ);
     }
 }

@@ -52,7 +52,8 @@ public class MixinTileEntitySignRenderer {
     }
 
     @Inject(method = "renderTileEntityAt(Lnet/minecraft/tileentity/TileEntity;DDDF)V", at = @At("TAIL"))
-    private void renderBackText(TileEntity te, double x, double y, double z, float partialTicks, CallbackInfo ci) {
+    private void etfuturum$restoreFrontText(TileEntity te, double x, double y, double z, float partialTicks,
+        CallbackInfo ci) {
         if (!(te instanceof TileEntitySign sign) || !(te instanceof ISign iSign)) return;
 
         if (etfuturum$originalSignText != null) {
@@ -65,48 +66,30 @@ public class MixinTileEntitySignRenderer {
             sign.lineBeingEdited = etfuturum$originalLineBeingEdited;
             etfuturum$originalLineBeingEdited = -1;
         }
+    }
 
-        String[] backText = iSign.getSignText(false);
-        boolean standing = !iSign.isWallSign(te.getWorldObj(), te.xCoord, te.yCoord, te.zCoord);
+    /** The matrix is still set up for the front text here, so only step to the other face of the board. */
+    @Inject(
+        method = "renderTileEntityAt(Lnet/minecraft/tileentity/TileEntitySign;DDDF)V",
+        at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/GL11;glPopMatrix()V", ordinal = 1, remap = false))
+    private void etfuturum$renderBackText(TileEntitySign sign, double x, double y, double z, float partialTicks,
+        CallbackInfo ci) {
+        if (!(sign instanceof ISign iSign)) return;
 
-        GL11.glPushMatrix();
-        float f1 = 0.6666667F;
-
-        if (standing) {
-            GL11.glTranslatef((float) x + 0.5F, (float) y + 0.75F * f1, (float) z + 0.5F);
-            float f2 = te.getBlockMetadata() * 360 / 16.0F;
-            GL11.glRotatef(-f2, 0.0F, 1.0F, 0.0F);
-        } else {
-            int meta = te.getBlockMetadata();
-            float f3 = 0.0F;
-            if (meta == 2) f3 = 180.0F;
-            if (meta == 4) f3 = 90.0F;
-            if (meta == 5) f3 = -90.0F;
-            GL11.glTranslatef((float) x + 0.5F, (float) y + 0.75F * f1, (float) z + 0.5F);
-            GL11.glRotatef(-f3, 0.0F, 1.0F, 0.0F);
-            GL11.glTranslatef(0.0F, -0.3125F, -0.4375F);
-        }
-
-        float f3 = 0.016666668F * f1;
-        GL11.glTranslatef(0.0F, 0.5F * f1, -0.07F * f1);
-        GL11.glScalef(f3, -f3, f3);
+        GL11.glTranslatef(0.0F, 0.0F, -8.4F);
         GL11.glRotatef(180.0F, 0.0F, 1.0F, 0.0F);
-        GL11.glNormal3f(0.0F, 0.0F, -1.0F * f3);
         GL11.glDepthMask(false);
-
-        FontRenderer fontrenderer = ((TileEntitySignRenderer) (Object) this).func_147498_b();
-        byte b0 = 0;
+        FontRenderer font = ((TileEntitySignRenderer) (Object) this).func_147498_b();
+        String[] backText = iSign.getSignText(false);
         for (int i = 0; i < backText.length; ++i) {
-            String s = backText[i];
-            if (i == sign.lineBeingEdited) {
-                s = "> " + s + "§r <";
+            String line = backText[i];
+            if (i == etfuturum$originalLineBeingEdited) {
+                line = "> " + line + "§r <";
             }
-            s = iSign.applyDyeBaseColor(s);
-            fontrenderer.drawString(s, -fontrenderer.getStringWidth(s) / 2, i * 10 - backText.length * 5, b0);
+            line = iSign.applyDyeBaseColor(line);
+            font.drawString(line, -font.getStringWidth(line) / 2, i * 10 - backText.length * 5, 0);
         }
-
         GL11.glDepthMask(true);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        GL11.glPopMatrix();
     }
 }
