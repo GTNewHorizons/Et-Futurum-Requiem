@@ -4,6 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.util.MathHelper;
 
+import com.cardinalstar.cubicchunks.world.ICubicWorld;
+
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import ganymedes01.etfuturum.compat.ModsList;
@@ -29,7 +31,13 @@ public class ChunkLoadingProgress {
         int y = MathHelper.floor_double(mc.thePlayer.posY) >> 4;
         int z = getPlayerChunkZ();
         if (!isChunkLoaded(x, z)) return false;
-        if (y < 0 || y >= mc.theWorld.getHeight() >> 4) return true;
+        if (ModsList.CUBIC_CHUNKS.isLoaded()) {
+            ICubicWorld world = (ICubicWorld) mc.theWorld;
+            if (y < world.getMinHeight() >> 4 || y >= world.getMaxHeight() >> 4) return true;
+            // The column can arrive before the player's cube
+            if (world.getCubeCache()
+                .getLoadedCube(x, y, z) == null) return false;
+        } else if (y < 0 || y >= mc.theWorld.getHeight() >> 4) return true;
         if (ModsList.ANGELICA.isLoaded()) return AngelicaTerrain.isReady(mc, x, y, z);
 
         boolean centerReady = false;
