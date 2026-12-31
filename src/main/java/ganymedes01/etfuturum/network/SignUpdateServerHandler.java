@@ -21,12 +21,12 @@ import ganymedes01.etfuturum.ducks.ISign;
  */
 public class SignUpdateServerHandler implements IMessageHandler<SignUpdateMessage, IMessage> {
 
-    private static final int MAX_LINE_LENGTH = 90;
     private static final int MAX_VISIBLE_CHARS = 15;
     private static final double MAX_EDIT_DISTANCE_SQ = 64.0D;
     // Formatting codes. Angelica also has them with a &, and \& there for a plain &
-    private static final Pattern INVISIBLE = Pattern
-        .compile("§.|\\\\(?=&)|&(#[0-9a-f]{6}|[0-9a-gk-oqruvz])", Pattern.CASE_INSENSITIVE);
+    private static final Pattern INVISIBLE = Pattern.compile(
+        "§.|\\\\(?=&.)|(?<!\\\\)&(#[0-9a-f]{6}|g(?=(&#[0-9a-f]{6}){2})|[0-9a-fk-oqruvz])",
+        Pattern.CASE_INSENSITIVE);
 
     @Override
     public IMessage onMessage(SignUpdateMessage message, MessageContext ctx) {
@@ -107,7 +107,7 @@ public class SignUpdateServerHandler implements IMessageHandler<SignUpdateMessag
             return false;
         }
         for (String line : lines) {
-            if (line == null || line.length() > MAX_LINE_LENGTH) {
+            if (line == null || line.length() > ISign.MAX_LINE_LENGTH) {
                 return false;
             }
             for (int i = 0; i < line.length(); i++) {

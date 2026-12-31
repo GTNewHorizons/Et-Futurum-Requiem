@@ -258,6 +258,7 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
             mixins.add("signs.MixinTileEntitySign");
             if (side == MixinEnvironment.Side.CLIENT) {
                 mixins.add("signs.MixinTileEntitySignRenderer");
+                mixins.add("signs.MixinS33PacketUpdateSign");
             }
         }
 
