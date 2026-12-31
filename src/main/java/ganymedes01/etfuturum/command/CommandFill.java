@@ -72,7 +72,7 @@ public class CommandFill extends CommandBase {
             fromZ = tmp;
         }
         World world = sender.getEntityWorld();
-        if (!world.checkChunksExist(fromX, fromY, fromZ, toX, toY, toZ)) {
+        if (fromY < 0 || toY > 255 || !world.checkChunksExist(fromX, fromY, fromZ, toX, toY, toZ)) {
             throw new CommandException("commands.etfuturum.fill.outOfWorld");
         }
         int volume = (toX - fromX + 1) * (toY - fromY + 1) * (toZ - fromZ + 1);
