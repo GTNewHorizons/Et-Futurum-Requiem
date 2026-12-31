@@ -39,9 +39,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EntityTrackerEntry;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
-import net.minecraft.entity.ai.EntityAIOpenDoor;
 import net.minecraft.entity.ai.EntityAITargetNonTamed;
-import net.minecraft.entity.ai.EntityAITasks.EntityAITaskEntry;
 import net.minecraft.entity.ai.EntityAITempt;
 import net.minecraft.entity.boss.EntityWither;
 import net.minecraft.entity.item.EntityBoat;
@@ -199,7 +197,6 @@ import ganymedes01.etfuturum.entities.EntityShulker;
 import ganymedes01.etfuturum.entities.EntityStray;
 import ganymedes01.etfuturum.entities.EntityTippedArrow;
 import ganymedes01.etfuturum.entities.EntityZombieVillager;
-import ganymedes01.etfuturum.entities.ai.EntityAIOpenCustomDoor;
 import ganymedes01.etfuturum.gamerule.DoWeatherCycle;
 import ganymedes01.etfuturum.gamerule.PlayersSleepingPercentage;
 import ganymedes01.etfuturum.gamerule.RandomTickSpeed;
@@ -1951,15 +1948,6 @@ public class ServerEventHandler {
         } else if (ConfigEntities.enableEndermite && event.entity instanceof EntityEnderman enderman) {
             enderman.targetTasks
                 .addTask(3, new EntityAINearestAttackableTarget(enderman, EntityEndermite.class, 100, false));
-        } else if (event.entity instanceof EntityVillager villager) {
-            for (Object obj : villager.tasks.taskEntries) {
-                EntityAITaskEntry entry = (EntityAITaskEntry) obj;
-                if (entry.action instanceof EntityAIOpenDoor) {
-                    villager.tasks.removeTask(entry.action);
-                    villager.tasks.addTask(entry.priority, new EntityAIOpenCustomDoor(villager, true));
-                    break;
-                }
-            }
         } else if (!event.world.isRemote && ModBlocks.CONCRETE_POWDER.isEnabled()
             && event.entity instanceof EntityFallingBlock
             && ((EntityFallingBlock) event.entity).field_145811_e/* blockObj */ == ModBlocks.CONCRETE_POWDER.get()) {

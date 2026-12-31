@@ -1,74 +1,48 @@
 package ganymedes01.etfuturum.world.generate.feature;
 
-import java.util.Iterator;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
-import net.minecraft.util.EnumFacing;
+import net.minecraft.init.Blocks;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityMobSpawner;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.WorldGenerator;
+import net.minecraftforge.common.util.ForgeDirection;
 
-import org.apache.commons.lang3.tuple.Pair;
-
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Lists;
+import com.gtnewhorizon.gtnhlib.blockpos.BlockPos;
+import com.gtnewhorizon.gtnhlib.noise.PerlinSampler;
 
 import ganymedes01.etfuturum.ModBlocks;
 import ganymedes01.etfuturum.api.mappings.RegistryMapping;
-import ganymedes01.etfuturum.core.utils.Utils;
-import ganymedes01.etfuturum.core.utils.helpers.BlockPos;
-import ganymedes01.etfuturum.core.utils.helpers.DoublePerlinNoiseSampler;
 
+/** A hollow ball made of three layers of blocks, usually with a crack in one side. */
 public class WorldGenGeode extends WorldGenerator {
 
-    private final int minGenOffset, maxGenOffset;// geodeFeatureConfig.minGenOffset geodeFeatureConfig.maxGenOffset
-    private final int invalidBlocksThreshold;// geodeFeatureConfig.invalidBlocksThreshold
-    private final int[] distributionPoints;// geodeFeatureConfig.distributionPoints
-    private final int[] outerWallDistance;// geodeFeatureConfig.outerWallDistance
-    private final double filling, innerLayer, middleLayer, outerLayer;// geodeLayerThicknessConfig filling innerLayer
-                                                                      // middleLayer outerLayer
-    private final int[] pointOffset;// geodeFeatureConfig.pointOffset
-    private final double generateCrackChance;// geodeCrackConfig.generateCrackChance
-    private final double baseCrackSize;// geodeCrackConfig.baseCrackSize
-    private final int crackPointOffset;// geodeCrackConfig.crackPointOffset
-    private final double noiseMultiplier;// geodeFeatureConfig.noiseMultiplier
-    private final double buddingAmethystChance;// Formerly known as geodeFeatureConfig.useAlternateLayer0Chance
-    private final double usePotentialPlacementsChance;// geodeFeatureConfig.usePotentialPlacementsChance
+    // Radius of the air, inner, middle and outer layer
+    private static final double[] SMALL_RADII = { 3.7, 4.8, 5.7, 6.5 };
+    private static final double[] LARGE_RADII = { 5.1, 6.8, 8, 9.1 };
+
+    // North, west, north-west and south-east, all slightly downwards
+    private static final double[][] CRACK_DIRECTIONS = { { 0, -0.15, -1 }, { -1, -0.15, 0 }, { -0.71, -0.15, -0.71 },
+        { 0.71, -0.15, 0.71 } };
+
+    // The noise makes the radius up to this much larger or smaller, 0.5 is 50%
+    private static final double NOISE_STRENGTH = 0.5;
+    private static final double NOISE_SCALE = 0.1;
+
+    private final PerlinSampler noise = new PerlinSampler();
 
     private final RegistryMapping<Block> outerBlock;
     private final RegistryMapping<Block> middleBlock;
-    private final List<Block> budBlocks;
     private final Block innerBlock;
     private final Block innerBuddingBlock;
-
-    public WorldGenGeode(RegistryMapping<Block> outerBlock, RegistryMapping<Block> middleBlock, Block innerBlock,
-        Block innerBuddingBlock, Block bud1, Block bud2) {
-        this(
-            -16,
-            16,
-            1,
-            new int[] { 3, 4 },
-            new int[] { 4, 5, 6 },
-            1.7D,
-            2.2D,
-            3.2D,
-            4.2D,
-            new int[] { 1, 2 },
-            0.95D,
-            2.0D,
-            2,
-            0.05D,
-            0.083D,
-            0.35D,
-            outerBlock,
-            middleBlock,
-            innerBlock,
-            innerBuddingBlock,
-            bud1,
-            bud2);
-    }
+    private final Block bud1;
+    private final Block bud2;
 
     public WorldGenGeode(RegistryMapping<Block> outerBlock, RegistryMapping<Block> middleBlock) {
         this(
@@ -80,221 +54,120 @@ public class WorldGenGeode extends WorldGenerator {
             ModBlocks.AMETHYST_CLUSTER_2.get());
     }
 
-    private WorldGenGeode(int minOffset, int maxOffset, int invalidMax, int[] distPoints, int[] outerWallDist,
-        double fill, double inner, double middle, double outer, int[] pointOff, double crackChance, double baseCrack,
-        int crackPointOff, double noiseAmp, double budChance, double potentialPlaceChance,
-        RegistryMapping<Block> outerBlock, RegistryMapping<Block> middleBlock, Block innerBlock,
+    public WorldGenGeode(RegistryMapping<Block> outerBlock, RegistryMapping<Block> middleBlock, Block innerBlock,
         Block innerBuddingBlock, Block bud1, Block bud2) {
         this.outerBlock = outerBlock;
         this.middleBlock = middleBlock;
         this.innerBlock = innerBlock;
         this.innerBuddingBlock = innerBuddingBlock;
-
-        budBlocks = ImmutableList.of(bud1, bud2);
-
-        minGenOffset = minOffset;
-        maxGenOffset = maxOffset;
-        invalidBlocksThreshold = invalidMax;
-        distributionPoints = distPoints;
-        outerWallDistance = outerWallDist;
-        filling = fill;
-        innerLayer = inner;
-        middleLayer = middle;
-        outerLayer = outer;
-        pointOffset = pointOff;
-        generateCrackChance = crackChance;
-        baseCrackSize = baseCrack;
-        crackPointOffset = crackPointOff;
-        noiseMultiplier = noiseAmp;
-        buddingAmethystChance = budChance;
-        usePotentialPlacementsChance = potentialPlaceChance;
+        this.bud1 = bud1;
+        this.bud2 = bud2;
     }
 
-    /**
-     * This is used when generating amethyst so it doesn't generate in the middle of the air, ocean, hanging in trees,
-     * etc.
-     */
+    @Override
+    public boolean generate(World world, Random rand, int x, int y, int z) {
+        // The middle of the ball is the average of 3 or 4 points, of which only one may be outside rock
+        int points = 3 + rand.nextInt(2);
+        int invalidPoints = 0;
+        double middleX = 0;
+        double middleY = 0;
+        double middleZ = 0;
+        for (int i = 0; i < points; i++) {
+            int pointX = 4 + rand.nextInt(3);
+            int pointY = 4 + rand.nextInt(3);
+            int pointZ = 4 + rand.nextInt(3);
+            if (isInvalidCorner(world, x + pointX, y + pointY, z + pointZ) && ++invalidPoints > 1) {
+                return false;
+            }
+            middleX += (double) pointX / points;
+            middleY += (double) pointY / points;
+            middleZ += (double) pointZ / points;
+        }
+        double[] radii = points == 3 ? SMALL_RADII : LARGE_RADII;
+        double[] crack = rand.nextInt(100) < 95 ? CRACK_DIRECTIONS[rand.nextInt(CRACK_DIRECTIONS.length)] : null;
+
+        // Each geode uses a random part of the noise, clear of the seams it has at 0 and 256
+        double noiseX = 10 + 50 * rand.nextDouble();
+        double noiseY = 10 + 50 * rand.nextDouble();
+        double noiseZ = 10 + 50 * rand.nextDouble();
+
+        List<BlockPos> buddingBlocks = new ArrayList<>();
+        // Bumps outside this range are cut off. The air inside never gets that far
+        for (int offsetX = -8; offsetX <= 16; offsetX++) {
+            for (int offsetZ = -8; offsetZ <= 16; offsetZ++) {
+                for (int offsetY = -8; offsetY <= 16; offsetY++) {
+                    double fromMiddleX = offsetX - middleX;
+                    double fromMiddleY = offsetY - middleY;
+                    double fromMiddleZ = offsetZ - middleZ;
+                    double bend = noise.sample(
+                        noiseX + offsetX * NOISE_SCALE,
+                        noiseY + offsetY * NOISE_SCALE,
+                        noiseZ + offsetZ * NOISE_SCALE);
+                    double distance = length(fromMiddleX, fromMiddleY, fromMiddleZ) / (1 + NOISE_STRENGTH * bend);
+                    if (distance > radii[3]) {
+                        continue;
+                    }
+                    int blockX = x + offsetX;
+                    int blockY = y + offsetY;
+                    int blockZ = z + offsetZ;
+                    if (distance <= radii[0]
+                        || crack != null && isInCrack(crack, fromMiddleX, fromMiddleY, fromMiddleZ)) {
+                        replaceBlock(world, blockX, blockY, blockZ, Blocks.air, 0);
+                    } else if (distance <= radii[1]) {
+                        if (rand.nextFloat() >= 0.083F) {
+                            replaceBlock(world, blockX, blockY, blockZ, innerBlock, 0);
+                        } else if (replaceBlock(world, blockX, blockY, blockZ, innerBuddingBlock, 0)) {
+                            buddingBlocks.add(new BlockPos(blockX, blockY, blockZ));
+                        }
+                    } else {
+                        RegistryMapping<Block> shell = distance <= radii[2] ? middleBlock : outerBlock;
+                        replaceBlock(world, blockX, blockY, blockZ, shell.getObject(), shell.getMeta());
+                    }
+                }
+            }
+        }
+
+        for (BlockPos pos : buddingBlocks) {
+            if (rand.nextFloat() < 0.35F) {
+                placeBud(world, rand, pos);
+            }
+        }
+        return true;
+    }
+
+    /** True if the block is not solid, opaque rock */
     protected boolean isInvalidCorner(World world, int x, int y, int z) {
         Block block = world.getBlock(x, y, z);
         return block.getMaterial() != Material.rock || !block.isOpaqueCube();
     }
 
-    /**
-     * Geode code from 1.17, ported to 1.7.10 by Roadhog360, with help of embeddedt to port the noise samplers by using
-     * Trove instead of FastUtil where applicable.
-     * Note: Original variable locations are left as comments above the respective variable to make it easier to
-     * backtrack through the vanilla 1.17 code.
-     * Some of them use a number provider to do .get to get a number in the range. If this would get two numbers I used
-     * nextBoolean() instead to be faster.
-     */
-    @Override
-    public boolean generate(World world, Random random, int x, int y, int z) {
-        BlockPos blockPos = new BlockPos(x, y, z);
-        List<Pair<BlockPos, Integer>> list = Lists.newLinkedList();
-        int distPoint = Utils.getRandom(distributionPoints, random);
-        DoublePerlinNoiseSampler doublePerlinNoiseSampler = DoublePerlinNoiseSampler.create(random, -4, 1.0D);// Somehow
-                                                                                                              // this
-                                                                                                              // was
-                                                                                                              // (double[])(1.0D)
-                                                                                                              // which
-                                                                                                              // doesn't
-                                                                                                              // make
-                                                                                                              // sense.
-                                                                                                              // Decompiler
-                                                                                                              // weirdism?
-        List<BlockPos> list2 = Lists.newLinkedList();
-        double outerWallMaxDiv = (double) distPoint / (double) outerWallDistance[outerWallDistance.length - 1];
-        double fillingSqrt = 1.0D / Math.sqrt(filling);
-        double innerLayerSqrt = 1.0D / Math.sqrt(innerLayer + outerWallMaxDiv);
-        double middleLayerSqrt = 1.0D / Math.sqrt(middleLayer + outerWallMaxDiv);
-        double outerLayerSqrt = 1.0D / Math.sqrt(outerLayer + outerWallMaxDiv);
-        double crackSize = 1.0D
-            / Math.sqrt(baseCrackSize + random.nextDouble() / 2.0D + (distPoint > 3 ? outerWallMaxDiv : 0.0D));
-        boolean generateCrack = (double) random.nextFloat() < generateCrackChance;
-        int m = 0;
+    /** The crack is a cone from the middle outwards, about 39 degrees to each side and 45 degrees up and down */
+    private static boolean isInCrack(double[] direction, double x, double y, double z) {
+        return x * direction[0] + y * direction[1] + z * direction[2] > 0.78 * length(x, 0.8 * y, z);
+    }
 
-        int s;
-        BlockPos blockPos6;
-        for (int r = 0; r < distPoint; ++r) {
-            s = Utils.getRandom(outerWallDistance, random);
-            int p = Utils.getRandom(outerWallDistance, random);
-            int q = Utils.getRandom(outerWallDistance, random);
-            blockPos6 = blockPos.add(s, p, q);
-            if (isInvalidCorner(world, blockPos6.getX(), blockPos6.getY(), blockPos6.getZ())) {
-                ++m;
-                if (m > invalidBlocksThreshold) {
-                    return false; // Comment this line to disable the valid generation check for testing purposes.
-                }
-            }
+    private static double length(double x, double y, double z) {
+        return Math.sqrt(x * x + y * y + z * z);
+    }
 
-            list.add(Pair.of(blockPos6, Utils.getRandom(pointOffset, random)));
-        }
+    /** Leaves unbreakable blocks, containers and mob spawners alone. Returns whether the block was placed */
+    private static boolean replaceBlock(World world, int x, int y, int z, Block block, int meta) {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (tile instanceof IInventory || tile instanceof TileEntityMobSpawner) return false;
+        // Air also updates its neighbours, so that water next to the crack starts to flow
+        int flags = block == Blocks.air ? 3 : 2;
+        return world.getBlock(x, y, z)
+            .getBlockHardness(world, x, y, z) >= 0 && world.setBlock(x, y, z, block, meta, flags);
+    }
 
-        if (generateCrack) {
-            s = distPoint * 2 + 1;
-            switch (random.nextInt(4)) {
-                case 0:
-                    list2.add(blockPos.add(s, 7, 0));
-                    list2.add(blockPos.add(s, 5, 0));
-                    list2.add(blockPos.add(s, 1, 0));
-                    break;
-                case 1:
-                    list2.add(blockPos.add(0, 7, s));
-                    list2.add(blockPos.add(0, 5, s));
-                    list2.add(blockPos.add(0, 1, s));
-                    break;
-                case 2:
-                    list2.add(blockPos.add(s, 7, s));
-                    list2.add(blockPos.add(s, 5, s));
-                    list2.add(blockPos.add(s, 1, s));
-                    break;
-                case 3:
-                    list2.add(blockPos.add(0, 7, 0));
-                    list2.add(blockPos.add(0, 5, 0));
-                    list2.add(blockPos.add(0, 1, 0));
-                    break;
-            }
-        }
-
-        List<BlockPos> buddingList = Lists.newArrayList();
-        Iterator<BlockPos> var48 = BlockPos
-            .iterate(
-                blockPos.add(minGenOffset, minGenOffset, minGenOffset),
-                blockPos.add(maxGenOffset, maxGenOffset, maxGenOffset))
-            .iterator();
-
-        Block budBlock;
-        while (true) {
-            double currentLayerSqrt;
-            double v;
-            BlockPos blockPos3;
-            do {
-                if (!var48.hasNext()) {
-
-                    for (BlockPos buddingPos : buddingList) {
-                        budBlock = Utils.getRandom(budBlocks, random);
-                        EnumFacing[] directions = Utils.ENUM_FACING_VALUES;
-
-                        for (EnumFacing budFacing : directions) {
-                            BlockPos budPos = buddingPos.offset(budFacing);
-
-                            if (world.isAirBlock(budPos.getX(), budPos.getY(), budPos.getZ())) {
-                                world.setBlock(
-                                    budPos.getX(),
-                                    budPos.getY(),
-                                    budPos.getZ(),
-                                    budBlock,
-                                    (random.nextBoolean() ? 0 : 6)/* picks a random bud size */ + budFacing.ordinal(),
-                                    2);
-                                break;
-                            }
-                        }
-                    }
-
-                    return true;
-                }
-
-                blockPos3 = var48.next();
-                double t = doublePerlinNoiseSampler.sample(blockPos3.getX(), blockPos3.getY(), blockPos3.getZ())
-                    * noiseMultiplier;
-                currentLayerSqrt = 0.0D;
-                v = 0.0D;
-
-                Iterator<Pair<BlockPos, Integer>> var40;
-                Pair<BlockPos, Integer> pair;
-                for (var40 = list.iterator(); var40.hasNext(); currentLayerSqrt += Utils
-                    .invSqrt(blockPos3.getSquaredDistance(pair.getLeft()) + (double) pair.getRight()) + t) {
-                    pair = var40.next();
-                } // Almost deleted this code for being unused, but the variable in the for loop is vital to later parts
-                  // of the code.
-
-                BlockPos blockPos4;
-                Iterator<BlockPos> var41;
-                for (var41 = list2.iterator(); var41
-                    .hasNext(); v += Utils.invSqrt(blockPos3.getSquaredDistance(blockPos4) + (double) crackPointOffset)
-                        + t) {
-                    blockPos4 = var41.next();
-                } // Almost deleted this code for being unused, but the variable in the for loop is vital to later parts
-                  // of the code.
-            } while (currentLayerSqrt < outerLayerSqrt);
-
-            if (world.getBlock(blockPos3.getX(), blockPos3.getY(), blockPos3.getZ())
-                .getBlockHardness(world, blockPos3.getX(), blockPos3.getY(), blockPos3.getZ()) != -1) {
-                if (generateCrack && v >= crackSize && currentLayerSqrt < fillingSqrt) {
-                    world.setBlockToAir(blockPos3.getX(), blockPos3.getY(), blockPos3.getZ());
-                } else if (currentLayerSqrt >= fillingSqrt) {
-                    world.setBlockToAir(blockPos3.getX(), blockPos3.getY(), blockPos3.getZ());// FillingProvider
-                    // Fun fact, comment out this line for some really odd shapes lol
-                } else if (currentLayerSqrt >= innerLayerSqrt) {
-                    boolean bl2 = (double) random.nextFloat() < this.buddingAmethystChance;
-                    if (bl2) {
-                        world.setBlock(blockPos3.getX(), blockPos3.getY(), blockPos3.getZ(), innerBuddingBlock);// AlternateInnerLayerProvider
-                    } else {
-                        world.setBlock(blockPos3.getX(), blockPos3.getY(), blockPos3.getZ(), innerBlock);// InnerLayerProvider
-                    }
-
-                    // This boolean is always true and !true == false
-                    if ((/* !geodeFeatureConfig.placementsRequireLayer0Alternate || */bl2)
-                        && (double) random.nextFloat() < usePotentialPlacementsChance) {
-                        buddingList.add(new BlockPos(blockPos3));
-                    }
-                } else if (currentLayerSqrt >= middleLayerSqrt) {
-                    world.setBlock(
-                        blockPos3.getX(),
-                        blockPos3.getY(),
-                        blockPos3.getZ(),
-                        middleBlock.getObject(),
-                        middleBlock.getMeta(),
-                        2);// MiddleLayerProvider also TODO I need to make this layer configurable
-                } else if (currentLayerSqrt >= outerLayerSqrt) {
-                    world.setBlock(
-                        blockPos3.getX(),
-                        blockPos3.getY(),
-                        blockPos3.getZ(),
-                        outerBlock.getObject(),
-                        outerBlock.getMeta(),
-                        2);// OuterLayerProvider
-                }
+    private void placeBud(World world, Random rand, BlockPos buddingBlock) {
+        for (ForgeDirection side : ForgeDirection.VALID_DIRECTIONS) {
+            BlockPos pos = buddingBlock.offset(side);
+            if (world.isAirBlock(pos.x, pos.y, pos.z)) {
+                Block bud = rand.nextBoolean() ? bud1 : bud2;
+                int size = rand.nextBoolean() ? 6 : 0;
+                world.setBlock(pos.x, pos.y, pos.z, bud, side.ordinal() + size, 2);
+                return;
             }
         }
     }

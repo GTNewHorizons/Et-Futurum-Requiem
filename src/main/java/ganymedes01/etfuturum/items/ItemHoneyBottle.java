@@ -1,6 +1,5 @@
 package ganymedes01.etfuturum.items;
 
-import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.EnumAction;
@@ -14,32 +13,28 @@ public class ItemHoneyBottle extends BaseItem {
         setNames("honey_bottle");
         setContainerItem(Items.glass_bottle);
         setMaxStackSize(16);
-        EntityXPOrb.getXPSplit(1);
     }
 
     @Override
-    public ItemStack onEaten(ItemStack p_77654_1_, World p_77654_2_, EntityPlayer p_77654_3_) {
-        if (!p_77654_3_.capabilities.isCreativeMode) {
-            --p_77654_1_.stackSize;
+    public ItemStack onEaten(ItemStack stack, World world, EntityPlayer player) {
+        if (!world.isRemote) {
+            player.removePotionEffect(Potion.poison.id);
         }
-
-        if (!p_77654_2_.isRemote) {
-            p_77654_3_.removePotionEffect(Potion.poison.id);
+        if (player.capabilities.isCreativeMode) {
+            return stack;
         }
-
-        if (!p_77654_3_.capabilities.isCreativeMode) {
-            if (p_77654_1_.stackSize <= 0) {
-                return new ItemStack(Items.glass_bottle);
-            }
-
-            p_77654_3_.inventory.addItemStackToInventory(new ItemStack(Items.glass_bottle));
+        ItemStack emptyBottle = new ItemStack(Items.glass_bottle);
+        if (--stack.stackSize <= 0) {
+            return emptyBottle;
         }
-
-        return p_77654_1_;
+        if (!player.inventory.addItemStackToInventory(emptyBottle) && !world.isRemote) {
+            player.dropPlayerItemWithRandomChoice(emptyBottle, false);
+        }
+        return stack;
     }
 
     @Override
-    public int getMaxItemUseDuration(ItemStack p_77626_1_) {
+    public int getMaxItemUseDuration(ItemStack stack) {
         return 32;
     }
 
