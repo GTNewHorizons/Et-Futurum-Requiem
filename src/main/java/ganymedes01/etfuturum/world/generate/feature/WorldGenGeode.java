@@ -154,8 +154,10 @@ public class WorldGenGeode extends WorldGenerator {
     private static boolean replaceBlock(World world, int x, int y, int z, Block block, int meta) {
         TileEntity tile = world.getTileEntity(x, y, z);
         if (tile instanceof IInventory || tile instanceof TileEntityMobSpawner) return false;
+        // Air also updates its neighbours, so that water next to the crack starts to flow
+        int flags = block == Blocks.air ? 3 : 2;
         return world.getBlock(x, y, z)
-            .getBlockHardness(world, x, y, z) >= 0 && world.setBlock(x, y, z, block, meta, 2);
+            .getBlockHardness(world, x, y, z) >= 0 && world.setBlock(x, y, z, block, meta, flags);
     }
 
     private void placeBud(World world, Random rand, BlockPos buddingBlock) {
