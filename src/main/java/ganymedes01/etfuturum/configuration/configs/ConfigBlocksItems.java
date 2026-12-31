@@ -134,6 +134,7 @@ public class ConfigBlocksItems extends ConfigBase {
     public static boolean enableGlowBerries;
     public static boolean enableSoulSoil;
     public static boolean enableSoulLighting;
+    public static boolean enableDripstone;
 
     // Wilds Update
     public static boolean enableMud;
@@ -261,6 +262,7 @@ public class ConfigBlocksItems extends ConfigBase {
             "This must be on for the basalt deltas biome to generate unless Netherlicious is installed.");
         enableGlowLichen = getBoolean("enableGlowLichen", catBlockNatural, true, "");
         enableGlowBerries = getBoolean("enableGlowBerries", catBlockNatural, true, "");
+        enableDripstone = getBoolean("enableDripstone", catBlockNatural, true, "");
         if (ConfigExperiments.enableCrimsonBlocks) {
             enableNetherwartBlock = true;
         }

@@ -10,6 +10,7 @@ import net.minecraftforge.common.util.Constants;
 
 import ganymedes01.etfuturum.lib.Reference;
 
+/** Kept for GuideNH, which asks it whether a player has slim arms. */
 public class PlayerModelManager {
 
     public static final String MODEL_KEY = Reference.MOD_ID + "_model";
