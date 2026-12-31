@@ -133,6 +133,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent.Action;
 import net.minecraftforge.event.entity.player.PlayerPickupXpEvent;
 import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.oredict.OreDictionary;
@@ -500,7 +501,7 @@ public class ServerEventHandler {
         if (event.isCanceled() || oldEntity.isDead) return;
 
         // A newly spawned entity is not in a chunk yet
-        if (!oldEntity.addedToChunk) {
+        if (!oldEntity.addedToChunk && !oldEntity.forceSpawn) {
             event.setCanceled(true);
             copyData(oldEntity, newEntity, afterCopy);
             world.spawnEntityInWorld(newEntity);
@@ -558,6 +559,16 @@ public class ServerEventHandler {
                 continue;
             }
             swapEntity(oldEntity, pending.replacement, pending.afterCopy, e.world);
+        }
+    }
+
+    @SubscribeEvent
+    public void forgetUnloadedEntities(ChunkEvent.Unload event) {
+        if (event.world.isRemote || pendingReplacements.isEmpty()) return;
+        // The chunk could load again before the world tick ends, with new copies of its entities
+        for (List<?> entities : event.getChunk().entityLists) {
+            pendingReplacements.keySet()
+                .removeAll(entities);
         }
     }
 
