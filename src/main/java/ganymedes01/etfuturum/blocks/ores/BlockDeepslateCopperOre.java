@@ -34,9 +34,9 @@ public class BlockDeepslateCopperOre extends BlockDeepslateOre implements IInitA
                 }
                 blockHardness = ConfigFunctions.useStoneHardnessForDeepslate ? block.getBlockHardness(world, 0, 0, 0)
                     : block.getBlockHardness(world, 0, 0, 0) * 1.5F;
-                blockResistance = block.getExplosionResistance(null, world, 0, 0, 0, 0, 0, 0); // Because the game
-                                                                                               // divides it by 5 for
-                                                                                               // some reason
+                blockResistance = block.getExplosionResistance(null, world, 0, 0, 0, 0, 0, 0) * 5; // Because the game
+                // divides it by 5 for
+                // some reason
             } catch (Exception ignored) {
                 setHarvestLevel("pickaxe", 1);
 

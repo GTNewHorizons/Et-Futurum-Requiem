@@ -30,7 +30,6 @@ public class BlockSmoker extends BaseFurnace {
         super(cooking);
         isCooking = cooking;
         this.setHardness(3.5F);
-        this.setResistance(3.5F);
         this.setLightLevel(cooking ? .875F : 0);
         this.setBlockName(Utils.getUnlocalisedName("smoker"));
         this.setCreativeTab(!cooking ? EtFuturum.creativeTabBlocks : null);

@@ -23,7 +23,6 @@ public class BlockLavaCauldron extends BlockCauldron {
         super();
         this.setStepSound(Blocks.cauldron.stepSound);
         this.setHardness(2);
-        this.setResistance(2);
         this.setLightLevel(1.0F);
         this.setBlockName(Utils.getUnlocalisedName("lava_cauldron"));
     }
@@ -74,25 +73,17 @@ public class BlockLavaCauldron extends BlockCauldron {
         }
         if (random.nextInt(100) == 0) {
             world.spawnParticle("lava", d0, y + 0.9375F, d1, 0.0D, 0.0D, 0.0D);
-            world.playSound(
-                x + .5,
-                y + 1,
-                z + 0.5,
-                "liquid.lavapop",
-                0.2F + random.nextFloat() * 0.2F,
-                0.9F + random.nextFloat() * 0.15F,
-                false);
+            playLavaSound(world, x, y, z, "liquid.lavapop", random);
         }
         if (random.nextInt(200) == 0) {
-            world.playSound(
-                x + .5,
-                y + 1,
-                z + 0.5,
-                "liquid.lava",
-                0.2F + random.nextFloat() * 0.2F,
-                0.9F + random.nextFloat() * 0.15F,
-                false);
+            playLavaSound(world, x, y, z, "liquid.lava", random);
         }
+    }
+
+    private static void playLavaSound(World world, int x, int y, int z, String sound, Random random) {
+        float volume = 0.2F + random.nextFloat() * 0.2F;
+        float pitch = 0.9F + random.nextFloat() * 0.15F;
+        world.playSound(x + 0.5D, y + 1, z + 0.5D, sound, volume, pitch, false);
     }
 
     @Override

@@ -14,7 +14,6 @@ public class BlockSoulSoil extends BaseBlock {
     public BlockSoulSoil() {
         super(Material.ground);
         setHardness(0.5F);
-        setResistance(0.5F);
         setNames("soul_soil");
         setBlockSound(ModSounds.soundSoulSoil);
         setHarvestLevel("shovel", 0);

@@ -64,7 +64,6 @@ public class BlockBarrel extends BlockContainer {
                 break;
             default:
                 this.setHardness(2.5F);
-                this.setResistance(2.5F);
                 break;
         }
 

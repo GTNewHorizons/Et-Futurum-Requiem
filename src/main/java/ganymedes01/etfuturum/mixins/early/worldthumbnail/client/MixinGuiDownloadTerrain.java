@@ -2,8 +2,10 @@ package ganymedes01.etfuturum.mixins.early.worldthumbnail.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiDownloadTerrain;
+import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.client.gui.GuiScreen;
 
+import org.lwjgl.input.Keyboard;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,6 +27,11 @@ public abstract class MixinGuiDownloadTerrain extends GuiScreen {
 
     @Unique
     private long etfu$openedAt;
+
+    @Inject(method = "keyTyped", at = @At("HEAD"))
+    private void etfu$openPauseMenu(char typedChar, int keyCode, CallbackInfo ci) {
+        if (keyCode == Keyboard.KEY_ESCAPE) mc.displayGuiScreen(new GuiIngameMenu());
+    }
 
     @Inject(method = "initGui", at = @At("HEAD"))
     private void etfu$beginDownloadTerrain(CallbackInfo ci) {

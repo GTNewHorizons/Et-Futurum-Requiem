@@ -14,7 +14,7 @@ public class BlockNetherite extends Block {
         super(Material.iron);
         setHarvestLevel("pickaxe", 3);
         setHardness(50F);
-        setResistance(1200F);
+        setResistance(2000F);
         Utils.setBlockSound(this, ModSounds.soundNetherite);
         setBlockTextureName("netherite_block");
         setBlockName(Utils.getUnlocalisedName("netherite_block"));

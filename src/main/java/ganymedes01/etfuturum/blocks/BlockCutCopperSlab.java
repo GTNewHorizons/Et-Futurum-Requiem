@@ -33,7 +33,7 @@ public class BlockCutCopperSlab extends BaseSlab implements IDegradable {
     public BlockCutCopperSlab(boolean isDouble, String... types) {
         super(isDouble, Material.iron, types);
         setHardness(3);
-        setResistance(6);
+        setResistance(10F);
         setHarvestLevel("pickaxe", 1);
         setBlockName(Utils.getUnlocalisedName("cut_copper_slab"));
         setBlockTextureName("cut_copper");

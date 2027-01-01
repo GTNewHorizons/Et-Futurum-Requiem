@@ -40,7 +40,7 @@ public class BlockGeneralModdedRawOre extends BaseSubtypesBlock implements IInit
         resistances = new float[ores.length];
         setNames("modded_raw_ore");
         setHardness(5);
-        setResistance(6);
+        setResistance(10F);
         setHarvestLevel("pickaxe", 1); // TODO: Config for this since some mods use different harvest levels for these
                                        // materials
     }
@@ -92,13 +92,11 @@ public class BlockGeneralModdedRawOre extends BaseSubtypesBlock implements IInit
                     setHarvestLevel("pickaxe", block.getHarvestLevel(stack.getItemDamage()), i);
                 }
                 hardnesses[i] = block.getBlockHardness(world, 0, 0, 0);
-                resistances[i] = block.getExplosionResistance(null, world, 0, 0, 0, 0, 0, 0) * 5; // Because the game
-                                                                                                  // divides it by 5 for
-                                                                                                  // some reason
+                resistances[i] = block.getExplosionResistance(null, world, 0, 0, 0, 0, 0, 0);
             } catch (Exception e) {
                 setHarvestLevel("pickaxe", 1, i);
                 hardnesses[i] = Blocks.iron_block.blockHardness;
-                resistances[i] = Blocks.iron_block.blockResistance;
+                resistances[i] = Blocks.iron_block.blockResistance / 5F;
             }
         }
         world.clearBlocksCache();

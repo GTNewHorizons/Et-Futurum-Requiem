@@ -42,7 +42,6 @@ import ganymedes01.etfuturum.client.particle.CustomParticles;
 import ganymedes01.etfuturum.client.sound.ModSounds;
 import ganymedes01.etfuturum.core.utils.Utils;
 import ganymedes01.etfuturum.entities.EntityFallingDripstone;
-import ganymedes01.etfuturum.lib.RenderIDs;
 
 public class BlockPointedDripstone extends Block {
 
@@ -122,7 +121,7 @@ public class BlockPointedDripstone extends Block {
         super(Material.rock);
         Utils.setBlockSound(this, ModSounds.soundPointedDripstone);
         this.setHardness(1.5F);
-        this.setResistance(3F);
+        this.setResistance(5F);
         this.setHarvestLevel("pickaxe", 0);
         this.setBlockName(Utils.getUnlocalisedName("pointed_dripstone"));
         this.setBlockTextureName("pointed_dripstone");
@@ -261,11 +260,13 @@ public class BlockPointedDripstone extends Block {
 
         this.collapsing = false;
 
-        // Let a merged stalagmite below turn back into a regular tip
-        world.notifyBlockOfNeighborChange(x, scanY, z, this);
-
         if (count > 0 && !world.isRemote) {
             world.spawnEntityInWorld(new EntityFallingDripstone(world, x + 0.5D, y + 0.5D, z + 0.5D, meta, count));
+        }
+
+        // Lets water flow in, and a merged stalagmite below turn back into a regular tip
+        for (int i = 0; i < count; i++) {
+            world.notifyBlocksOfNeighborChange(x, y - i, z, this);
         }
     }
 
@@ -366,7 +367,13 @@ public class BlockPointedDripstone extends Block {
 
     @Override
     public int getRenderType() {
-        return RenderIDs.POINTED_DRIPSTONE;
+        return 1;
+    }
+
+    /// Pistons break it.
+    @Override
+    public int getMobilityFlag() {
+        return 1;
     }
 
     @Override
