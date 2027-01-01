@@ -78,6 +78,12 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
 
         List<String> mixins = new ArrayList<>();
 
+        mixins.add("villagerdoors.MixinEntityAIDoorInteract");
+
+        if (side == MixinEnvironment.Side.CLIENT) {
+            mixins.add("signs.MixinTileEntitySignRenderer_WoodTexture");
+        }
+
         if (ConfigMixins.endPortalFix) {
             mixins.add("endportal.MixinBlockEndPortal");
         }
@@ -332,6 +338,11 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
             if (ConfigMixins.worldSaveThumbnails) {
                 mixins.add("worldthumbnail.client.MixinGuiSelectWorld");
                 mixins.add("worldthumbnail.client.MixinGuiSelectWorldList");
+            }
+
+            if (ConfigMixins.languageSearch) {
+                mixins.add("languagesearch.client.MixinGuiLanguage");
+                mixins.add("languagesearch.client.MixinGuiLanguage$MixinList");
             }
 
             if (ConfigMixins.modernLoadingScreen) {
