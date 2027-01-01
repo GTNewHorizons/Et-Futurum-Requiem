@@ -398,10 +398,24 @@ public class EntityFox extends EntityAnimal {
 
     @Override
     public boolean attackEntityAsMob(Entity target) {
-        float damage = (float) getEntityAttribute(SharedMonsterAttributes.attackDamage).getAttributeValue();
-        if (attackTime > 0 || !target.attackEntityFrom(DamageSource.causeMobDamage(this), damage)) return false;
+        if (attackTime > 0 || !(target instanceof EntityLivingBase prey)) return false;
+
+        float damage = (float) getEntityAttribute(SharedMonsterAttributes.attackDamage).getAttributeValue()
+            + EnchantmentHelper.getEnchantmentModifierLiving(this, prey);
+        int fireAspect = EnchantmentHelper.getFireAspectModifier(this);
+        // Before the bite, so that what it kills drops cooked meat
+        if (fireAspect > 0) prey.setFire(4 * fireAspect);
+        if (!prey.attackEntityFrom(DamageSource.causeMobDamage(this), damage)) return false;
+
         attackTime = 20;
         playFoxSound("bite");
+        double push = 0.5D * EnchantmentHelper.getKnockbackModifier(this, prey);
+        if (push > 0D) {
+            double yaw = Math.toRadians(rotationYaw);
+            prey.addVelocity(-Math.sin(yaw) * push, 0.1D, Math.cos(yaw) * push);
+        }
+        EnchantmentHelper.func_151384_a(prey, this); // what the prey wears, like Thorns
+        EnchantmentHelper.func_151385_b(this, prey); // what the fox holds, like Bane of Arthropods
         return true;
     }
 

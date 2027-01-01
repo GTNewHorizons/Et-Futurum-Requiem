@@ -3,6 +3,7 @@ package ganymedes01.etfuturum.client.renderer.entity;
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.ResourceLocation;
 
 import org.lwjgl.opengl.GL11;
@@ -28,7 +29,8 @@ public class RabbitRenderer extends RenderLiving {
     @Override
     protected ResourceLocation getEntityTexture(Entity entity) {
         EntityRabbit rabbit = (EntityRabbit) entity;
-        if ("Toast".equals(rabbit.getCustomNameTag())) return TOAST;
+        String name = EnumChatFormatting.getTextWithoutFormattingCodes(rabbit.getCustomNameTag());
+        if ("Toast".equals(name)) return TOAST;
         int type = rabbit.getRabbitType();
         return TEXTURES[type >= 0 && type < TEXTURES.length ? type : 0];
     }
