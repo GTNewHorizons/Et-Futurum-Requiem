@@ -136,6 +136,10 @@ subtitle.entity.player.hurt_sweet_berry_bush=Sweet Berry Bush hurts player
 subtitle.entity.fishing_bobber.throw=Casting out fishing line
 subtitle.entity.fishing_bobber.retrieve=Reeling in fishing line
 
+subtitle.entity.armor_stand.break=Block broken
+subtitle.entity.armor_stand.fall=Something falls
+subtitle.entity.armor_stand.hit=Block breaking
+subtitle.entity.armor_stand.place=Block placed
 subtitle.entity.item_frame.add_item=Item Frame filled
 subtitle.entity.item_frame.remove_item=Emptied Item Frame
 subtitle.entity.item_frame.rotate_item=Rotated framed item
@@ -183,6 +187,8 @@ subtitle.entity.fox.eat=Fox eats
 subtitle.entity.fox.hurt=Fox hurts
 subtitle.entity.fox.sniff=Fox sniffs
 subtitle.entity.fox.spit=Fox spits
+subtitle.entity.mooshroom.convert=Mooshroom transforms
+subtitle.entity.mooshroom.eat=Mooshroom eats
 
 subtitle.entity.boat.paddle_water=Paddles smack the water
 subtitle.entity.boat.paddle_land=Paddles hit the ground

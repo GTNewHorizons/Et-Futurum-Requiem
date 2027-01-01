@@ -1,117 +1,140 @@
 package ganymedes01.etfuturum.client.model;
 
+import net.minecraft.client.model.ModelBase;
+import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.entity.Entity;
 
+import org.lwjgl.opengl.GL11;
+
 import ganymedes01.etfuturum.client.OpenGLHelper;
 import ganymedes01.etfuturum.entities.EntityArmourStand;
+import ganymedes01.etfuturum.entities.EntityArmourStand.Part;
 
-public class ModelArmorStand extends ModelArmorStandArmor {
+/** The wood. RenderBiped hangs what is on the head and in the hand on bipedHead and bipedRightArm. */
+public class ModelArmorStand extends ModelBiped {
 
-    public ModelRenderer standRightSide;
-    public ModelRenderer standLeftSide;
-    public ModelRenderer standWaist;
-    public ModelRenderer standBase;
+    private final ModelRenderer neck;
+    private final ModelRenderer basePlate;
+    private boolean small;
 
     public ModelArmorStand() {
-        this(0.0F);
-    }
+        super(0F, 0F, 64, 64);
 
-    public ModelArmorStand(float size) {
-        super(size, 64, 64);
-        bipedHead = new ModelRenderer(this, 0, 0);
-        bipedHead.addBox(-1.0F, -7.0F, -1.0F, 2, 7, 2, size);
-        bipedHead.setRotationPoint(0.0F, 0.0F, 0.0F);
-        bipedBody = new ModelRenderer(this, 0, 26);
-        bipedBody.addBox(-6.0F, 0.0F, -1.5F, 12, 3, 3, size);
-        bipedBody.setRotationPoint(0.0F, 0.0F, 0.0F);
-        bipedRightArm = new ModelRenderer(this, 24, 0);
-        bipedRightArm.addBox(-2.0F, -2.0F, -1.0F, 2, 12, 2, size);
-        bipedRightArm.setRotationPoint(-5.0F, 2.0F, 0.0F);
-        bipedLeftArm = new ModelRenderer(this, 32, 16);
+        bipedHead = new WoodPart(0, 0, 0.75F); // empty, the neck is thinner than this when small
+        bipedHead.setRotationPoint(0F, 1F, 0F);
+        neck = new ModelRenderer(this, 0, 0);
+        neck.addBox(-1F, -7F, -1F, 2, 7, 2);
+
+        bipedBody = new WoodPart(0, 26, 0.5F);
+        bipedBody.addBox(-6F, 0F, -1.5F, 12, 3, 3);
+        bipedBody.setTextureOffset(16, 0)
+            .addBox(-3F, 3F, -1F, 2, 7, 2);
+        bipedBody.setTextureOffset(48, 16)
+            .addBox(1F, 3F, -1F, 2, 7, 2);
+        bipedBody.setTextureOffset(0, 48)
+            .addBox(-4F, 10F, -1F, 8, 2, 2);
+
+        bipedRightArm = new WoodPart(24, 0, 0.5F);
+        bipedRightArm.addBox(-2F, -2F, -1F, 2, 12, 2);
+        bipedRightArm.setRotationPoint(-5F, 2F, 0F);
+        bipedLeftArm = new WoodPart(32, 16, 0.5F);
         bipedLeftArm.mirror = true;
-        bipedLeftArm.addBox(0.0F, -2.0F, -1.0F, 2, 12, 2, size);
-        bipedLeftArm.setRotationPoint(5.0F, 2.0F, 0.0F);
-        bipedRightLeg = new ModelRenderer(this, 8, 0);
-        bipedRightLeg.addBox(-1.0F, 0.0F, -1.0F, 2, 11, 2, size);
-        bipedRightLeg.setRotationPoint(-1.9F, 12.0F, 0.0F);
-        bipedLeftLeg = new ModelRenderer(this, 40, 16);
+        bipedLeftArm.addBox(0F, -2F, -1F, 2, 12, 2);
+        bipedLeftArm.setRotationPoint(5F, 2F, 0F);
+
+        bipedRightLeg = new WoodPart(8, 0, 0.5F);
+        bipedRightLeg.addBox(-1F, 0F, -1F, 2, 11, 2);
+        bipedRightLeg.setRotationPoint(-1.9F, 12F, 0F);
+        bipedLeftLeg = new WoodPart(40, 16, 0.5F);
         bipedLeftLeg.mirror = true;
-        bipedLeftLeg.addBox(-1.0F, 0.0F, -1.0F, 2, 11, 2, size);
-        bipedLeftLeg.setRotationPoint(1.9F, 12.0F, 0.0F);
-        standRightSide = new ModelRenderer(this, 16, 0);
-        standRightSide.addBox(-3.0F, 3.0F, -1.0F, 2, 7, 2, size);
-        standRightSide.setRotationPoint(0.0F, 0.0F, 0.0F);
-        standRightSide.showModel = true;
-        standLeftSide = new ModelRenderer(this, 48, 16);
-        standLeftSide.addBox(1.0F, 3.0F, -1.0F, 2, 7, 2, size);
-        standLeftSide.setRotationPoint(0.0F, 0.0F, 0.0F);
-        standWaist = new ModelRenderer(this, 0, 48);
-        standWaist.addBox(-4.0F, 10.0F, -1.0F, 8, 2, 2, size);
-        standWaist.setRotationPoint(0.0F, 0.0F, 0.0F);
-        standBase = new ModelRenderer(this, 0, 32);
-        standBase.addBox(-6.0F, 11.0F, -6.0F, 12, 1, 12, size);
-        standBase.setRotationPoint(0.0F, 12.0F, 0.0F);
+        bipedLeftLeg.addBox(-1F, 0F, -1F, 2, 11, 2);
+        bipedLeftLeg.setRotationPoint(1.9F, 12F, 0F);
+
+        basePlate = new WoodPart(0, 32, 0.5F);
+        basePlate.addBox(-6F, -1F, -6F, 12, 1, 12);
+        basePlate.setRotationPoint(0F, 24F, 0F);
     }
 
     @Override
-    public void setRotationAngles(float p_78087_1_, float p_78087_2_, float p_78087_3_, float p_78087_4_,
-        float p_78087_5_, float p_78087_6_, Entity entity) {
-        super.setRotationAngles(p_78087_1_, p_78087_2_, p_78087_3_, p_78087_4_, p_78087_5_, p_78087_6_, entity);
+    public void render(Entity entity, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch,
+        float scale) {
+        setRotationAngles(limbSwing, limbSwingAmount, age, headYaw, headPitch, scale, entity);
+        EntityArmourStand stand = (EntityArmourStand) entity;
 
-        if (entity instanceof EntityArmourStand stand) {
-            bipedLeftArm.showModel = stand.getShowArms();
-            bipedRightArm.showModel = stand.getShowArms();
-            standBase.showModel = !stand.hasNoBasePlate();
-            bipedLeftLeg.setRotationPoint(1.9F, 12.0F, 0.0F);
-            bipedRightLeg.setRotationPoint(-1.9F, 12.0F, 0.0F);
-            standRightSide.rotateAngleX = 0.017453292F * stand.getBodyRotation()
-                .getX();
-            standRightSide.rotateAngleY = 0.017453292F * stand.getBodyRotation()
-                .getY();
-            standRightSide.rotateAngleZ = 0.017453292F * stand.getBodyRotation()
-                .getZ();
-            standLeftSide.rotateAngleX = 0.017453292F * stand.getBodyRotation()
-                .getX();
-            standLeftSide.rotateAngleY = 0.017453292F * stand.getBodyRotation()
-                .getY();
-            standLeftSide.rotateAngleZ = 0.017453292F * stand.getBodyRotation()
-                .getZ();
-            standWaist.rotateAngleX = 0.017453292F * stand.getBodyRotation()
-                .getX();
-            standWaist.rotateAngleY = 0.017453292F * stand.getBodyRotation()
-                .getY();
-            standWaist.rotateAngleZ = 0.017453292F * stand.getBodyRotation()
-                .getZ();
-            standBase.rotateAngleX = 0.0F;
-            standBase.rotateAngleY = 0.017453292F * -entity.rotationYaw;
-            standBase.rotateAngleZ = 0.0F;
+        GL11.glPushMatrix();
+        bipedHead.postRender(scale);
+        if (small) {
+            OpenGLHelper.scale(2F / 3F, 1F, 2F / 3F);
+        }
+        neck.render(scale);
+        GL11.glPopMatrix();
+
+        bipedBody.render(scale);
+        bipedRightLeg.render(scale);
+        bipedLeftLeg.render(scale);
+        if (stand.hasArms()) {
+            bipedRightArm.render(scale);
+            bipedLeftArm.render(scale);
+        }
+        if (!stand.hasNoBasePlate()) {
+            basePlate.render(scale);
         }
     }
 
     @Override
-    public void render(Entity p_78088_1_, float p_78088_2_, float p_78088_3_, float p_78088_4_, float p_78088_5_,
-        float p_78088_6_, float p_78088_7_) {
-        super.render(p_78088_1_, p_78088_2_, p_78088_3_, p_78088_4_, p_78088_5_, p_78088_6_, p_78088_7_);
-        OpenGLHelper.pushMatrix();
+    public void setRotationAngles(float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch,
+        float scale, Entity entity) {
+        EntityArmourStand stand = (EntityArmourStand) entity;
+        small = stand.isSmall();
+        pose(this, stand);
+        basePlate.rotateAngleY = (float) -Math.toRadians(stand.rotationYaw); // in line with the world
+    }
 
-        if (isChild) {
-            float f6 = 2.0F;
-            OpenGLHelper.scale(1.0F / f6, 1.0F / f6, 1.0F / f6);
-            OpenGLHelper.translate(0.0F, 24.0F * p_78088_7_, 0.0F);
-            standRightSide.render(p_78088_7_);
-            standLeftSide.render(p_78088_7_);
-            standWaist.render(p_78088_7_);
-            standBase.render(p_78088_7_);
-        } else {
-            if (p_78088_1_.isSneaking()) OpenGLHelper.translate(0.0F, 0.2F, 0.0F);
+    static void pose(ModelBiped model, EntityArmourStand stand) {
+        turn(model.bipedHead, stand, Part.HEAD);
+        turn(model.bipedBody, stand, Part.BODY);
+        turn(model.bipedLeftArm, stand, Part.LEFT_ARM);
+        turn(model.bipedRightArm, stand, Part.RIGHT_ARM);
+        turn(model.bipedLeftLeg, stand, Part.LEFT_LEG);
+        turn(model.bipedRightLeg, stand, Part.RIGHT_LEG);
+    }
 
-            standRightSide.render(p_78088_7_);
-            standLeftSide.render(p_78088_7_);
-            standWaist.render(p_78088_7_);
-            standBase.render(p_78088_7_);
+    private static void turn(ModelRenderer renderer, EntityArmourStand stand, Part part) {
+        renderer.rotateAngleX = (float) Math.toRadians(stand.getAngle(part, 0));
+        renderer.rotateAngleY = (float) Math.toRadians(stand.getAngle(part, 1));
+        renderer.rotateAngleZ = (float) Math.toRadians(stand.getAngle(part, 2));
+    }
+
+    /** Shrinks itself, and what RenderBiped hangs on it, on small stands. */
+    private class WoodPart extends ModelRenderer {
+
+        private final float smallScale;
+
+        private WoodPart(int textureX, int textureY, float smallScale) {
+            super((ModelBase) ModelArmorStand.this, textureX, textureY);
+            this.smallScale = smallScale;
         }
 
-        OpenGLHelper.popMatrix();
+        @Override
+        public void render(float scale) {
+            GL11.glPushMatrix();
+            shrink(scale);
+            super.render(scale);
+            GL11.glPopMatrix();
+        }
+
+        @Override
+        public void postRender(float scale) {
+            shrink(scale);
+            super.postRender(scale);
+        }
+
+        private void shrink(float scale) {
+            if (small) {
+                OpenGLHelper.translate(0F, 12F * scale, 0F);
+                OpenGLHelper.scale(smallScale, smallScale, smallScale);
+            }
+        }
     }
 }
