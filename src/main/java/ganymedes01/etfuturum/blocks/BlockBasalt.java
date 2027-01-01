@@ -25,7 +25,7 @@ public class BlockBasalt extends BlockRotatedPillar implements ISubBlocksBlock {
     public BlockBasalt() {
         super(Material.rock);
         setHardness(1.25F);
-        setResistance(4.2F);
+        setResistance(7F);
         setBlockName(Utils.getUnlocalisedName("basalt"));
         setBlockTextureName("basalt");
         setHarvestLevel("pickaxe", 0);

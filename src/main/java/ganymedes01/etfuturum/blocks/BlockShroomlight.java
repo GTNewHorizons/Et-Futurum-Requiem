@@ -11,7 +11,6 @@ public class BlockShroomlight extends BaseBlock {
         super(Material.gourd);
         setNames("shroomlight");
         setBlockSound(ModSounds.soundShroomlight);
-        setResistance(1);
         setHardness(1);
         setLightLevel(1);
     }

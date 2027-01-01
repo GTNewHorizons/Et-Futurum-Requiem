@@ -24,7 +24,6 @@ public class BlockCartographyTable extends Block {
         this.setStepSound(soundTypeWood);
         this.setHardness(2.5F);
         this.setHarvestLevel("axe", 0);
-        this.setResistance(2.5F);
         this.setBlockName(Utils.getUnlocalisedName("cartography_table"));
         this.setBlockTextureName("cartography_table");
         this.setCreativeTab(EtFuturum.creativeTabBlocks);

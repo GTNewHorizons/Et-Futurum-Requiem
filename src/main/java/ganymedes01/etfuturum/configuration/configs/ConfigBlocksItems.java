@@ -112,6 +112,7 @@ public class ConfigBlocksItems extends ConfigBase {
     public static boolean enable5;
     public static boolean enableBounce;
     public static boolean enableFlurry;
+    public static boolean enableRelic;
     public static boolean enableEnchantingTable;
     public static boolean enableAnvil;
     public static boolean enableComposter;
@@ -598,6 +599,11 @@ public class ConfigBlocksItems extends ConfigBase {
             "Appears in stronghold corridor and dungeon chests.");
         enableFlurry = getBoolean(
             "enableFlurry",
+            catItemMisc,
+            true,
+            "Appears in stronghold corridor and dungeon chests.");
+        enableRelic = getBoolean(
+            "enableRelic",
             catItemMisc,
             true,
             "Appears in stronghold corridor and dungeon chests.");

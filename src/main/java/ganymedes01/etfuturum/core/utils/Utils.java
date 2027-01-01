@@ -307,7 +307,7 @@ public class Utils {
 
     public static void copyAttribs(Block to, Block from) {
         to.setHardness(from.blockHardness);
-        to.setResistance(from.blockResistance);
+        to.setResistance(from.blockResistance / 3F); // setResistance multiplies by 3
         to.setStepSound(from.stepSound);
         to.setLightLevel(from.getLightValue() / 15F);
         to.setLightOpacity(from.getLightOpacity());

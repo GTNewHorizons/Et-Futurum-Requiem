@@ -45,7 +45,7 @@ public class BlockCopper extends BaseSubtypesBlock implements IDegradable {
             throw new IllegalArgumentException("Copper must have at least 8 variants! (4 waxable and 4 regular)");
         }
         setHardness(3);
-        setResistance(6);
+        setResistance(10F);
         setHarvestLevel("pickaxe", 1);
         setCreativeTab(EtFuturum.creativeTabBlocks);
         setBlockSound(ModSounds.soundCopper);

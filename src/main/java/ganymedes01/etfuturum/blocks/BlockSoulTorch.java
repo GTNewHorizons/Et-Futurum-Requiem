@@ -16,7 +16,7 @@ public class BlockSoulTorch extends BlockTorch {
     public BlockSoulTorch() {
         super();
         setStepSound(Block.soundTypeWood);
-        setLightLevel(0.666F);
+        setLightLevel(10 / 15F);
         setBlockName(Utils.getUnlocalisedName("soul_torch"));
         setBlockTextureName("soul_torch");
         setCreativeTab(EtFuturum.creativeTabBlocks);

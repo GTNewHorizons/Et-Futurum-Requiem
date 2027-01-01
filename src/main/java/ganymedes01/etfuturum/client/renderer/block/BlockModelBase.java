@@ -4,9 +4,11 @@ import net.minecraft.block.Block;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.IBlockAccess;
+import net.minecraftforge.common.util.ForgeDirection;
 
 import org.lwjgl.opengl.GL11;
 
@@ -14,6 +16,8 @@ import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
 import ganymedes01.etfuturum.client.OpenGLHelper;
 
 public abstract class BlockModelBase implements ISimpleBlockRenderingHandler {
+
+    protected static final float[] SIDE_SHADE = { 0.5F, 1.0F, 0.8F, 0.8F, 0.6F, 0.6F };
 
     private final int modelID;
     private boolean inventory3D = true;
@@ -66,20 +70,16 @@ public abstract class BlockModelBase implements ISimpleBlockRenderingHandler {
 
     protected void renderStandardInventoryCube(Block block, int meta, int modelId, RenderBlocks renderer, double minX,
         double minY, double minZ, double maxX, double maxY, double maxZ) {
-        final Tessellator tessellator = Tessellator.instance;
         renderer.setRenderBounds(minX, minY, minZ, maxX, maxY, maxZ);
-        tessellator.setNormal(0.0F, -1.0F, 0.0F);
-        renderer.renderFaceYNeg(block, 0.0D, 0.0D, 0.0D, renderer.getBlockIconFromSideAndMetadata(block, 0, meta));
-        tessellator.setNormal(0.0F, 1.0F, 0.0F);
-        renderer.renderFaceYPos(block, 0.0D, 0.0D, 0.0D, renderer.getBlockIconFromSideAndMetadata(block, 1, meta));
-        tessellator.setNormal(0.0F, 0.0F, -1.0F);
-        renderer.renderFaceZNeg(block, 0.0D, 0.0D, 0.0D, renderer.getBlockIconFromSideAndMetadata(block, 2, meta));
-        tessellator.setNormal(0.0F, 0.0F, 1.0F);
-        renderer.renderFaceZPos(block, 0.0D, 0.0D, 0.0D, renderer.getBlockIconFromSideAndMetadata(block, 3, meta));
-        tessellator.setNormal(-1.0F, 0.0F, 0.0F);
-        renderer.renderFaceXNeg(block, 0.0D, 0.0D, 0.0D, renderer.getBlockIconFromSideAndMetadata(block, 4, meta));
-        tessellator.setNormal(1.0F, 0.0F, 0.0F);
-        renderer.renderFaceXPos(block, 0.0D, 0.0D, 0.0D, renderer.getBlockIconFromSideAndMetadata(block, 5, meta));
+        for (int side = 0; side < 6; side++) {
+            renderInventoryFace(renderer, block, side, renderer.getBlockIconFromSideAndMetadata(block, side, meta));
+        }
+    }
+
+    protected void renderInventoryFace(RenderBlocks renderer, Block block, int side, IIcon icon) {
+        ForgeDirection direction = ForgeDirection.getOrientation(side);
+        Tessellator.instance.setNormal(direction.offsetX, direction.offsetY, direction.offsetZ);
+        drawFace(renderer, block, side, 0, 0, 0, icon);
     }
 
     @Override
@@ -495,327 +495,152 @@ public abstract class BlockModelBase implements ISimpleBlockRenderingHandler {
             0);
     }
 
-    /**
-     * Renders the YNeg face with proper shading like renderStandardBlock.
-     */
     public void renderFaceYNeg(RenderBlocks renderer, Block block, double dx, double dy, double dz) {
-        this.renderFaceYNeg(renderer, block, dx, dy, dz, 0, 0, 0);
+        renderFaceYNeg(renderer, block, dx, dy, dz, 0, 0, 0);
     }
 
     public void renderFaceYNeg(RenderBlocks renderer, Block block, double dx, double dy, double dz, double offx,
         double offy, double offz) {
-        renderFaceYNeg(
-            renderer,
-            block,
-            dx,
-            dy,
-            dz,
-            offx,
-            offy,
-            offz,
-            renderer.getBlockIcon(
-                block,
-                renderer.blockAccess,
-                MathHelper.floor_double(dx),
-                MathHelper.floor_double(dy),
-                MathHelper.floor_double(dz),
-                0));
+        renderFace(renderer, block, 0, dx, dy, dz, offx, offy, offz, null);
     }
 
-    /**
-     * Renders the YNeg face with proper shading like renderStandardBlock.
-     */
-    public void renderFaceYNeg(RenderBlocks renderer, Block block, double dx, double dy, double dz, double offx,
-        double offy, double offz, IIcon icon) {
-        final Tessellator tessellator = Tessellator.instance;
-        renderer.enableAO = false;
-
-        int x = MathHelper.floor_double(dx);
-        int y = MathHelper.floor_double(dy);
-        int z = MathHelper.floor_double(dz);
-
-        float f3 = 0.5F;
-        int l = block.getMixedBrightnessForBlock(renderer.blockAccess, x, y, z);
-        if (renderer.renderAllFaces || block.shouldSideBeRendered(renderer.blockAccess, x, y - 1, z, 0)) {
-            tessellator.setBrightness(
-                renderer.renderMinY + Math.abs(offy) > 0.0D ? l
-                    : block.getMixedBrightnessForBlock(renderer.blockAccess, x, MathHelper.floor_double(y - 1), z));
-            tessellator.setColorOpaque_F(f3, f3, f3);
-            renderer.renderFaceYNeg(block, dx + offx, dy + offy, dz + offz, icon);
-        }
-    }
-
-    /**
-     * Renders the YPos face with proper shading like renderStandardBlock.
-     */
     public void renderFaceYPos(RenderBlocks renderer, Block block, double dx, double dy, double dz) {
-        this.renderFaceYPos(renderer, block, dx, dy, dz, 0, 0, 0);
+        renderFaceYPos(renderer, block, dx, dy, dz, 0, 0, 0);
     }
 
     public void renderFaceYPos(RenderBlocks renderer, Block block, double dx, double dy, double dz, double offx,
         double offy, double offz) {
-        renderFaceYPos(
-            renderer,
-            block,
-            dx,
-            dy,
-            dz,
-            offx,
-            offy,
-            offz,
-            renderer.getBlockIcon(
-                block,
-                renderer.blockAccess,
-                MathHelper.floor_double(dx),
-                MathHelper.floor_double(dy),
-                MathHelper.floor_double(dz),
-                1));
+        renderFace(renderer, block, 1, dx, dy, dz, offx, offy, offz, null);
     }
 
-    /**
-     * Renders the YPos face with proper shading like renderStandardBlock.
-     */
-    public void renderFaceYPos(RenderBlocks renderer, Block block, double dx, double dy, double dz, double offx,
-        double offy, double offz, IIcon icon) {
-        final Tessellator tessellator = Tessellator.instance;
-        renderer.enableAO = false;
-
-        int x = MathHelper.floor_double(dx);
-        int y = MathHelper.floor_double(dy);
-        int z = MathHelper.floor_double(dz);
-
-        int m = block.colorMultiplier(renderer.blockAccess, x, y, z);
-        float f = (float) (m >> 16 & 255) / 255.0F;
-        float f1 = (float) (m >> 8 & 255) / 255.0F;
-        float f2 = (float) (m & 255) / 255.0F;
-
-        if (EntityRenderer.anaglyphEnable) {
-            float f3 = (f * 30.0F + f1 * 59.0F + f2 * 11.0F) / 100.0F;
-            float f4 = (f * 30.0F + f1 * 70.0F) / 100.0F;
-            float f5 = (f * 30.0F + f2 * 70.0F) / 100.0F;
-            f = f3;
-            f1 = f4;
-            f2 = f5;
-        }
-
-        float f4 = 1.0F;
-        float f7 = f4 * f;
-        float f8 = f4 * f1;
-        float f9 = f4 * f2;
-        int l = block.getMixedBrightnessForBlock(renderer.blockAccess, x, y, z);
-
-        if (renderer.renderAllFaces || block.shouldSideBeRendered(renderer.blockAccess, x, y + 1, z, 1)) {
-            tessellator.setBrightness(
-                renderer.renderMaxY - Math.abs(offy) < 1.0D ? l
-                    : block.getMixedBrightnessForBlock(renderer.blockAccess, x, y + 1, z));
-            tessellator.setColorOpaque_F(f7, f8, f9);
-            renderer.renderFaceYPos(block, dx + offx, dy + offy, dz + offz, icon);
-        }
-    }
-
-    /**
-     * Renders the ZNeg face with proper shading like renderStandardBlock.
-     */
     public void renderFaceZNeg(RenderBlocks renderer, Block block, double dx, double dy, double dz) {
-        this.renderFaceZNeg(renderer, block, dx, dy, dz, 0, 0, 0);
+        renderFaceZNeg(renderer, block, dx, dy, dz, 0, 0, 0);
     }
 
     public void renderFaceZNeg(RenderBlocks renderer, Block block, double dx, double dy, double dz, double offx,
         double offy, double offz) {
-        renderFaceZNeg(
-            renderer,
-            block,
-            dx,
-            dy,
-            dz,
-            offx,
-            offy,
-            offz,
-            renderer.getBlockIcon(
-                block,
-                renderer.blockAccess,
-                MathHelper.floor_double(dx),
-                MathHelper.floor_double(dy),
-                MathHelper.floor_double(dz),
-                2));
+        renderFace(renderer, block, 2, dx, dy, dz, offx, offy, offz, null);
     }
 
-    /**
-     * Renders the ZNeg face with proper shading like renderStandardBlock.
-     */
-    public void renderFaceZNeg(RenderBlocks renderer, Block block, double dx, double dy, double dz, double offx,
-        double offy, double offz, IIcon icon) {
-        final Tessellator tessellator = Tessellator.instance;
-        renderer.enableAO = false;
-
-        int x = MathHelper.floor_double(dx);
-        int y = MathHelper.floor_double(dy);
-        int z = MathHelper.floor_double(dz);
-
-        float f5 = 0.8F;
-        int l = block.getMixedBrightnessForBlock(renderer.blockAccess, x, y, z);
-
-        if (renderer.renderAllFaces || block.shouldSideBeRendered(renderer.blockAccess, x, y, z - 1, 2)) {
-            tessellator.setBrightness(
-                renderer.renderMinZ + Math.abs(offz) > 0.0D ? l
-                    : block.getMixedBrightnessForBlock(renderer.blockAccess, x, y, z - 1));
-            tessellator.setColorOpaque_F(f5, f5, f5);
-            renderer.renderFaceZNeg(block, dx + offx, dy + offy, dz + offz, icon);
-        }
-    }
-
-    /**
-     * Renders the ZPos face with proper shading like renderStandardBlock.
-     */
     public void renderFaceZPos(RenderBlocks renderer, Block block, double dx, double dy, double dz) {
-        this.renderFaceZPos(renderer, block, dx, dy, dz, 0, 0, 0);
+        renderFaceZPos(renderer, block, dx, dy, dz, 0, 0, 0);
     }
 
     public void renderFaceZPos(RenderBlocks renderer, Block block, double dx, double dy, double dz, double offx,
         double offy, double offz) {
-        renderFaceZPos(
-            renderer,
-            block,
-            dx,
-            dy,
-            dz,
-            offx,
-            offy,
-            offz,
-            renderer.getBlockIcon(
-                block,
-                renderer.blockAccess,
-                MathHelper.floor_double(dx),
-                MathHelper.floor_double(dy),
-                MathHelper.floor_double(dz),
-                3));
+        renderFace(renderer, block, 3, dx, dy, dz, offx, offy, offz, null);
     }
 
-    /**
-     * Renders the ZPos face with proper shading like renderStandardBlock.
-     */
-    public void renderFaceZPos(RenderBlocks renderer, Block block, double dx, double dy, double dz, double offx,
-        double offy, double offz, IIcon icon) {
-        final Tessellator tessellator = Tessellator.instance;
-        renderer.enableAO = false;
-
-        int x = MathHelper.floor_double(dx);
-        int y = MathHelper.floor_double(dy);
-        int z = MathHelper.floor_double(dz);
-
-        float f5 = 0.8F;
-        int l = block.getMixedBrightnessForBlock(renderer.blockAccess, x, y, z);
-
-        if (renderer.renderAllFaces || block.shouldSideBeRendered(renderer.blockAccess, x, y, z + 1, 3)) {
-            tessellator.setBrightness(
-                renderer.renderMaxZ - Math.abs(offz) < 1.0D ? l
-                    : block.getMixedBrightnessForBlock(renderer.blockAccess, x, y, z + 1));
-            tessellator.setColorOpaque_F(f5, f5, f5);
-            renderer.renderFaceZPos(block, dx + offx, dy + offy, dz + offz, icon);
-        }
-    }
-
-    /**
-     * Renders the XNeg face with proper shading like renderStandardBlock.
-     */
     public void renderFaceXNeg(RenderBlocks renderer, Block block, double dx, double dy, double dz) {
-        this.renderFaceXNeg(renderer, block, dx, dy, dz, 0, 0, 0);
+        renderFaceXNeg(renderer, block, dx, dy, dz, 0, 0, 0);
     }
 
     public void renderFaceXNeg(RenderBlocks renderer, Block block, double dx, double dy, double dz, double offx,
         double offy, double offz) {
-        renderFaceXNeg(
-            renderer,
-            block,
-            dx,
-            dy,
-            dz,
-            offx,
-            offy,
-            offz,
-            renderer.getBlockIcon(
-                block,
-                renderer.blockAccess,
-                MathHelper.floor_double(dx),
-                MathHelper.floor_double(dy),
-                MathHelper.floor_double(dz),
-                4));
+        renderFace(renderer, block, 4, dx, dy, dz, offx, offy, offz, null);
+    }
+
+    public void renderFaceXPos(RenderBlocks renderer, Block block, double dx, double dy, double dz) {
+        renderFaceXPos(renderer, block, dx, dy, dz, 0, 0, 0);
+    }
+
+    public void renderFaceXPos(RenderBlocks renderer, Block block, double dx, double dy, double dz, double offx,
+        double offy, double offz) {
+        renderFace(renderer, block, 5, dx, dy, dz, offx, offy, offz, null);
     }
 
     /**
-     * Renders the XNeg face with proper shading like renderStandardBlock.
+     * Draws one side of a block, shaded and lit like a block without smooth lighting. Only the top is tinted.
+     *
+     * @param icon null for the block's own texture
      */
-    public void renderFaceXNeg(RenderBlocks renderer, Block block, double dx, double dy, double dz, double offx,
+    public void renderFace(RenderBlocks renderer, Block block, int side, double dx, double dy, double dz, double offx,
         double offy, double offz, IIcon icon) {
-        final Tessellator tessellator = Tessellator.instance;
-        renderer.enableAO = false;
-
         int x = MathHelper.floor_double(dx);
         int y = MathHelper.floor_double(dy);
         int z = MathHelper.floor_double(dz);
+        if (icon == null) icon = renderer.getBlockIcon(block, renderer.blockAccess, x, y, z, side);
+        int color = side == 1 ? block.colorMultiplier(renderer.blockAccess, x, y, z) : 0xFFFFFF;
+        renderFace(renderer, block, side, dx, dy, dz, offx, offy, offz, icon, color, SIDE_SHADE[side], 0);
+    }
 
-        float f6 = 0.6F;
+    /**
+     * @param minLight the side is at least as bright as in this light level
+     */
+    protected void renderFace(RenderBlocks renderer, Block block, int side, double dx, double dy, double dz,
+        double offx, double offy, double offz, IIcon icon, int color, float shade, int minLight) {
+        renderer.enableAO = false;
 
-        int l = block.getMixedBrightnessForBlock(renderer.blockAccess, x, y, z);
+        ForgeDirection direction = ForgeDirection.getOrientation(side);
+        int x = MathHelper.floor_double(dx);
+        int y = MathHelper.floor_double(dy);
+        int z = MathHelper.floor_double(dz);
+        int nextX = x + direction.offsetX;
+        int nextY = y + direction.offsetY;
+        int nextZ = z + direction.offsetZ;
+        if (!renderer.renderAllFaces && !block.shouldSideBeRendered(renderer.blockAccess, nextX, nextY, nextZ, side)) {
+            return;
+        }
 
-        if (renderer.renderAllFaces || block.shouldSideBeRendered(renderer.blockAccess, x - 1, y, z, 4)) {
-            tessellator.setBrightness(
-                renderer.renderMinX + Math.abs(offx) > 0.0D ? l
-                    : block.getMixedBrightnessForBlock(renderer.blockAccess, x - 1, y, z));
-            tessellator.setColorOpaque_F(f6, f6, f6);
-            renderer.renderFaceXNeg(block, dx + offx, dy + offy, dz + offz, icon);
+        int light = isInsideBlock(renderer, side, offx, offy, offz)
+            ? block.getMixedBrightnessForBlock(renderer.blockAccess, x, y, z)
+            : block.getMixedBrightnessForBlock(renderer.blockAccess, nextX, nextY, nextZ);
+        if (EntityRenderer.anaglyphEnable) color = TextureUtil.updateAnaglyph(new int[] { color })[0];
+
+        final Tessellator tessellator = Tessellator.instance;
+        tessellator.setBrightness(brightenTo(minLight, light));
+        tessellator.setColorOpaque_F(
+            shade * ((color >> 16 & 255) / 255.0F),
+            shade * ((color >> 8 & 255) / 255.0F),
+            shade * ((color & 255) / 255.0F));
+        drawFace(renderer, block, side, dx + offx, dy + offy, dz + offz, icon);
+    }
+
+    /** Sides that don't touch the next block use the light of their own block. */
+    private static boolean isInsideBlock(RenderBlocks renderer, int side, double offx, double offy, double offz) {
+        switch (side) {
+            case 0:
+                return renderer.renderMinY + Math.abs(offy) > 0;
+            case 1:
+                return renderer.renderMaxY - Math.abs(offy) < 1;
+            case 2:
+                return renderer.renderMinZ + Math.abs(offz) > 0;
+            case 3:
+                return renderer.renderMaxZ - Math.abs(offz) < 1;
+            case 4:
+                return renderer.renderMinX + Math.abs(offx) > 0;
+            default:
+                return renderer.renderMaxX - Math.abs(offx) < 1;
         }
     }
 
-    /**
-     * Renders the XPos face with proper shading like renderStandardBlock.
-     */
-    public void renderFaceXPos(RenderBlocks renderer, Block block, double dx, double dy, double dz) {
-        this.renderFaceXPos(renderer, block, dx, dy, dz, 0, 0, 0);
+    protected static int brightenTo(int minLight, int brightness) {
+        // Max value is 240 because 15 (max light value) * 16 = 240
+        int sky = MathHelper.clamp_int(((brightness >>> 16) & 0xFF), minLight * 16, 240);
+        int block = MathHelper.clamp_int(brightness & 0xFF, minLight * 16, 240);
+        return ((sky & 0xFF) << 16) | (block & 0xFF);
     }
 
-    public void renderFaceXPos(RenderBlocks renderer, Block block, double dx, double dy, double dz, double offx,
-        double offy, double offz) {
-        renderFaceXPos(
-            renderer,
-            block,
-            dx,
-            dy,
-            dz,
-            offx,
-            offy,
-            offz,
-            renderer.getBlockIcon(
-                block,
-                renderer.blockAccess,
-                MathHelper.floor_double(dx),
-                MathHelper.floor_double(dy),
-                MathHelper.floor_double(dz),
-                5));
-    }
-
-    /**
-     * Renders the XPos face with proper shading like renderStandardBlock.
-     */
-    public void renderFaceXPos(RenderBlocks renderer, Block block, double dx, double dy, double dz, double offx,
-        double offy, double offz, IIcon icon) {
-        final Tessellator tessellator = Tessellator.instance;
-        renderer.enableAO = false;
-
-        int x = MathHelper.floor_double(dx);
-        int y = MathHelper.floor_double(dy);
-        int z = MathHelper.floor_double(dz);
-
-        float f6 = 0.6F;
-
-        int l = block.getMixedBrightnessForBlock(renderer.blockAccess, x, y, z);
-
-        if (renderer.renderAllFaces || block.shouldSideBeRendered(renderer.blockAccess, x + 1, y, z, 5)) {
-            tessellator.setBrightness(
-                renderer.renderMaxX - Math.abs(offx) < 1.0D ? l
-                    : block.getMixedBrightnessForBlock(renderer.blockAccess, x + 1, y, z));
-            tessellator.setColorOpaque_F(f6, f6, f6);
-            renderer.renderFaceXPos(block, dx + offx, dy + offy, dz + offz, icon);
+    private static void drawFace(RenderBlocks renderer, Block block, int side, double x, double y, double z,
+        IIcon icon) {
+        switch (side) {
+            case 0:
+                renderer.renderFaceYNeg(block, x, y, z, icon);
+                break;
+            case 1:
+                renderer.renderFaceYPos(block, x, y, z, icon);
+                break;
+            case 2:
+                renderer.renderFaceZNeg(block, x, y, z, icon);
+                break;
+            case 3:
+                renderer.renderFaceZPos(block, x, y, z, icon);
+                break;
+            case 4:
+                renderer.renderFaceXNeg(block, x, y, z, icon);
+                break;
+            default:
+                renderer.renderFaceXPos(block, x, y, z, icon);
         }
     }
 }

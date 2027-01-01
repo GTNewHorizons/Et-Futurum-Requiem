@@ -34,7 +34,6 @@ public class BlockConcretePowder extends BaseSubtypesSand {
         this.setHarvestLevel("shovel", 0);
         this.setStepSound(soundTypeSand);
         this.setHardness(.5F);
-        this.setResistance(.5F);
         this.setBlockName(Utils.getUnlocalisedName("concrete_powder"));
         this.setBlockTextureName("concrete_powder");
         this.setCreativeTab(EtFuturum.creativeTabBlocks);
