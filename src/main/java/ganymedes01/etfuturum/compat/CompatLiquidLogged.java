@@ -17,7 +17,6 @@ import ganymedes01.etfuturum.blocks.BlockAmethystCluster;
 import ganymedes01.etfuturum.blocks.BlockBarrier;
 import ganymedes01.etfuturum.blocks.BlockChain;
 import ganymedes01.etfuturum.blocks.BlockCopperGrate;
-import ganymedes01.etfuturum.blocks.BlockGlowLichen;
 import ganymedes01.etfuturum.blocks.BlockIronTrapdoor;
 import ganymedes01.etfuturum.blocks.BlockLantern;
 import ganymedes01.etfuturum.blocks.BlockLightningRod;
@@ -68,7 +67,6 @@ public final class CompatLiquidLogged {
             || block instanceof BlockLightningRod
             || block instanceof BlockPointedDripstone
             || block instanceof BlockAmethystCluster
-            || block instanceof BlockGlowLichen
             || block instanceof BlockMangroveRoots
             || block instanceof BlockBarrier; // also covers BlockLight
     }

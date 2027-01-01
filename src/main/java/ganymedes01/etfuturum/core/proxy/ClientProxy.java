@@ -22,7 +22,6 @@ import cpw.mods.fml.client.registry.ClientRegistry;
 import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.common.FMLCommonHandler;
 import ganymedes01.etfuturum.ModBlocks;
-import ganymedes01.etfuturum.api.event.GlowLichenHighlightEvent;
 import ganymedes01.etfuturum.client.model.ModelShulker;
 import ganymedes01.etfuturum.client.renderer.block.BlockAmethystClusterRenderer;
 import ganymedes01.etfuturum.client.renderer.block.BlockAzaleaRenderer;
@@ -41,7 +40,6 @@ import ganymedes01.etfuturum.client.renderer.block.BlockEmissiveLayerRenderer;
 import ganymedes01.etfuturum.client.renderer.block.BlockEndRodRenderer;
 import ganymedes01.etfuturum.client.renderer.block.BlockExtendedCrossedSquaresRenderer;
 import ganymedes01.etfuturum.client.renderer.block.BlockGlazedTerracottaRenderer;
-import ganymedes01.etfuturum.client.renderer.block.BlockGlowLichenRenderer;
 import ganymedes01.etfuturum.client.renderer.block.BlockLanternRenderer;
 import ganymedes01.etfuturum.client.renderer.block.BlockLavaCauldronRenderer;
 import ganymedes01.etfuturum.client.renderer.block.BlockLoomRenderer;
@@ -152,7 +150,6 @@ public class ClientProxy extends CommonProxy {
             }
         }
 
-        MinecraftForge.EVENT_BUS.register(new GlowLichenHighlightEvent());
         MinecraftForge.EVENT_BUS.register(BiomeFogEventHandler.INSTANCE);
     }
 
@@ -227,7 +224,6 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerBlockHandler(new BlockPinkPetalsRenderer(RenderIDs.PINK_PETALS));
         RenderingRegistry.registerBlockHandler(new BlockBambooRenderer(RenderIDs.BAMBOO));
         RenderingRegistry.registerBlockHandler(new BlockBubbleColumnRenderer(RenderIDs.BUBBLE_COLUMN));
-        RenderingRegistry.registerBlockHandler(new BlockGlowLichenRenderer(RenderIDs.GLOW_LICHEN));
         RenderingRegistry.registerBlockHandler(new BlockEmissiveLayerRenderer(RenderIDs.EMISSIVE_DOUBLE_LAYER));
     }
 
