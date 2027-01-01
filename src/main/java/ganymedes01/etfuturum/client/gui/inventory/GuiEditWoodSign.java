@@ -2,7 +2,6 @@ package ganymedes01.etfuturum.client.gui.inventory;
 
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.network.play.client.C12PacketUpdateSign;
@@ -14,90 +13,60 @@ import org.lwjgl.opengl.GL11;
 
 import com.gtnewhorizon.gtnhlib.util.font.FontRendering;
 
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import ganymedes01.etfuturum.EtFuturum;
 import ganymedes01.etfuturum.ducks.ISign;
 import ganymedes01.etfuturum.network.SignUpdateMessage;
 
+@SideOnly(Side.CLIENT)
 public class GuiEditWoodSign extends GuiScreen {
 
-    /**
-     * Reference to the sign object.
-     */
-    private final TileEntitySign tileSign;
-    private final boolean front;
-    private final String[] editingText;
-    /**
-     * Counts the number of screen updates.
-     */
-    private int updateCounter;
-    /**
-     * The index of the line that is being edited.
-     */
-    private int editLine;
-    /**
-     * "Done" button for the GUI.
-     */
-    private GuiButton doneBtn;
+    // SignUpdateServerHandler refuses anything beyond these
+    private static final int MAX_LINE_LENGTH = 90;
+    private static final int MAX_VISIBLE_CHARS = 15;
+    private static final double MAX_DISTANCE_SQ = 64;
 
-    public GuiEditWoodSign(TileEntitySign tileSign, boolean front) {
-        this.tileSign = tileSign;
+    private static final int BLINK_TICKS = 6;
+    private static final float BLOCK_SIZE = 93.75F;
+    private static final float BLOCK_FLOOR_Y = 169.92F;
+
+    private final TileEntitySign sign;
+    private final boolean front;
+    /** The sign's own array, so what is typed shows in the world at once. */
+    private final String[] lines;
+    private int selectedLine;
+    private int ticks;
+
+    public GuiEditWoodSign(TileEntitySign sign, boolean front) {
+        this.sign = sign;
         this.front = front;
-        this.editingText = tileSign instanceof ISign iSign ? iSign.getSignText(front) : tileSign.signText;
+        this.lines = sign instanceof ISign twoSided ? twoSided.getSignText(front) : sign.signText;
     }
 
-    /**
-     * Adds the buttons (and other controls) to the screen in question.
-     */
     @Override
     public void initGui() {
-        this.buttonList.clear();
         Keyboard.enableRepeatEvents(true);
-        this.buttonList
-            .add(this.doneBtn = new GuiButton(0, this.width / 2 - 100, this.height / 4 + 120, I18n.format("gui.done")));
-        this.tileSign.setEditable(false);
+        sign.setEditable(false); // text from the server would overwrite what is typed
+        buttonList.add(new GuiButton(0, width / 2 - 100, height / 4 + 120, I18n.format("gui.done")));
     }
 
-    /**
-     * Called when the screen is unloaded. Used to disable keyboard repeat events
-     */
     @Override
     public void onGuiClosed() {
         Keyboard.enableRepeatEvents(false);
-        NetHandlerPlayClient nethandlerplayclient = this.mc.getNetHandler();
+        sign.setEditable(true);
+        if (mc.getNetHandler() == null) return;
 
-        if (nethandlerplayclient != null && !(this.tileSign instanceof ISign)) {
-            nethandlerplayclient.addToSendQueue(
-                new C12PacketUpdateSign(
-                    this.tileSign.xCoord,
-                    this.tileSign.yCoord,
-                    this.tileSign.zCoord,
-                    this.tileSign.signText));
-        } else if (nethandlerplayclient != null) {
-            ISign iSign = (ISign) this.tileSign;
-
-            // Update client TE immediately (don't wait for server relay)
-            System.arraycopy(this.editingText, 0, iSign.getSignText(this.front), 0, 4);
-            this.tileSign.getWorldObj()
-                .func_147479_m(this.tileSign.xCoord, this.tileSign.yCoord, this.tileSign.zCoord);
-
-            EtFuturum.networkWrapper.sendToServer(
-                new SignUpdateMessage(
-                    this.tileSign.xCoord,
-                    this.tileSign.yCoord,
-                    this.tileSign.zCoord,
-                    iSign.getSignText(true),
-                    iSign.getSignText(false)));
+        int x = sign.xCoord, y = sign.yCoord, z = sign.zCoord;
+        if (sign instanceof ISign twoSided) {
+            EtFuturum.networkWrapper
+                .sendToServer(new SignUpdateMessage(x, y, z, twoSided.getSignText(true), twoSided.getSignText(false)));
+        } else {
+            mc.getNetHandler()
+                .addToSendQueue(new C12PacketUpdateSign(x, y, z, sign.signText));
         }
-
-        this.tileSign.setEditable(true);
-    }
-
-    /**
-     * Called from the main game loop to update the screen.
-     */
-    @Override
-    public void updateScreen() {
-        ++this.updateCounter;
+        sign.getWorldObj()
+            .func_147479_m(x, y, z); // redraws the block
     }
 
     @Override
@@ -106,80 +75,85 @@ public class GuiEditWoodSign extends GuiScreen {
     }
 
     @Override
-    protected void actionPerformed(GuiButton button) {
-        if (button.enabled) {
-            if (button.id == 0) {
-                this.tileSign.markDirty();
-                this.mc.displayGuiScreen(null);
-            }
-        }
+    public void updateScreen() {
+        ticks++;
+        // A stand-in for a sign the client doesn't know yet was never in the world, so it doesn't become invalid
+        if (sign.isInvalid() || isTooFarAway()) mc.displayGuiScreen(null);
     }
 
-    /**
-     * Fired when a key is typed. This is the equivalent of KeyListener.keyTyped(KeyEvent e).
-     */
+    /** Measured from the feet like on the server. On the client posY is higher. */
+    private boolean isTooFarAway() {
+        double aboveFeet = mc.thePlayer.posY - mc.thePlayer.boundingBox.minY;
+        return mc.thePlayer.getDistanceSq(sign.xCoord + 0.5, sign.yCoord + 0.5 + aboveFeet, sign.zCoord + 0.5)
+            > MAX_DISTANCE_SQ;
+    }
+
+    @Override
+    protected void actionPerformed(GuiButton button) {
+        if (button.id == 0) mc.displayGuiScreen(null);
+    }
+
     @Override
     protected void keyTyped(char typedChar, int keyCode) {
-        if (keyCode == 200) {
-            this.editLine = this.editLine - 1 & 3;
+        String line = lines[selectedLine];
+        switch (keyCode) {
+            case Keyboard.KEY_ESCAPE:
+                mc.displayGuiScreen(null);
+                return;
+            case Keyboard.KEY_UP:
+                selectedLine = (selectedLine + lines.length - 1) % lines.length;
+                return;
+            case Keyboard.KEY_DOWN:
+            case Keyboard.KEY_RETURN:
+            case Keyboard.KEY_NUMPADENTER:
+                selectedLine = (selectedLine + 1) % lines.length;
+                return;
+            case Keyboard.KEY_BACK:
+                if (!line.isEmpty()) lines[selectedLine] = line.substring(0, line.length() - 1);
+                return;
         }
 
-        if (keyCode == 208 || keyCode == 28 || keyCode == 156) {
-            this.editLine = this.editLine + 1 & 3;
-        }
-
-        if (keyCode == 14 && this.editingText[this.editLine].length() > 0) {
-            this.editingText[this.editLine] = this.editingText[this.editLine]
-                .substring(0, this.editingText[this.editLine].length() - 1);
-        }
-
-        if (ChatAllowedCharacters.isAllowedCharacter(typedChar) && this.editingText[this.editLine].length() < 90
-            && FontRendering.countVisibleChars(this.editingText[this.editLine]) < 15) {
-            this.editingText[this.editLine] = this.editingText[this.editLine] + typedChar;
-        }
-
-        if (keyCode == 1) {
-            this.actionPerformed(this.doneBtn);
+        // Keys have to be handled above: lwjgl3ify stops here for them and sends the character again without a key
+        if (ChatAllowedCharacters.isAllowedCharacter(typedChar) && line.length() < MAX_LINE_LENGTH
+            && FontRendering.countVisibleChars(line) < MAX_VISIBLE_CHARS) {
+            lines[selectedLine] = line + typedChar;
         }
     }
 
-    /**
-     * Draws the screen and all the components in it.
-     */
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        if (!(tileSign.getBlockType() instanceof net.minecraft.block.BlockSign)) return;
-        this.drawDefaultBackground();
-        String label = front ? I18n.format("sign.edit") : I18n.format("sign.edit.back");
-        this.drawCenteredString(this.fontRendererObj, label, this.width / 2, 40, 16777215);
-        GL11.glPushMatrix();
-        GL11.glTranslatef(this.width / 2, 0.0F, 50.0F);
-        float f1 = 93.75F;
-        GL11.glScalef(-f1, -f1, -f1);
-        GL11.glRotatef(180.0F, 0.0F, 1.0F, 0.0F);
-        GL11.glTranslatef(0.0F, -1.0625F, 0.0F);
-
-        if (this.updateCounter / 6 % 2 == 0) {
-            this.tileSign.lineBeingEdited = this.editLine;
-        }
-
-        // Temporarily swap text arrays so the TESR renders the side we're editing
-        String[] realText = this.tileSign.signText;
-        if (!front) {
-            this.tileSign.signText = this.editingText;
-        }
-
-        int realMeta = this.tileSign.blockMetadata;
-        this.tileSign.blockMetadata = 0;
-        TileEntityRendererDispatcher.instance.renderTileEntityAt(this.tileSign, -0.5D, -0.75D, -0.5D, 0.0F);
-        this.tileSign.blockMetadata = realMeta;
-
-        if (!front) {
-            this.tileSign.signText = realText;
-        }
-
-        this.tileSign.lineBeingEdited = -1;
-        GL11.glPopMatrix();
+        drawDefaultBackground();
+        drawCenteredString(
+            fontRendererObj,
+            I18n.format(front ? "sign.edit" : "sign.edit.back"),
+            width / 2,
+            40,
+            0xFFFFFF);
+        drawSign(partialTicks);
         super.drawScreen(mouseX, mouseY, partialTicks);
+    }
+
+    /** Lets the sign's own renderer draw it, turned to the viewer and with the edited side as its front. */
+    private void drawSign(float partialTicks) {
+        int metadata = sign.blockMetadata;
+        int lineBeingEdited = sign.lineBeingEdited;
+        String[] signText = sign.signText;
+
+        GL11.glPushMatrix();
+        GL11.glTranslatef(width / 2, BLOCK_FLOOR_Y, 50);
+        GL11.glScalef(BLOCK_SIZE, -BLOCK_SIZE, BLOCK_SIZE);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glColor4f(1, 1, 1, 1);
+        try {
+            sign.blockMetadata = 0;
+            sign.lineBeingEdited = ticks / BLINK_TICKS % 2 == 0 ? selectedLine : -1;
+            sign.signText = lines.clone(); // renderers change the lines while they draw
+            TileEntityRendererDispatcher.instance.renderTileEntityAt(sign, -0.5, 0, -0.5, partialTicks);
+        } finally {
+            sign.blockMetadata = metadata;
+            sign.lineBeingEdited = lineBeingEdited;
+            sign.signText = signText;
+            GL11.glPopMatrix();
+        }
     }
 }

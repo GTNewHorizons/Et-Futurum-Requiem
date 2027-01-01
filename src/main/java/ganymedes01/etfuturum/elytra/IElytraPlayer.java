@@ -2,13 +2,13 @@ package ganymedes01.etfuturum.elytra;
 
 public interface IElytraPlayer extends ganymedes01.etfuturum.api.elytra.IElytraPlayer {
 
-    void etfu$setElytraFlying(boolean flag);
+    void etfu$setElytraFlying(boolean flying);
 
-    float etfu$getTicksElytraFlying();
+    /** How many ticks the glide lasts so far, 0 for a player who does not glide. */
+    int etfu$getTicksElytraFlying();
 
-    boolean etfu$lastElytraFlying();
+    /** Whether the player was in creative flight at the end of the last tick. */
+    boolean etfu$wasCreativeFlying();
 
-    void etfu$setLastElytraFlying(boolean flag);
-
-    void tickElytra();
+    ElytraWings etfu$getElytraWings();
 }

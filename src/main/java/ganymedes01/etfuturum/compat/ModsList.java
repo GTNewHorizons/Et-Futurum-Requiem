@@ -44,6 +44,7 @@ public enum ModsList {
     LIQUIDLOGGED("liquidlogged"),
     DASHBOARD("dashboard"),
     CARPENTERS_BLOCKS("CarpentersBlocks"),
+    GREGTECH_NH("gregtech_nh"),
 
     ANGELICA("angelica"),
     CUBIC_CHUNKS("cubicchunks"),

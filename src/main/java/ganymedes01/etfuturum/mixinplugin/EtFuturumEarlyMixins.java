@@ -22,6 +22,7 @@ import ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems;
 import ganymedes01.etfuturum.configuration.configs.ConfigEnchantsPotions;
 import ganymedes01.etfuturum.configuration.configs.ConfigEntities;
 import ganymedes01.etfuturum.configuration.configs.ConfigMixins;
+import ganymedes01.etfuturum.configuration.configs.ConfigSounds;
 import ganymedes01.etfuturum.configuration.configs.ConfigTweaks;
 import ganymedes01.etfuturum.configuration.configs.ConfigWorld;
 import ganymedes01.etfuturum.lib.Reference;
@@ -88,6 +89,10 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
             mixins.add("endportal.MixinBlockEndPortal");
         }
 
+        if (ConfigSounds.endPortalFillSounds) {
+            mixins.add("endportal.MixinItemEnderEye");
+        }
+
         if (ConfigBlocksItems.enableNewBoats) {
             mixins.add("boatstat.MixinEntityPlayer");
             if (side == MixinEnvironment.Side.CLIENT) {
@@ -127,20 +132,16 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
         }
 
         if (ConfigMixins.enableElytra) {
-            mixins.add("backlytra.MixinEntityPlayer");
-            mixins.add("backlytra.MixinEntityLivingBase");
-            mixins.add("backlytra.MixinNetHandlerPlayServer");
-            mixins.add("backlytra.MixinEntityTrackerEntry");
-            if (loadedCoreMods.stream()
-                .anyMatch(name -> name.contains("thaumcraft"))) {
-                mixins.add("backlytra.thaumcraft.MixinEventHandlerEntity");
-            }
+            mixins.add("elytra.MixinEntityPlayer");
+            mixins.add("elytra.MixinEntityTrackerEntry");
+            mixins.add("elytra.MixinNetHandlerPlayServer");
+            mixins.add("elytra.lowpose.MixinEntityPlayer");
             if (side == MixinEnvironment.Side.CLIENT) {
-                mixins.add("backlytra.client.MixinAbstractClientPlayer");
-                mixins.add("backlytra.client.MixinEntityPlayerSP");
-                mixins.add("backlytra.client.MixinRenderPlayer");
-                mixins.add("backlytra.client.MixinModelBiped");
-                mixins.add("backlytra.client.MixinEntityRenderer");
+                mixins.add("elytra.client.MixinEntityPlayerSP");
+                mixins.add("elytra.client.MixinModelBiped");
+                mixins.add("elytra.client.MixinRenderPlayer");
+                mixins.add("elytra.lowpose.client.MixinEntityPlayer");
+                mixins.add("elytra.lowpose.client.MixinEntityRenderer");
             }
         }
 
@@ -228,6 +229,7 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
             mixins.add("observer.MixinWorld");
             mixins.add("observer.MixinWorldServer");
             mixins.add("observer.MixinChunk");
+            mixins.add("observer.MixinTileEntityPiston");
         }
 
         if (ConfigMixins.arrowFallingFix) {
@@ -246,6 +248,14 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
             mixins.add("posttreegen.MixinWorldGenAbstractTree");
         }
 
+        if (ConfigBlocksItems.enableDyedBeds) {
+            mixins.add("dyedbeds.MixinItemBed");
+        }
+
+        if (ConfigBlocksItems.enableDeepslate || ConfigBlocksItems.enableTuff || ConfigBlocksItems.enableStones) {
+            mixins.add("oreveins.MixinWorldGenMinable");
+        }
+
         if (ConfigMixins.ladderTrapdoors) {
             mixins.add("laddertrapdoors.MixinBlockLadder");
             mixins.add("laddertrapdoors.MixinBlockTrapdoor");
@@ -257,11 +267,15 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
             mixins.add("signs.MixinTileEntitySign");
             if (side == MixinEnvironment.Side.CLIENT) {
                 mixins.add("signs.MixinTileEntitySignRenderer");
+                mixins.add("signs.MixinS33PacketUpdateSign");
             }
         }
 
         if (ConfigMixins.betterPistons) {
-            mixins.add("backinslime.MixinBlockPistonBase");
+            mixins.add("pistons.MixinBlockPistonBase");
+            mixins.add("pistons.MixinBlockPistonMoving");
+            mixins.add("pistons.MixinTileEntityPiston");
+            mixins.add("pistons.PistonAccessor");
         }
 
         if (ConfigMixins.soulFire) {

@@ -6,7 +6,8 @@ import net.minecraftforge.oredict.OreDictionary;
 
 public class RegistryMapping<T> {
 
-    private static final RegistryMapping keyInstance = new RegistryMapping<>();
+    /** One per thread, because in singleplayer the client and the server look things up at the same time. */
+    private static final ThreadLocal<RegistryMapping> KEY = ThreadLocal.withInitial(() -> new RegistryMapping<>());
     private T object;
     private transient int meta;
 
@@ -76,7 +77,8 @@ public class RegistryMapping<T> {
      * @return
      */
     public static <E> RegistryMapping<E> getKeyFor(E object, int meta) {
-        return keyInstance.setObject(object)
+        return KEY.get()
+            .setObject(object)
             .setMeta(meta);
     }
 

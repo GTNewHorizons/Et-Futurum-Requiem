@@ -37,7 +37,6 @@ public class BlockNylium extends BaseSubtypesBlock implements IGrowable {
     public BlockNylium() {
         super(Material.rock, "crimson_nylium", "warped_nylium");
         setHardness(0.4F);
-        setResistance(0.4F);
         setNames("nylium");
         setCreativeTab(EtFuturum.creativeTabBlocks);
         setBlockSound(ModSounds.soundNylium);

@@ -235,20 +235,21 @@ public class ConfigMixins extends ConfigBase {
             true,
             "Allows signs to inherit modern features (editing, double sided, waxing, dyeing)."
                 + "\nModified Classes: net.minecraft.block.BlockSign net.minecraft.item.ItemSign net.minecraft.tileentity.TileEntitySign"
-                + "\nModified Client Classes: net.minecraft.client.renderer.tileentity.TileEntitySignRenderer");
+                + "\nModified Client Classes: net.minecraft.client.renderer.tileentity.TileEntitySignRenderer net.minecraft.network.play.server.S33PacketUpdateSign");
         enableElytra = getBoolean(
             "enableElytra",
             catBackport,
             true,
-            "A port of Backlytra with various fixes. The original author of this is unascribed: https://legacy.curseforge.com/minecraft/mc-mods/backlytra\nIf you're getting crash related to the DataWatcher, try changing \"elytraDataWatcherFlag\" in functions.cfg and don't open an issue if changing that value fixes it."
-                + "\nModified Classes: net.minecraft.entity.EntityLivingBase net.minecraft.entity.player.EntityPlayer net.minecraft.entity.EntityTrackerEntry net.minecraft.network.NetHandlerPlayServer"
-                + "\nModified Client Classes: net.minecraft.client.entity.AbstractClientPlayer net.minecraft.client.entity.EntityPlayerSP net.minecraft.client.model.ModelBiped net.minecraft.client.renderer.entity.RenderPlayer"
+            "Adds the elytra from 1.9, with firework rockets as a boost while gliding.\nIf you're getting crash related to the DataWatcher, try changing \"elytraDataWatcherFlag\" in functions.cfg and don't open an issue if changing that value fixes it."
+                + "\nModified Classes: net.minecraft.entity.player.EntityPlayer net.minecraft.entity.EntityTrackerEntry net.minecraft.network.NetHandlerPlayServer"
+                + "\nModified Client Classes: net.minecraft.client.entity.EntityPlayerSP net.minecraft.client.model.ModelBiped net.minecraft.client.renderer.EntityRenderer net.minecraft.client.renderer.entity.RenderPlayer"
                 + "\nModified Mod Classes: thaumcraft.common.lib.events.EventHandlerEntity");
         betterPistons = getBoolean(
             "betterPistons",
             catBackport,
             true,
-            "A port of Back in Slime, similar to how the elytra is a port of Backlytra. Allows pistons to interact with slime blocks. The original author of this is DonBruce64: https://legacy.curseforge.com/minecraft/mc-mods/back-in-slime-slime-blocks-for-1-7.\nModified Classes: net.minecraft.block.BlockPistonBase");
+            "Pistons move slime and honey blocks together with the blocks that stick to them, up to 12 at once. Moving slime throws the entities in its way, honey carries the ones standing on it."
+                + "\nModified Classes: net.minecraft.block.BlockPistonBase net.minecraft.block.BlockPistonMoving net.minecraft.tileentity.TileEntityPiston");
         soulFire = getBoolean(
             "soulFire",
             catBackport,

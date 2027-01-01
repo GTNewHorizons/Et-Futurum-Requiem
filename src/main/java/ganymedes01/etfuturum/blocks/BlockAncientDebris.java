@@ -19,7 +19,7 @@ public class BlockAncientDebris extends Block {
         super(Material.rock);
         setHarvestLevel("pickaxe", 3);
         setHardness(30F);
-        setResistance(1200F);
+        setResistance(2000F);
         Utils.setBlockSound(this, ModSounds.soundAncientDebris);
         setBlockTextureName("ancient_debris");
         setBlockName(Utils.getUnlocalisedName("ancient_debris"));

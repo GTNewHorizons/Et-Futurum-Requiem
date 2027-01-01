@@ -33,6 +33,13 @@ public class BlockCaveVines extends BaseCaveVines implements IShearable, ITileEn
         return new TileEntityCaveVines();
     }
 
+    /** Under a solid block, or at the tip of another vine. */
+    @Override
+    public boolean canPlaceBlockAt(World world, int x, int y, int z) {
+        return super.canPlaceBlockAt(world, x, y, z)
+            && (canBlockStay(world, x, y, z) || world.getBlock(x, y + 1, z) == this);
+    }
+
     // Only call after making sure the block is clear to grow!
     public void growVine(World world, int x, int y, int z, boolean manualPlace) {
         TileEntity oldTE = world.getTileEntity(x, y, z);

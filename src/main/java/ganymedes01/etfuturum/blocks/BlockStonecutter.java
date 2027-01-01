@@ -30,7 +30,6 @@ public class BlockStonecutter extends Block {
         this.setHarvestLevel("pickaxe", 0);
         this.setStepSound(soundTypeStone);
         this.setHardness(3.5F);
-        this.setResistance(3.5F);
         this.setBlockName(Utils.getUnlocalisedName("stonecutter"));
         this.setBlockTextureName("stonecutter");
         this.setCreativeTab(EtFuturum.creativeTabBlocks);

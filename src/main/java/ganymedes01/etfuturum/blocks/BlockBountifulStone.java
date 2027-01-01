@@ -21,7 +21,7 @@ public class BlockBountifulStone extends BaseSubtypesBlock {
             "andesite",
             "polished_andesite");
         setHardness(1.5F);
-        setResistance(6.0F);
+        setResistance(10F);
         setNames("stone");
         setCreativeTab(EtFuturum.creativeTabBlocks);
     }

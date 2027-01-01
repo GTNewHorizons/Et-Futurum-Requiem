@@ -19,7 +19,7 @@ public class BlockBlackstone extends BaseSubtypesBlock {
             "polished_blackstone_bricks",
             "cracked_polished_blackstone_bricks",
             "chiseled_polished_blackstone");
-        setResistance(6.0F);
+        setResistance(10F);
         setHardness(1.5F);
         setHardnessValues(2.0F, 1);
         this.setHarvestLevel("pickaxe", 0);

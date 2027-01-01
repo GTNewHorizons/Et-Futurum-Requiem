@@ -1,284 +1,172 @@
 package ganymedes01.etfuturum.world.generate.decorate;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockLog;
 import net.minecraft.init.Blocks;
-import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.WorldGenAbstractTree;
 import net.minecraftforge.common.util.ForgeDirection;
 
-import ganymedes01.etfuturum.ModBlocks;
-import ganymedes01.etfuturum.core.utils.Utils;
+import com.gtnewhorizon.gtnhlib.blockpos.BlockPos;
 
+import ganymedes01.etfuturum.ModBlocks;
+
+/** A short trunk with one or two crooked branches, a round crown at the end of each and sometimes one on the trunk. */
 public class WorldGenCherryTrees extends WorldGenAbstractTree {
 
-    private final int branchCountMin;
-    private final int branchCountMax;
-    private final int branchHorizontalLengthMin;
-    private final int branchHorizontalLengthMax;
-    // private final int secondBranchStartOffsetFromTop;
-    private final int branchStartOffsetFromTopMin;
-    private final int branchStartOffsetFromTopMax;
-    private final int branchEndOffsetFromTopMin;
-    private final int branchEndOffsetFromTopMax;
-    private final boolean doNotify;
+    private static final ForgeDirection[] SIDES = { ForgeDirection.NORTH, ForgeDirection.SOUTH, ForgeDirection.WEST,
+        ForgeDirection.EAST };
+    private static final int LEAVES_META = 1;
+    /** From the last log of a branch, counted along the axes. */
+    private static final int MAX_LEAF_DISTANCE = 6;
 
-    public WorldGenCherryTrees(boolean p_i2008_1_) {
-        super(p_i2008_1_);
-        this.branchCountMin = 1;
-        this.branchCountMax = 3;
-        this.branchHorizontalLengthMin = 2;
-        this.branchHorizontalLengthMax = 4;
-        this.branchStartOffsetFromTopMin = -4;
-        this.branchStartOffsetFromTopMax = -3;
-        // this.secondBranchStartOffsetFromTop = p_272917_;
-        this.branchEndOffsetFromTopMin = -1;
-        this.branchEndOffsetFromTopMax = 0;
-        doNotify = p_i2008_1_;
+    public WorldGenCherryTrees(boolean notify) {
+        super(notify);
     }
 
     @Override
-    public boolean generate(World world, Random rand, int x, int y, int z) {
-        if (checkSpace(world, rand, x, y, z)) {
-            int height = 7;
+    public boolean generate(World world, Random random, int x, int y, int z) {
+        int height = 7 + random.nextInt(2);
+        if (!hasRoom(world, x, y, z, height)) return false;
 
-            Block blockUnder = world.getBlock(x, y - 1, z);
+        turnToDirt(world, x, y - 1, z);
 
-            if (blockUnder == Blocks.grass || blockUnder == Blocks.mycelium) {
-                world.setBlock(x, y - 1, z, Blocks.dirt);
-            }
-
-            int firstBranchOffsetFromTop = Math.max(
-                0,
-                height - 1
-                    + MathHelper
-                        .getRandomIntegerInRange(rand, branchStartOffsetFromTopMin, branchStartOffsetFromTopMax)); // second
-                                                                                                                   // branch
-            int secondBranchOffsetFromTop = Math.max(
-                0,
-                height - 1
-                    + MathHelper
-                        .getRandomIntegerInRange(rand, branchStartOffsetFromTopMin, branchStartOffsetFromTopMax));
-            if (secondBranchOffsetFromTop >= firstBranchOffsetFromTop) {
-                ++secondBranchOffsetFromTop;
-            }
-
-            int branchCount = MathHelper.getRandomIntegerInRange(rand, branchCountMin, branchCountMax);
-            boolean flag = branchCount == 3;
-            boolean flag1 = branchCount >= 2;
-            int treeHeight;
-            if (flag) {
-                treeHeight = height;
-            } else if (flag1) {
-                treeHeight = Math.max(firstBranchOffsetFromTop, secondBranchOffsetFromTop) + 1;
-            } else {
-                treeHeight = firstBranchOffsetFromTop + 1;
-            }
-
-            for (int i1 = 0; i1 < treeHeight; ++i1) {
-                world.setBlock(x, y + i1, z, ModBlocks.CHERRY_LOG.get());
-            }
-
-            if (flag) {
-                generateLeaves(world, rand, x, y + treeHeight, z);
-            }
-
-            ForgeDirection direction = ForgeDirection.VALID_DIRECTIONS[rand.nextInt(4) + 2];
-            this.generateBranch(
-                world,
-                x,
-                y,
-                z,
-                rand,
-                height,
-                direction,
-                firstBranchOffsetFromTop,
-                firstBranchOffsetFromTop < treeHeight - 1);
-            if (flag1) {
-                this.generateBranch(
-                    world,
-                    x,
-                    y,
-                    z,
-                    rand,
-                    height,
-                    direction.getOpposite(),
-                    secondBranchOffsetFromTop,
-                    secondBranchOffsetFromTop < treeHeight - 1);
-            }
-
-            return true;
+        int crowns = 1 + random.nextInt(3);
+        int top = y + height - 1;
+        int firstBranch = top - 3 - (crowns == 1 ? random.nextInt(2) : 0);
+        int trunkTop = crowns == 3 ? top : firstBranch;
+        for (int logY = y; logY <= trunkTop; logY++) {
+            placeLog(world, x, logY, z, 0);
         }
-        return false;
+
+        // All logs first, since leaves do not replace them
+        List<BlockPos> crownLogs = new ArrayList<>();
+        ForgeDirection side = SIDES[random.nextInt(SIDES.length)];
+        crownLogs.add(growBranch(world, random, x, firstBranch, z, side, top, trunkTop));
+        if (crowns > 1) crownLogs.add(growBranch(world, random, x, top - 4, z, side.getOpposite(), top, trunkTop));
+        if (crowns == 3) crownLogs.add(new BlockPos(x, top, z));
+        for (BlockPos log : crownLogs) {
+            growCrown(world, random, log);
+        }
+        return true;
     }
 
-    private void generateBranch(World world, int x, int y, int z, Random rand, int height, ForgeDirection dir,
-        int branchStartOffset, boolean lower) {
-        int mutableX = x;
-        int mutableY = y + branchStartOffset;
-        int mutableZ = z;
-
-        int i = height - 1
-            + MathHelper.getRandomIntegerInRange(rand, branchEndOffsetFromTopMin, branchEndOffsetFromTopMax);
-        boolean flag = lower || i < branchStartOffset;
-
-        int j = MathHelper.getRandomIntegerInRange(rand, branchHorizontalLengthMin, branchHorizontalLengthMax)
-            + (flag ? 1 : 0);
-
-        int k = flag ? 2 : 1;
-        int branchEndX = mutableX + (dir.offsetX * j);
-        int branchEndY = mutableY + i;
-        int branchEndZ = mutableZ + (dir.offsetZ * j);
-        for (int l = 0; l < k; ++l) {
-            mutableX += dir.offsetX;
-            mutableZ += dir.offsetZ;
-            setBlockAndNotifyAdequately(
-                world,
-                mutableX,
-                mutableY,
-                mutableZ,
-                ModBlocks.CHERRY_LOG.get(),
-                dir.offsetX != 0 ? 4 : dir.offsetZ != 0 ? 8 : 0);
-        }
-
-        ForgeDirection branchDir = branchEndY > mutableY ? ForgeDirection.UP : ForgeDirection.DOWN;
-
-        while (true) {
-            int i1 = Utils.distManhattan(branchEndX, branchEndY, branchEndZ, mutableX, mutableY, mutableZ);
-            if (i1 == 0) {
-                generateLeaves(world, rand, branchEndX, branchEndY + 1, branchEndZ);
-                return;
-            }
-
-            float f = (float) Math.abs(branchEndY - mutableY) / (float) i1;
-            boolean flag1 = rand.nextFloat() < f;
-            ForgeDirection logDir = flag1 ? branchDir : dir;
-            mutableX += logDir.offsetX;
-            mutableY += logDir.offsetY;
-            mutableZ += logDir.offsetZ;
-            setBlockAndNotifyAdequately(
-                world,
-                mutableX,
-                mutableY,
-                mutableZ,
-                ModBlocks.CHERRY_LOG.get(),
-                logDir.offsetX != 0 ? 4 : logDir.offsetZ != 0 ? 8 : 0);
-        }
-    }
-
-    private static final float CORNER_HOLE_CHANCE = 0.25F;
-    private static final float HANGING_LEAVES_CHANCE = 0.16666667F;
-    private static final float HANGING_LEAVES_EXTENSION_CHANCE = 0.33333334F;
-    private static final int FOLIAGE_HEIGHT = 5;
-    private static final int FOLIAGE_RADIUS = 4;
-    private static final float WIDE_BOTTOM_LAYER_HOLE_CHANCE = 0.25F;
-
-    protected void generateLeaves(World world, Random random, int x, int y, int z) {
-        // BlockPos blockPos = treeNode.getCenter().up(offset);
-
-        int i = FOLIAGE_RADIUS - 1;
-
-        generateSquare(world, random, x, y, z, i - 2, FOLIAGE_HEIGHT - 3);
-        generateSquare(world, random, x, y, z, i - 1, FOLIAGE_HEIGHT - 4);
-
-        for (int j = FOLIAGE_HEIGHT - 5; j == 0; j--) {
-            generateSquare(world, random, x, y, z, i, j);
-        }
-
-        generateSquareWithHangingLeaves(world, random, x, y, z, i, -1);
-        generateSquareWithHangingLeaves(world, random, x, y, z, i - 1, -2);
-    }
-
-    // public int getRandomHeight(Random random, int trunkHeight, TreeFeatureConfig config) {
-    // return this.height.get(random);
-    // }
-
-    protected void generateSquare(World world, Random random, int x, int y, int z, int radius, int height) {
-        for (int j = -radius; j <= radius; j++) {
-            for (int k = -radius; k <= radius; k++) {
-                if (!isPositionInvalid(random, j, height, k, radius)) {
-                    placeLeaves(world, x + j, y + height, z + k);
-                }
-            }
-        }
-    }
-
-    private void generateSquareWithHangingLeaves(World world, Random random, int x, int y, int z, int radius,
-        int height) {
-        generateSquare(world, random, x, y, z, radius, height);
-        int my = y - radius - 1;
-        for (int mx = x - radius; mx <= x + radius; mx++) {
-            for (int mz = z - radius; mz <= z + radius; mz++) {
-                if (random.nextFloat() < HANGING_LEAVES_CHANCE) {
-                    int offset;
-                    for (offset = 0; offset <= 3; offset++) {
-                        if (offset == 3) {
-                            return;
-                        }
-                        if (world.getBlock(mx, my + offset, mz)
-                            .isReplaceable(world, mx, my + offset, mz)
-                            && world.getBlock(mx, my + offset + 1, mz) == ModBlocks.LEAVES.get()
-                            && world.getBlockMetadata(mx, my + offset + 1, mz) == 1) {
-                            break;
-                        }
-                    }
-                    placeLeaves(world, mx, my + offset, mz);
-                    if (random.nextFloat() < HANGING_LEAVES_EXTENSION_CHANCE) {
-                        placeLeaves(world, mx, my + offset - 1, mz);
-                    }
-                }
-            }
-        }
-    }
-
-    protected boolean isPositionInvalid(Random random, int dx, int y, int dz, int radius) {
-        return isInvalidForLeaves(random, Math.abs(dx), y, Math.abs(dz), radius);
-    }
-
-    protected boolean isInvalidForLeaves(Random random, int dx, int y, int dz, int radius) {
-        if (y == -1 && (dx == radius || dz == radius) && random.nextFloat() < WIDE_BOTTOM_LAYER_HOLE_CHANCE) {
-            return true;
-        }
-
-        boolean bl = (dx == radius && dz == radius);
-        boolean bl2 = (radius > 2);
-
-        if (bl2) {
-            return (bl || (dx + dz > radius * 2 - 2 && random.nextFloat() < CORNER_HOLE_CHANCE));
-        }
-        return (bl && random.nextFloat() < CORNER_HOLE_CHANCE);
-    }
-
-    protected boolean checkSpace(World world, Random random, int x, int y, int z) {
-        if (doNotify) { // If this is false, this is a naturally generated tree, which doesn't need this check.
-            for (int my = y + 1; my <= y + 6; my++) {
-                for (int mx = x - 1; mx <= x + 1; mx++) {
-                    for (int mz = z - 1; mz <= z + 1; mz++) {
-                        if (!world.getBlock(mx, my, mz)
-                            .isReplaceable(world, mx, my, mz)) {
-                            return false;
-                        }
-                    }
+    private static boolean hasRoom(World world, int x, int y, int z, int height) {
+        if (y + height + 2 >= world.getHeight() || !isFree(world, x, y, z)) return false;
+        for (int freeY = y + 1; freeY <= y + height + 1; freeY++) {
+            for (int freeX = x - 2; freeX <= x + 2; freeX++) {
+                for (int freeZ = z - 2; freeZ <= z + 2; freeZ++) {
+                    if (!isFree(world, freeX, freeY, freeZ)) return false;
                 }
             }
         }
         return true;
     }
 
-    private void placeLeaves(World world, int x, int y, int z) {
-        if (!(world.getBlock(x, y, z) instanceof BlockLog)) {
-            setBlockAndNotifyAdequately(world, x, y, z, ModBlocks.LEAVES.get(), 1);
+    private void turnToDirt(World world, int x, int y, int z) {
+        Block ground = world.getBlock(x, y, z);
+        boolean podzol = ground == Blocks.dirt && world.getBlockMetadata(x, y, z) == 2;
+        if (podzol || ground == Blocks.grass || ground == Blocks.mycelium) {
+            setBlockAndNotifyAdequately(world, x, y, z, Blocks.dirt, 0);
         }
     }
 
-    @Override
-    protected void setBlockAndNotifyAdequately(World world, int x, int y, int z, Block p_150516_5_, int p_150516_6_) {
-        if (world.getBlock(x, y, z)
-            .isReplaceable(world, x, y, z) || isReplaceable(world, x, y, z)) {
-            super.setBlockAndNotifyAdequately(world, x, y, z, p_150516_5_, p_150516_6_);
+    /** Starts at the trunk log it is given and returns its last log. */
+    private BlockPos growBranch(World world, Random random, int x, int y, int z, ForgeDirection side, int top,
+        int trunkTop) {
+        // Keeps away from a trunk that goes on above
+        int firstStepsOut = trunkTop > y ? 2 : 1;
+        int stepsOut = firstStepsOut + 1 + random.nextInt(3);
+        int stepsUp = top - random.nextInt(2) - y;
+        int sidewaysLog = side.offsetX != 0 ? 4 : 8;
+
+        for (int step = 0; stepsOut + stepsUp > 0; step++) {
+            if (step < firstStepsOut || random.nextInt(stepsOut + stepsUp) < stepsOut) {
+                stepsOut--;
+                x += side.offsetX;
+                z += side.offsetZ;
+                placeLog(world, x, y, z, sidewaysLog);
+            } else {
+                stepsUp--;
+                y++;
+                placeLog(world, x, y, z, 0);
+            }
         }
+        return new BlockPos(x, y, z);
+    }
+
+    private void growCrown(World world, Random random, BlockPos log) {
+        growLeafRow(world, random, log, 3, 1);
+        growLeafRow(world, random, log, 2, 2);
+        growLeafRow(world, random, log, 1, 3);
+        growLeafRow(world, random, log, 0, 3);
+        growLeafRow(world, random, log, -1, 2);
+    }
+
+    private void growLeafRow(World world, Random random, BlockPos log, int rowY, int radius) {
+        for (int offX = -radius; offX <= radius; offX++) {
+            for (int offZ = -radius; offZ <= radius; offZ++) {
+                if (!isHole(random, rowY, radius, Math.abs(offX), Math.abs(offZ))) {
+                    placeLeaves(world, log.x + offX, log.y + rowY, log.z + offZ);
+                }
+                boolean edge = Math.abs(offX) == radius || Math.abs(offZ) == radius;
+                if (edge && rowY <= 0 && hangLeaf(world, random, log, offX, rowY, offZ, 6)) {
+                    hangLeaf(world, random, log, offX, rowY - 1, offZ, 3);
+                }
+            }
+        }
+    }
+
+    private static boolean isHole(Random random, int rowY, int radius, int distX, int distZ) {
+        boolean edge = distX == radius || distZ == radius;
+        boolean corner = distX == radius && distZ == radius;
+        if (radius < 3) return corner && random.nextInt(4) == 0;
+
+        boolean nextToCorner = distX + distZ == 2 * radius - 1;
+        return corner || nextToCorner && random.nextInt(4) == 0 || rowY == 0 && edge && random.nextInt(4) == 0;
+    }
+
+    /** Hangs a leaf below the one given, if that one is there. Returns whether it tried. */
+    private boolean hangLeaf(World world, Random random, BlockPos log, int offX, int offY, int offZ, int rarity) {
+        int x = log.x + offX;
+        int y = log.y + offY;
+        int z = log.z + offZ;
+        boolean tooFar = Math.abs(offX) + Math.abs(offY - 1) + Math.abs(offZ) > MAX_LEAF_DISTANCE;
+        if (tooFar || world.getBlock(x, y, z) != ModBlocks.LEAVES.get() || random.nextInt(rarity) != 0) return false;
+        placeLeaves(world, x, y - 1, z);
+        return true;
+    }
+
+    private void placeLog(World world, int x, int y, int z, int meta) {
+        boolean leaves = world.getBlock(x, y, z)
+            .isLeaves(world, x, y, z) && !hasTileEntity(world, x, y, z);
+        if (leaves || isEmpty(world, x, y, z)) {
+            setBlockAndNotifyAdequately(world, x, y, z, ModBlocks.CHERRY_LOG.get(), meta);
+        }
+    }
+
+    private void placeLeaves(World world, int x, int y, int z) {
+        if (isEmpty(world, x, y, z)) {
+            setBlockAndNotifyAdequately(world, x, y, z, ModBlocks.LEAVES.get(), LEAVES_META);
+        }
+    }
+
+    private static boolean isFree(World world, int x, int y, int z) {
+        Block block = world.getBlock(x, y, z);
+        return isEmpty(world, x, y, z) || block.isLeaves(world, x, y, z) || block.isWood(world, x, y, z);
+    }
+
+    /** Air, tall grass, thin snow and the like. */
+    private static boolean isEmpty(World world, int x, int y, int z) {
+        Block block = world.getBlock(x, y, z);
+        return (block.isAir(world, x, y, z) || block.isReplaceable(world, x, y, z)) && !hasTileEntity(world, x, y, z);
+    }
+
+    private static boolean hasTileEntity(World world, int x, int y, int z) {
+        return world.getBlock(x, y, z)
+            .hasTileEntity(world.getBlockMetadata(x, y, z));
     }
 }

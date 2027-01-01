@@ -306,6 +306,12 @@ public class CompatThaumcraft {
                 .add(Aspect.AIR, 4)
                 .add(Aspect.GREED, 4)
                 .add(Aspect.COLD, 4));
+        ThaumcraftApi.registerObjectTag(
+            new ItemStack(ModItems.RELIC_RECORD.get()),
+            new AspectList().add(Aspect.SENSES, 4)
+                .add(Aspect.AIR, 4)
+                .add(Aspect.GREED, 4)
+                .add(Aspect.EARTH, 4));
 
         ThaumcraftApi.registerObjectTag(
             ModItems.LINGERING_POTION.newItemStack(1, OreDictionary.WILDCARD_VALUE),
