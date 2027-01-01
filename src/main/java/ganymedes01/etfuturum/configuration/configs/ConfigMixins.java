@@ -235,7 +235,7 @@ public class ConfigMixins extends ConfigBase {
             true,
             "Allows signs to inherit modern features (editing, double sided, waxing, dyeing)."
                 + "\nModified Classes: net.minecraft.block.BlockSign net.minecraft.item.ItemSign net.minecraft.tileentity.TileEntitySign"
-                + "\nModified Client Classes: net.minecraft.client.renderer.tileentity.TileEntitySignRenderer");
+                + "\nModified Client Classes: net.minecraft.client.renderer.tileentity.TileEntitySignRenderer net.minecraft.network.play.server.S33PacketUpdateSign");
         enableElytra = getBoolean(
             "enableElytra",
             catBackport,

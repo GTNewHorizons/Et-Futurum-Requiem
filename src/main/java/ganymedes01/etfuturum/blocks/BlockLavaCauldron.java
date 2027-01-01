@@ -23,7 +23,6 @@ public class BlockLavaCauldron extends BlockCauldron {
         super();
         this.setStepSound(Blocks.cauldron.stepSound);
         this.setHardness(2);
-        this.setResistance(2);
         this.setLightLevel(1.0F);
         this.setBlockName(Utils.getUnlocalisedName("lava_cauldron"));
     }

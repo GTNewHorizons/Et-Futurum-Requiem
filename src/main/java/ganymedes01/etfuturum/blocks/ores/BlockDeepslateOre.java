@@ -51,12 +51,14 @@ public class BlockDeepslateOre extends BaseDeepslateOre {
     public static void setAttribs(Block to, Block from) {
         Utils.copyAttribs(to, from);
         to.setHardness(ConfigFunctions.useStoneHardnessForDeepslate ? from.blockHardness : from.blockHardness * 1.5F);
+        to.blockResistance = from.blockResistance; // setHardness may have raised it
         Utils.setBlockSound(to, ModSounds.soundDeepslate);
     }
 
     protected void copyAttribs(Block from) {
         Utils.copyAttribs(this, from);
         setHardness(ConfigFunctions.useStoneHardnessForDeepslate ? from.blockHardness : from.blockHardness * 1.5F);
+        blockResistance = from.blockResistance; // setHardness may have raised it
     }
 
     protected void addDeepslateMappings() {

@@ -13,7 +13,7 @@ public class BlockChain extends BaseBlock {
     public BlockChain() {
         super(Material.iron);
         setNames("chain");
-        setResistance(6F);
+        setResistance(10F);
         setHardness(5F);
         setBlockSound(ModSounds.soundChain);
     }

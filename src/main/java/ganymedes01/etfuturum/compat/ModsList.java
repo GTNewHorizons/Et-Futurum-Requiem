@@ -45,6 +45,8 @@ public enum ModsList {
     DASHBOARD("dashboard"),
     CARPENTERS_BLOCKS("CarpentersBlocks"),
 
+    ANGELICA("angelica"),
+    CUBIC_CHUNKS("cubicchunks"),
     NOTFINE("notfine"),
     NOT_ENOUGH_IDS("neid"),
     ENDLESS_IDS("endlessids"),

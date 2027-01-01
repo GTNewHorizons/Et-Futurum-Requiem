@@ -229,6 +229,7 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
             mixins.add("observer.MixinWorld");
             mixins.add("observer.MixinWorldServer");
             mixins.add("observer.MixinChunk");
+            mixins.add("observer.MixinTileEntityPiston");
         }
 
         if (ConfigMixins.arrowFallingFix) {
@@ -266,6 +267,7 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
             mixins.add("signs.MixinTileEntitySign");
             if (side == MixinEnvironment.Side.CLIENT) {
                 mixins.add("signs.MixinTileEntitySignRenderer");
+                mixins.add("signs.MixinS33PacketUpdateSign");
             }
         }
 

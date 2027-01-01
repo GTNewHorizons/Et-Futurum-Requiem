@@ -265,7 +265,8 @@ public abstract class BaseSubtypesDeepslateOre extends BaseSubtypesBlock impleme
                     ConfigFunctions.useStoneHardnessForDeepslate ? block.getBlockHardness(world, 0, 0, 0)
                         : block.getBlockHardness(world, 0, 0, 0) * 1.5F,
                     i);
-                setResistanceValues(block.getExplosionResistance(null, world, 0, 0, 0, 0, 0, 0), i);
+                // getExplosionResistance divides by 5 again
+                setResistanceValues(block.getExplosionResistance(null, world, 0, 0, 0, 0, 0, 0) * 5F, i);
             } catch (Exception e) {
                 setHarvestLevel("pickaxe", 1, i);
                 setHardnessValues(

@@ -34,7 +34,6 @@ public class BlockAzalea extends BlockBush implements ISubBlocksBlock {
     public BlockAzalea() {
         super(Material.wood);
         setHardness(0.0F);
-        setResistance(0.0F);
         Utils.setBlockSound(this, ModSounds.soundAzalea);
         setBlockName(Utils.getUnlocalisedName("azalea"));
         setBlockTextureName("azalea");

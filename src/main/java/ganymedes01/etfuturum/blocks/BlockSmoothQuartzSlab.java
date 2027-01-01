@@ -13,7 +13,7 @@ public class BlockSmoothQuartzSlab extends BaseSlab {
 
     public BlockSmoothQuartzSlab(boolean p_i45410_1_) {
         super(p_i45410_1_, Material.rock, "smooth_quartz");
-        setResistance(6);
+        setResistance(10F);
         setHardness(2.0F);
         setBlockName(Utils.getUnlocalisedName("smooth_quartz_slab"));
     }

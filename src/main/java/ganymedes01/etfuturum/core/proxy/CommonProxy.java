@@ -435,7 +435,7 @@ public class CommonProxy implements IGuiHandler {
                 (TileEntityShulkerBox) world.getTileEntity(x, y, z),
                 ((TileEntityShulkerBox) world.getTileEntity(x, y, z)).getRowSize(),
                 ((TileEntityShulkerBox) world.getTileEntity(x, y, z)).getSizeInventory() != 27);
-            case GUIIDs.SMITHING_TABLE -> new ContainerSmithingTable(player.inventory, world);
+            case GUIIDs.SMITHING_TABLE -> new ContainerSmithingTable(player.inventory, world, x, y, z);
             default -> null;
         };
     }
@@ -456,7 +456,8 @@ public class CommonProxy implements IGuiHandler {
             case GUIIDs.SHULKER_BOX -> new GuiShulkerBox(
                 player.inventory,
                 (TileEntityShulkerBox) world.getTileEntity(x, y, z));
-            case GUIIDs.SMITHING_TABLE -> new GuiSmithingTable(new ContainerSmithingTable(player.inventory, world));
+            case GUIIDs.SMITHING_TABLE -> new GuiSmithingTable(
+                new ContainerSmithingTable(player.inventory, world, x, y, z));
             default -> null;
         };
     }

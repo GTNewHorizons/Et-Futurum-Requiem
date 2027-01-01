@@ -23,6 +23,7 @@ import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.PositionedSound;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.entity.EntityClientPlayerMP;
+import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiScreenBook;
@@ -73,6 +74,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.MapMaker;
 
 import cpw.mods.fml.client.FMLClientHandler;
+import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.InputEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -83,7 +85,9 @@ import ganymedes01.etfuturum.ModItems;
 import ganymedes01.etfuturum.api.MultiBlockSoundRegistry;
 import ganymedes01.etfuturum.api.mappings.MultiBlockSoundContainer;
 import ganymedes01.etfuturum.blocks.BlockShulkerBox;
+import ganymedes01.etfuturum.client.ChunkLoadingProgress;
 import ganymedes01.etfuturum.client.EndFlashState;
+import ganymedes01.etfuturum.client.GuiLoadingBridge;
 import ganymedes01.etfuturum.client.OpenGLHelper;
 import ganymedes01.etfuturum.client.SpawnChunkProgress;
 import ganymedes01.etfuturum.client.WorldIconManager;
@@ -129,6 +133,9 @@ public class ClientEventHandler {
     private final EndFlashState endFlashState = new EndFlashState();
     private boolean wasInEnd;
     private boolean showedDebugWarning;
+    private GuiScreen terrainScreen;
+    private boolean terrainCloseRequested;
+    private boolean terrainReadyLastFrame;
     private int currPage;
     private ElytraGlideSound elytraSound;
     /**
@@ -514,6 +521,11 @@ public class ClientEventHandler {
 
     @SubscribeEvent
     public void onPlaySoundEvent(PlaySoundEvent17 event) {
+        if (ConfigMixins.modernLoadingScreen
+            && (mc.currentScreen instanceof GuiLoadingBridge || mc.currentScreen instanceof GuiDownloadTerrain)) {
+            event.result = null;
+            return;
+        }
         if (event.sound != null && event.name != null
             && FMLClientHandler.instance()
                 .getWorldClient() != null) {
@@ -938,6 +950,21 @@ public class ClientEventHandler {
         if (ConfigMixins.worldSaveThumbnails && event.phase == Phase.END) {
             WorldIconManager.onRenderTickEnd();
         }
+        if (event.phase == Phase.END && terrainScreen != null) {
+            if (mc.currentScreen != terrainScreen) {
+                terrainScreen = null;
+            } else if (terrainCloseRequested) {
+                // The new client player's first health sync skips maxHurtTime, which stays set after a hit
+                boolean hurt = mc.thePlayer != null && (mc.thePlayer.maxHurtTime > 0 || mc.thePlayer.getHealth() <= 0);
+                // A new mesh can reveal more sections on the next visibility pass
+                boolean ready = ChunkLoadingProgress.isTerrainReady(mc);
+                if (hurt || (ready && terrainReadyLastFrame)) {
+                    terrainScreen = null;
+                    mc.displayGuiScreen(null);
+                }
+                terrainReadyLastFrame = ready;
+            }
+        }
         if (ConfigMixins.modernLoadingScreen && event.phase == Phase.END
             && mc.theWorld != null
             && mc.currentScreen == null) {
@@ -984,6 +1011,20 @@ public class ClientEventHandler {
                     }
                 }
             }
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onTerrainScreen(GuiOpenEvent event) {
+        if (!ConfigMixins.modernLoadingScreen) return;
+        if (event.gui instanceof GuiDownloadTerrain) {
+            terrainScreen = event.gui;
+            terrainCloseRequested = false;
+            terrainReadyLastFrame = false;
+        } else if (event.gui == null && terrainScreen != null && mc.currentScreen == terrainScreen) {
+            // The first position packet can request a close before the terrain is rendered
+            terrainCloseRequested = true;
+            event.setCanceled(true);
         }
     }
 

@@ -128,6 +128,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent.Action;
 import net.minecraftforge.event.entity.player.PlayerPickupXpEvent;
 import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.oredict.OreDictionary;
@@ -144,6 +145,7 @@ import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent;
+import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.relauncher.ReflectionHelper;
@@ -181,6 +183,7 @@ import ganymedes01.etfuturum.entities.EntityFox;
 import ganymedes01.etfuturum.entities.EntityHusk;
 import ganymedes01.etfuturum.entities.EntityLingeringEffect;
 import ganymedes01.etfuturum.entities.EntityNewBoat;
+import ganymedes01.etfuturum.entities.EntityNewBoatWithChest;
 import ganymedes01.etfuturum.entities.EntityNewSnowGolem;
 import ganymedes01.etfuturum.entities.EntityRabbit;
 import ganymedes01.etfuturum.entities.EntityShulker;
@@ -485,7 +488,7 @@ public class ServerEventHandler {
         if (event.isCanceled() || oldEntity.isDead) return;
 
         // A newly spawned entity is not in a chunk yet
-        if (!oldEntity.addedToChunk) {
+        if (!oldEntity.addedToChunk && !oldEntity.forceSpawn) {
             event.setCanceled(true);
             copyData(oldEntity, newEntity, afterCopy);
             world.spawnEntityInWorld(newEntity);
@@ -543,6 +546,16 @@ public class ServerEventHandler {
                 continue;
             }
             swapEntity(oldEntity, pending.replacement, pending.afterCopy, e.world);
+        }
+    }
+
+    @SubscribeEvent
+    public void forgetUnloadedEntities(ChunkEvent.Unload event) {
+        if (event.world.isRemote || pendingReplacements.isEmpty()) return;
+        // The chunk could load again before the world tick ends, with new copies of its entities
+        for (List<?> entities : event.getChunk().entityLists) {
+            pendingReplacements.keySet()
+                .removeAll(entities);
         }
     }
 
@@ -681,6 +694,14 @@ public class ServerEventHandler {
                 event.setCanceled(true);
                 return;
             }
+        }
+    }
+
+    /** Right after this, vanilla saves the player together with what they ride and removes both from the world. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onPlayerLoggedOut(PlayerLoggedOutEvent event) {
+        if (event.player.ridingEntity instanceof EntityNewBoatWithChest) {
+            ((EntityNewBoatWithChest) event.player.ridingEntity).setLeavingPlayer(event.player);
         }
     }
 
@@ -1545,10 +1566,11 @@ public class ServerEventHandler {
                 ForgeDirection.EAST };
 
             for (ForgeDirection enumfacing : horizontal) {
-                TileEntity tile = event.entity.worldObj.getTileEntity(
-                    MathHelper.floor_double(event.targetX + enumfacing.offsetX),
-                    MathHelper.floor_double(event.targetY),
-                    MathHelper.floor_double(event.targetZ + enumfacing.offsetZ));
+                int x = MathHelper.floor_double(event.targetX + enumfacing.offsetX);
+                int y = MathHelper.floor_double(event.targetY);
+                int z = MathHelper.floor_double(event.targetZ + enumfacing.offsetZ);
+                if (!entity.worldObj.blockExists(x, y, z)) continue;
+                TileEntity tile = entity.worldObj.getTileEntity(x, y, z);
                 if (!event.entity.worldObj.isRemote && tile instanceof TileEntityGateway
                     && !((TileEntityGateway) tile).isCoolingDown()) {
                     ((TileEntityGateway) tile).teleportEntity(event.entity);
@@ -2193,27 +2215,33 @@ public class ServerEventHandler {
     }
 
     private void doConcreteTracking() {
-        for (Iterator<EntityFallingBlock> iterator = fallingConcreteBlocks.iterator(); iterator.hasNext();) {
-            EntityFallingBlock block = iterator.next();
-            if (!block.isDead) {
-                int i = MathHelper.floor_double(block.posX);
-                int j = MathHelper.floor_double(block.posY);
-                int k = MathHelper.floor_double(block.posZ);
-
-                for (int jOff = 0; jOff <= (block.motionY < -1.0 ? 1 : 0); jOff++) { // If it's moving downward faster
-                                                                                     // than a threshold speed: 1 in
-                                                                                     // this case
-                    if (block.worldObj.getBlock(i, j - jOff, k)
-                        .getMaterial() == Material.water) {
-                        block.worldObj.setBlock(i, j - jOff, k, ModBlocks.CONCRETE.get(), block.field_145814_a, 3); // metadata
-                        block.setDead();
-                        iterator.remove();
-                    }
-                }
-            } else {
-                iterator.remove();
+        if (fallingConcreteBlocks.isEmpty()) return;
+        // A copy, because placing the concrete can load a chunk that has more falling powder
+        for (EntityFallingBlock powder : new ArrayList<>(fallingConcreteBlocks)) {
+            // The world no longer knows it once its chunk is unloaded
+            boolean gone = powder.isDead || powder.worldObj.getEntityByID(powder.getEntityId()) != powder;
+            if (gone || hardenInWater(powder)) {
+                fallingConcreteBlocks.remove(powder);
             }
         }
+    }
+
+    private static boolean hardenInWater(EntityFallingBlock powder) {
+        World world = powder.worldObj;
+        int x = MathHelper.floor_double(powder.posX);
+        int y = MathHelper.floor_double(powder.posY);
+        int z = MathHelper.floor_double(powder.posZ);
+        // Faster than 1 block per tick it could skip the surface
+        int lowestY = powder.motionY < -1 ? y - 1 : y;
+        for (int waterY = y; waterY >= lowestY; waterY--) {
+            if (world.blockExists(x, waterY, z) && world.getBlock(x, waterY, z)
+                .getMaterial() == Material.water) {
+                world.setBlock(x, waterY, z, ModBlocks.CONCRETE.get(), powder.field_145814_a /* metadata */, 3);
+                powder.setDead();
+                return true;
+            }
+        }
+        return false;
     }
 
     private final ItemStackSet noBurnItems = new ItemStackSet();

@@ -27,7 +27,6 @@ public class BlockTarget extends BaseBlock {
         setNames("target");
         setStepSound(soundTypeGrass);
         setHardness(0.5F);
-        setResistance(0.5F);
         HoeRegistry.addToHoeArray(this);
     }
 

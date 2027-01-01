@@ -11,7 +11,7 @@ public class BlockPackedMud extends BaseSubtypesBlock {
     public BlockPackedMud() {
         super(Material.rock, "packed_mud", "mud_bricks");
         setHardness(1);
-        setResistance(3);
+        setResistance(5F);
         setHarvestLevel("pickaxe", 0);
         setCreativeTab(EtFuturum.creativeTabBlocks);
         setBlockSound(ModSounds.soundPackedMud);

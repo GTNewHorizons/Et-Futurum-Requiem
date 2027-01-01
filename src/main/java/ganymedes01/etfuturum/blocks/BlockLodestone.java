@@ -18,7 +18,6 @@ public class BlockLodestone extends Block {
     public BlockLodestone() {
         super(Material.rock);
         setHardness(3.5F);
-        setResistance(3.5F);
         setHarvestLevel("pickaxe", 1);
         setBlockName(Utils.getUnlocalisedName("lodestone"));
         setBlockTextureName("lodestone");

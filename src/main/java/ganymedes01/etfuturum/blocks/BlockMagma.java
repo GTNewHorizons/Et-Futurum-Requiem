@@ -19,7 +19,6 @@ public class BlockMagma extends BaseBlock {
     public BlockMagma() {
         super(Material.rock);
         setHardness(0.5F);
-        setResistance(0.5F);
         setLightLevel(0.2F);
         setNames("magma");
         setCreativeTab(EtFuturum.creativeTabBlocks);
