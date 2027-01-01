@@ -22,7 +22,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockEndPortalFrame;
 import net.minecraft.block.BlockFarmland;
 import net.minecraft.block.BlockLilyPad;
 import net.minecraft.block.BlockSoulSand;
@@ -37,8 +36,6 @@ import net.minecraft.entity.EntityLeashKnot;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.EntityTrackerEntry;
-import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
 import net.minecraft.entity.ai.EntityAITargetNonTamed;
 import net.minecraft.entity.ai.EntityAITempt;
@@ -75,20 +72,18 @@ import net.minecraft.item.ItemHoe;
 import net.minecraft.item.ItemPotion;
 import net.minecraft.item.ItemShears;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemTool;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.network.play.server.S29PacketSoundEffect;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.potion.PotionHelper;
+import net.minecraft.stats.StatList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityMobSpawner;
 import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.DamageSource;
-import net.minecraft.util.Direction;
 import net.minecraft.util.EntityDamageSource;
 import net.minecraft.util.EntityDamageSourceIndirect;
 import net.minecraft.util.EnumFacing;
@@ -145,11 +140,11 @@ import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.collect.Lists;
 
-import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
@@ -168,7 +163,6 @@ import ganymedes01.etfuturum.blocks.BlockHoney;
 import ganymedes01.etfuturum.blocks.BlockMagma;
 import ganymedes01.etfuturum.client.sound.ModSounds;
 import ganymedes01.etfuturum.compat.ExternalContent;
-import ganymedes01.etfuturum.compat.ModsList;
 import ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems;
 import ganymedes01.etfuturum.configuration.configs.ConfigEnchantsPotions;
 import ganymedes01.etfuturum.configuration.configs.ConfigEntities;
@@ -181,8 +175,7 @@ import ganymedes01.etfuturum.core.utils.ItemStackMap;
 import ganymedes01.etfuturum.core.utils.ItemStackSet;
 import ganymedes01.etfuturum.core.utils.Utils;
 import ganymedes01.etfuturum.ducks.ISign;
-import ganymedes01.etfuturum.elytra.IElytraEntityTrackerEntry;
-import ganymedes01.etfuturum.elytra.IElytraPlayer;
+import ganymedes01.etfuturum.elytra.ElytraFlight;
 import ganymedes01.etfuturum.entities.EntityBoostingFireworkRocket;
 import ganymedes01.etfuturum.entities.EntityBrownMooshroom;
 import ganymedes01.etfuturum.entities.EntityEndermite;
@@ -197,6 +190,7 @@ import ganymedes01.etfuturum.entities.EntityShulker;
 import ganymedes01.etfuturum.entities.EntityStray;
 import ganymedes01.etfuturum.entities.EntityTippedArrow;
 import ganymedes01.etfuturum.entities.EntityZombieVillager;
+import ganymedes01.etfuturum.gamerule.DisableElytraMovementCheck;
 import ganymedes01.etfuturum.gamerule.DoWeatherCycle;
 import ganymedes01.etfuturum.gamerule.PlayersSleepingPercentage;
 import ganymedes01.etfuturum.gamerule.RandomTickSpeed;
@@ -253,20 +247,15 @@ public class ServerEventHandler {
     }
 
     @SubscribeEvent
-    public void livingJump(LivingEvent.LivingJumpEvent event) {
-        int x = MathHelper.floor_double(event.entity.posX);
-        int y = MathHelper.floor_double(event.entity.posY - 0.20000000298023224D - event.entity.yOffset);
-        int z = MathHelper.floor_double(event.entity.posZ);
-        if (event.entity.worldObj.getBlock(x, y, z) instanceof BlockHoney) {
-            event.entity.motionY *= .5D;
-        }
-    }
-
-    @SubscribeEvent
     public void livingFall(LivingFallEvent event) {
         if (event.entity instanceof EntityFox fox) {
             event.distance = fox.computeFallDistance(event.distance);
         }
+    }
+
+    @SubscribeEvent
+    public void livingJump(LivingEvent.LivingJumpEvent event) {
+        if (ConfigBlocksItems.enableHoney) BlockHoney.holdBackJump(event.entityLiving);
     }
 
     @SubscribeEvent
@@ -284,19 +273,17 @@ public class ServerEventHandler {
                 && entity.onGround
                 && entity.worldObj.getBlock(MathHelper.floor_double(x), (int) (y - .45D), MathHelper.floor_double(z))
                     == ModBlocks.MAGMA.get()) {
-                if (ConfigEnchantsPotions.enableFrostWalker && EnchantmentHelper
+                if (!ConfigEnchantsPotions.enableFrostWalker || EnchantmentHelper
                     .getEnchantmentLevel(ConfigEnchantsPotions.frostWalkerID, entity.getEquipmentInSlot(1)) == 0) {
                     entity.attackEntityFrom(BlockMagma.HOT_FLOOR, 1);
                 }
             }
         }
 
+        if (ConfigBlocksItems.enableHoney) BlockHoney.slowAbove(entity);
+
         if (ConfigMixins.stepHeightFix && entity.stepHeight == .5F) {
             entity.stepHeight = .6F;
-        }
-
-        if (ConfigMixins.enableElytra && entity instanceof IElytraPlayer) {
-            ((IElytraPlayer) entity).tickElytra();
         }
 
         if (EntitySquid.class.equals(entity.getClass())) {
@@ -811,84 +798,16 @@ public class ServerEventHandler {
 
     @SubscribeEvent
     public void breakSpeedEvent(PlayerEvent.BreakSpeed event) {
-        boolean flag = false;
-        float toolSpeed = 0;
-        float speedModifier = 0;
-        if (ConfigFunctions.enableHoeMining && HoeRegistry.hoeArrayHas(event.block)) {
-            ItemStack stack = event.entityPlayer.getHeldItem();
-            if (stack != null && stack.getItem() instanceof ItemHoe) {
-                try {
-                    Item hoe = stack.getItem();
-                    toolSpeed = getHoeSpeed(hoe);
-                    speedModifier = this.speedModifier(event.entityPlayer, event.block, event.metadata, toolSpeed);
-                    flag = true;
-                } catch (IllegalArgumentException e) {
-                    e.printStackTrace();
-                }
-            }
+        if (!ConfigFunctions.enableHoeMining || !HoeRegistry.hoeArrayHas(event.block)) return;
+        ItemStack stack = event.entityPlayer.getHeldItem();
+        if (stack == null || !(stack.getItem() instanceof ItemHoe hoe)
+            || hoe.getDigSpeed(stack, event.block, event.metadata) > 1.0F) return;
 
-        }
-        if (flag) event.newSpeed = event.originalSpeed + toolSpeed + speedModifier;
-    }
-
-    /**
-     * Return 0 if the input is not a tool.
-     * Gets private tool speed value from tool material.
-     * Now cleaned up and uses Access Transformers for better performance!
-     *
-     * @param item
-     */
-    public float getHoeSpeed(Item item) {
-        float returnValue = 0;
-        try {
-            if (item instanceof ItemHoe || item instanceof ItemTool) {
-                Item.ToolMaterial theToolMaterial;
-                if (item instanceof ItemTool) {
-                    theToolMaterial = ((ItemTool) item).toolMaterial;
-                } else {
-                    theToolMaterial = ((ItemHoe) item).theToolMaterial;
-                }
-                returnValue = theToolMaterial.getEfficiencyOnProperMaterial();
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return returnValue;
-    }
-
-    public float speedModifier(EntityPlayer entity, Block block, int meta, float digSpeed) {
-        float moddedDigSpeed = 1;
-
-        int i = EnchantmentHelper.getEfficiencyModifier(entity);
-        ItemStack itemstack = entity.inventory.getCurrentItem();
-
-        if (i > 0 && itemstack != null) {
-            float f1 = i * i + 1;
-
-            // boolean canHarvest = ForgeHooks.canToolHarvestBlock(block, meta, itemstack); // TODO Do you even care if
-            // it is harvestable? Tbh not sure of what to slash the speed by if it isn't
-            moddedDigSpeed += f1;
-        }
-
-        if (entity.isPotionActive(Potion.digSpeed)) {
-            moddedDigSpeed *= 1.0F + (entity.getActivePotionEffect(Potion.digSpeed)
-                .getAmplifier() + 1) * 0.2F;
-        }
-
-        if (entity.isPotionActive(Potion.digSlowdown)) {
-            moddedDigSpeed *= 1.0F - (entity.getActivePotionEffect(Potion.digSlowdown)
-                .getAmplifier() + 1) * 0.2F;
-        }
-
-        if (entity.isInsideOfMaterial(Material.water) && !EnchantmentHelper.getAquaAffinityModifier(entity)) {
-            moddedDigSpeed /= 5.0F;
-        }
-
-        if (!entity.onGround) {
-            moddedDigSpeed /= 5.0F;
-        }
-
-        return moddedDigSpeed - 1 < 0 ? 0 : moddedDigSpeed - 1;
+        // To vanilla the hoe is a bare hand, so only its own speed and Efficiency are missing
+        float speed = Math.max(1, hoe.theToolMaterial.getEfficiencyOnProperMaterial());
+        int efficiency = EnchantmentHelper.getEfficiencyModifier(event.entityPlayer);
+        if (efficiency > 0) speed += efficiency * efficiency + 1;
+        event.newSpeed *= speed;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -954,33 +873,6 @@ public class ServerEventHandler {
     }
 
     @SubscribeEvent
-    public void onPlayerInteractNonVanilla(PlayerInteractEvent event) {
-        if (event.action == Action.RIGHT_CLICK_AIR) {
-            EntityPlayer player = event.entityPlayer;
-            ItemStack heldStack = player.getHeldItem();
-            World world = event.world;
-            // Firework boosting
-            if (ConfigMixins.enableElytra && heldStack != null
-                && heldStack.getItem() == Items.fireworks
-                && ((IElytraPlayer) player).etfu$isElytraFlying()) {
-                player.swingItem();
-                if (!world.isRemote) {
-                    EntityBoostingFireworkRocket entityfireworkrocket = new EntityBoostingFireworkRocket(
-                        world,
-                        heldStack,
-                        player);
-                    world.spawnEntityInWorld(entityfireworkrocket);
-
-                    if (!player.capabilities.isCreativeMode) {
-                        --heldStack.stackSize;
-                    }
-                    event.useItem = Result.ALLOW;
-                }
-            }
-        }
-    }
-
-    @SubscribeEvent
     public void onBoneMeal(BonemealEvent event) {
         if (ConfigSounds.bonemealing && event.block instanceof IGrowable
             && !event.world.isRemote
@@ -1000,6 +892,37 @@ public class ServerEventHandler {
         }
     }
 
+    /** The client has a new player now, which does not know that it glides. */
+    @SubscribeEvent
+    public void keepGlidingInNewDimension(PlayerChangedDimensionEvent event) {
+        if (ElytraFlight.isGliding(event.player)) {
+            event.player.getDataWatcher()
+                .setObjectWatched(0);
+        }
+    }
+
+    @SubscribeEvent
+    public void useRocketWhileGliding(PlayerInteractEvent event) {
+        EntityPlayer player = event.entityPlayer;
+        ItemStack held = player.getHeldItem();
+        if (held == null || held.getItem() != Items.fireworks || !ElytraFlight.isGliding(player)) return;
+
+        if (event.action == Action.RIGHT_CLICK_BLOCK) {
+            // Do not place it. If the block does nothing either, the client sends a click in the air next.
+            event.useItem = Result.DENY;
+        } else if (event.action == Action.RIGHT_CLICK_AIR) {
+            if (player.worldObj.isRemote) {
+                player.swingItem();
+                return;
+            }
+            player.worldObj.spawnEntityInWorld(new EntityBoostingFireworkRocket(player, held));
+            player.addStat(StatList.objectUseStats[Item.getIdFromItem(Items.fireworks)], 1);
+            if (!player.capabilities.isCreativeMode) {
+                held.stackSize--;
+            }
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onPlayerInteract(PlayerInteractEvent event) {
         EntityPlayer player = event.entityPlayer;
@@ -1016,108 +939,6 @@ public class ServerEventHandler {
                 final int side = event.face;
                 if (player.canPlayerEdit(x, y, z, side, heldStack)) {
                     if (event.getResult() == event.useItem) {
-                        // Eye of Ender place sounds
-                        if (ConfigSounds.endPortalFillSounds && heldStack != null
-                            && !world.isRemote
-                            && heldStack.getItem() == Items.ender_eye
-                            && oldBlock == Blocks.end_portal_frame
-                            && !BlockEndPortalFrame.isEnderEyeInserted(meta)) {
-                            world.playSoundEffect(
-                                x + .5F,
-                                y + .5F,
-                                z + .5F,
-                                Reference.MCAssetVer + ":block.end_portal_frame.fill",
-                                1,
-                                1);
-                            int j1 = meta & 3;
-                            int j2 = 0;
-                            int k1 = 0;
-                            boolean flag1 = false;
-                            boolean flag = true;
-                            int k2 = Direction.rotateRight[j1];
-                            int l1;
-                            int i2;
-                            int l2;
-
-                            for (l1 = -2; l1 <= 2; ++l1) {
-                                l2 = x + Direction.offsetX[k2] * l1;
-                                i2 = z + Direction.offsetZ[k2] * l1;
-
-                                if (world.getBlock(l2, y, i2) == Blocks.end_portal_frame) {
-                                    if (!BlockEndPortalFrame.isEnderEyeInserted(world.getBlockMetadata(l2, y, i2))) {
-                                        if (l2 != x || i2 != z) { // We add this so it doesn't care for the block
-                                                                  // clicked at, as the eye won't be there quite yet.
-                                            flag = false;
-                                            break;
-                                        }
-                                    }
-
-                                    k1 = l1;
-
-                                    if (!flag1) {
-                                        j2 = l1;
-                                        flag1 = true;
-                                    }
-                                }
-                            }
-                            if (flag && k1 == j2 + 2) {
-                                for (l1 = j2; l1 <= k1; ++l1) {
-                                    l2 = x + Direction.offsetX[k2] * l1;
-                                    i2 = z + Direction.offsetZ[k2] * l1;
-                                    l2 += Direction.offsetX[j1] * 4;
-                                    i2 += Direction.offsetZ[j1] * 4;
-
-                                    if (world.getBlock(l2, y, i2) != Blocks.end_portal_frame || (!BlockEndPortalFrame
-                                        .isEnderEyeInserted(world.getBlockMetadata(l2, y, i2)))) {
-                                        if (l2 != x || i2 != z) { // We add this so it doesn't care for the block
-                                                                  // clicked at, as the eye won't be there quite yet.
-                                            flag = false;
-                                            break;
-                                        }
-                                    }
-                                }
-
-                                int i3;
-
-                                for (l1 = j2 - 1; l1 <= k1 + 1; l1 += 4) {
-                                    for (l2 = 1; l2 <= 3; ++l2) {
-                                        i2 = x + Direction.offsetX[k2] * l1;
-                                        i3 = z + Direction.offsetZ[k2] * l1;
-                                        i2 += Direction.offsetX[j1] * l2;
-                                        i3 += Direction.offsetZ[j1] * l2;
-
-                                        if (world.getBlock(i2, y, i3) != Blocks.end_portal_frame
-                                            || (!BlockEndPortalFrame
-                                                .isEnderEyeInserted(world.getBlockMetadata(i2, y, i3)))) {
-                                            if (i2 != x || i3 != z) { // We add this so it doesn't care for the block
-                                                                      // clicked at, as the eye won't be there quite
-                                                                      // yet.
-                                                flag = false;
-                                                break;
-                                            }
-                                        }
-                                    }
-                                }
-                                if (flag) {
-                                    for (WorldServer worldserver : FMLCommonHandler.instance()
-                                        .getMinecraftServerInstance().worldServers) {
-                                        for (Object playerobj : worldserver.playerEntities) {
-                                            if (playerobj instanceof EntityPlayerMP playermp) {
-                                                playermp.playerNetServerHandler.sendPacket(
-                                                    new S29PacketSoundEffect(
-                                                        Reference.MCAssetVer + ":block.end_portal.spawn",
-                                                        playermp.posX,
-                                                        playermp.lastTickPosY,
-                                                        playermp.posZ,
-                                                        1F,
-                                                        1F));
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
                         // --- For blocks with no place sound (reeds, redstone, cake, beds etc) --- //
                         if (ConfigSounds.fixSilentPlacing && heldStack != null && !world.isRemote) {
                             Block block = null;
@@ -1273,10 +1094,8 @@ public class ServerEventHandler {
                             && heldStack != null
                             && heldStack.getItem() == Items.glass_bottle
                             && event.action == Action.RIGHT_CLICK_AIR) {
-                            MovingObjectPosition movingobjectposition = getMovingObjectPositionFromPlayer(
-                                world,
-                                player,
-                                true);
+                            MovingObjectPosition movingobjectposition = heldStack.getItem()
+                                .getMovingObjectPositionFromPlayer(world, player, true);
 
                             if (movingobjectposition != null
                                 && movingobjectposition.typeOfHit == MovingObjectType.BLOCK) {
@@ -1309,10 +1128,8 @@ public class ServerEventHandler {
                         if (ConfigSounds.newBlockSounds && heldStack != null
                             && Block.getBlockFromItem(heldStack.getItem()) instanceof BlockLilyPad) {
                             Block block = Block.getBlockFromItem(heldStack.getItem());
-                            MovingObjectPosition movingobjectposition = getMovingObjectPositionFromPlayer(
-                                world,
-                                player,
-                                true);
+                            MovingObjectPosition movingobjectposition = heldStack.getItem()
+                                .getMovingObjectPositionFromPlayer(world, player, true);
                             if (movingobjectposition == null) {
                                 return;
                             } else {
@@ -1366,7 +1183,7 @@ public class ServerEventHandler {
                         }
 
                         if (heldStack != null) {
-                            doMudConversion(world, x, y, z, player, oldBlock, meta, heldStack);
+                            doMudConversion(world, x, y, z, event.face, player, oldBlock, meta, heldStack);
                         }
 
                         if (ConfigFunctions.mobSpawnerEgging && oldBlock == Blocks.mob_spawner
@@ -1511,78 +1328,38 @@ public class ServerEventHandler {
         }
     }
 
-    private boolean doMudConversion(World world, int x, int y, int z, EntityPlayer player, Block oldBlock, int meta,
-        ItemStack heldStack) {
-        boolean isValid = heldStack.getItem() == Items.potionitem && heldStack.getItemDamage() == 0
-            && Items.potionitem.getEffects(heldStack) == null;
-        if (!isValid && ModsList.EXTRA_UTILITIES.isLoaded()) {
-            int itemDamage = heldStack.getItemDamage();
-            isValid = heldStack.getItem() == ExternalContent.Items.EXTRAUTILS_WATERING_CAN.get()
-                && (itemDamage == 0 || itemDamage == 3);
-        }
-        if (ModBlocks.MUD.isEnabled() && isValid
-            && ((oldBlock == Blocks.dirt && meta != 2) || oldBlock == ModBlocks.COARSE_DIRT.get())) { // TODO: Rooted
-                                                                                                      // dirt
-            world.setBlock(x, y, z, ModBlocks.MUD.get());
-            world
-                .playSoundEffect(x + 0.5F, y + 0.5F, z + 0.5F, Reference.MCAssetVer + ":item.bottle.empty", 1.0F, 1.0F);
-            player.swingItem();
-            if (world.isRemote) {
-                double d0 = 0.0625D;
-                for (int l = 0; l < 10; ++l) {
-                    double d1 = x + world.rand.nextFloat();
-                    double d2 = y + world.rand.nextFloat();
-                    double d3 = z + world.rand.nextFloat();
+    /** Turns dirt into mud with a water bottle or a watering can. */
+    private boolean doMudConversion(World world, int x, int y, int z, int side, EntityPlayer player, Block oldBlock,
+        int meta, ItemStack heldStack) {
+        Item item = heldStack.getItem();
+        int damage = heldStack.getItemDamage();
+        boolean waterBottle = item == Items.potionitem && damage == 0 && !Utils.hasPotionEffect(heldStack);
+        boolean wateringCan = item == ExternalContent.Items.EXTRAUTILS_WATERING_CAN.get()
+            && (damage == 0 || damage == 3);
+        boolean dirt = oldBlock == Blocks.dirt && meta != 2 || oldBlock == ModBlocks.COARSE_DIRT.get();
+        if (!ModBlocks.MUD.isEnabled() || !dirt || !waterBottle && !wateringCan || side == 0) return false;
 
-                    if (l == 0 && !world.getBlock(x, y + 1, z)
-                        .isOpaqueCube()) {
-                        d2 = y + 1 + d0;
-                    }
-
-                    if (l == 1 && !world.getBlock(x, y - 1, z)
-                        .isOpaqueCube()) {
-                        d2 = y - d0;
-                    }
-
-                    if (l == 2 && !world.getBlock(x, y, z + 1)
-                        .isOpaqueCube()) {
-                        d3 = z + 1 + d0;
-                    }
-
-                    if (l == 3 && !world.getBlock(x, y, z - 1)
-                        .isOpaqueCube()) {
-                        d3 = z - d0;
-                    }
-
-                    if (l == 4 && !world.getBlock(x + 1, y, z)
-                        .isOpaqueCube()) {
-                        d1 = x + 1 + d0;
-                    }
-
-                    if (l == 5 && !world.getBlock(x - 1, y, z)
-                        .isOpaqueCube()) {
-                        d1 = x - d0;
-                    }
-
-                    if (d1 < x || d1 > x + 1 || d2 < 0.0D || d2 > y + 1 || d3 < z || d3 > z + 1) {
-                        world.spawnParticle("splash", d1, d2, d3, 0, 0, 0);
-                    }
-                }
+        player.swingItem();
+        world.setBlock(x, y, z, ModBlocks.MUD.get());
+        if (world instanceof WorldServer server) {
+            server.playSoundEffect(x + 0.5, y + 0.5, z + 0.5, "game.neutral.swim.splash", 1, 1);
+            server.playSoundEffect(x + 0.5, y + 0.5, z + 0.5, Reference.MCAssetVer + ":item.bottle.empty", 1, 1);
+            for (int i = 0; i < 5; i++) {
+                double splashX = x + world.rand.nextDouble();
+                double splashZ = z + world.rand.nextDouble();
+                server.func_147487_a("splash", splashX, y + 1, splashZ, 1, 0, 0, 0, 0);
             }
-            if (!player.capabilities.isCreativeMode && heldStack.getItem() == Items.potionitem) {
-                final ItemStack bottle = new ItemStack(Items.glass_bottle);
-                if (heldStack.stackSize <= 1) {
-                    player.setCurrentItemOrArmor(0, bottle);
-                } else {
-                    player.inventory.decrStackSize(player.inventory.currentItem, 1);
-                    if (!player.inventory.addItemStackToInventory(bottle)) {
-                        player.dropPlayerItemWithRandomChoice(bottle, false);
-                    }
-                }
-            }
-            return true;
         }
-        return false;
+
+        if (waterBottle && !player.capabilities.isCreativeMode) {
+            ItemStack emptyBottle = new ItemStack(Items.glass_bottle);
+            if (--heldStack.stackSize <= 0) {
+                player.inventory.setInventorySlotContents(player.inventory.currentItem, emptyBottle);
+            } else if (!player.inventory.addItemStackToInventory(emptyBottle) && !world.isRemote) {
+                player.dropPlayerItemWithRandomChoice(emptyBottle, false);
+            }
+        }
+        return true;
     }
 
     @SubscribeEvent
@@ -2130,53 +1907,19 @@ public class ServerEventHandler {
             && ConfigBlocksItems.enableBeetroot;
     }
 
-    private float applyArmorCalculations(EntityLivingBase entity, DamageSource p_70655_1_, float p_70655_2_) {
-        if (!p_70655_1_.isUnblockable()) {
-            int i = 25 - entity.getTotalArmorValue();
-            float f1 = p_70655_2_ * i;
-            p_70655_2_ = f1 / 25.0F;
+    /** The part of the damage that gets through armor, Resistance and protection enchantments. */
+    private static float getDamageAfterProtection(EntityLivingBase target, DamageSource source, float damage) {
+        if (!source.isUnblockable()) {
+            damage = damage * (25 - target.getTotalArmorValue()) / 25;
         }
+        if (source.isDamageAbsolute()) return damage;
 
-        return p_70655_2_;
-    }
-
-    private float applyPotionDamageCalculations(EntityLivingBase entity, DamageSource p_70672_1_, float p_70672_2_) {
-        if (p_70672_1_.isDamageAbsolute()) {
-            return p_70672_2_;
+        PotionEffect resistance = target.getActivePotionEffect(Potion.resistance);
+        if (resistance != null && source != DamageSource.outOfWorld) {
+            damage = damage * (4 - resistance.getAmplifier()) / 5;
         }
-        // if (entity instanceof EntityZombie)
-        // {
-        // //par2 = par2; // Forge: Noop Warning
-        // }
-
-        int i;
-        int j;
-        float f1;
-
-        if (entity.isPotionActive(Potion.resistance) && p_70672_1_ != DamageSource.outOfWorld) {
-            i = (entity.getActivePotionEffect(Potion.resistance)
-                .getAmplifier() + 1) * 5;
-            j = 25 - i;
-            f1 = p_70672_2_ * j;
-            p_70672_2_ = f1 / 25.0F;
-        }
-
-        if (p_70672_2_ <= 0.0F) {
-            return 0.0F;
-        }
-        i = EnchantmentHelper.getEnchantmentModifierDamage(entity.getLastActiveItems(), p_70672_1_);
-
-        if (i > 20) {
-            i = 20;
-        }
-
-        if (i > 0) {
-            j = 25 - i;
-            f1 = p_70672_2_ * j;
-            p_70672_2_ = f1 / 25.0F;
-        }
-
-        return p_70672_2_;
+        int protection = EnchantmentHelper.getEnchantmentModifierDamage(target.getLastActiveItems(), source);
+        return damage * (25 - Math.min(protection, 20)) / 25;
     }
 
     @SubscribeEvent
@@ -2225,107 +1968,7 @@ public class ServerEventHandler {
             event.ammount *= ((float) ConfigFunctions.hayBaleReducePercent / (float) 100);
         }
 
-        // --- Attack a living entity --- //
-        if (ConfigSounds.combatSounds && event.source.damageType.equals("player")) {
-            EntityPlayer playerSource = (EntityPlayer) event.source.getEntity();
-            World world = playerSource.worldObj;
-            double x = targetEntity.posX;
-            double y = targetEntity.posY;
-            double z = targetEntity.posZ;
-
-            if (targetEntity.canAttackWithItem()) {
-                if (!targetEntity.hitByEntity(playerSource)) {
-                    float attackDamage = (float) playerSource.getEntityAttribute(SharedMonsterAttributes.attackDamage)
-                        .getAttributeValue();
-                    float enchantmentDamage = 0.0F;
-
-                    enchantmentDamage = EnchantmentHelper.getEnchantmentModifierLiving(playerSource, targetEntity);
-
-                    if (attackDamage > 0.0F || enchantmentDamage > 0.0F) {
-                        boolean isStrongAttack = playerSource.getHeldItem() != null
-                            && event.ammount >= ConfigSounds.combatSoundStrongThreshold;
-
-                        // Knockback degree
-                        // Unused variable
-                        // int i = EnchantmentHelper.getKnockbackModifier(playerSource, (EntityLivingBase)
-                        // targetEntity);
-
-                        if (playerSource.isSprinting()) {
-                            // --- Knockback attack sound --- //
-                            world.playSoundEffect(
-                                x,
-                                y,
-                                z,
-                                Reference.MCAssetVer + ":entity.player.attack.knockback",
-                                1,
-                                1);
-                            // ++i;
-                        }
-
-                        boolean isCriticalHit = targetEntity instanceof EntityLivingBase
-                            && playerSource.fallDistance > 0.0F
-                            && !playerSource.onGround
-                            && !playerSource.isOnLadder()
-                            && !playerSource.isInWater()
-                            && !playerSource.isPotionActive(Potion.blindness)
-                            && playerSource.ridingEntity == null;
-                        // Removed sprinting check because you can crit while sprinting in 1.7
-
-                        // if (isCriticalHit) {
-                        // attackDamage *= 1.5F;//Unused assignment
-                        // }
-
-                        // attackDamage += enchantmentDamage;//Unused assignment
-
-                        boolean targetTakesDamage = !targetEntity.isEntityInvulnerable() && event.ammount > 0F;// targetEntity.attackEntityFrom(DamageSource.causePlayerDamage(playerSource),
-                                                                                                               // f);
-
-                        if (targetTakesDamage) {
-                            if (isCriticalHit) {
-                                world.playSoundEffect(
-                                    x,
-                                    y,
-                                    z,
-                                    Reference.MCAssetVer + ":entity.player.attack.crit",
-                                    1,
-                                    1);
-                            }
-
-                            if (!isCriticalHit) {// flag in 1.12 is playerSource.getCooledAttackStrength(0.5F) > 0.9F
-                                if (isStrongAttack) {
-                                    // --- Strong attack sound --- //
-                                    world.playSoundEffect(
-                                        x,
-                                        y,
-                                        z,
-                                        Reference.MCAssetVer + ":entity.player.attack.strong",
-                                        1,
-                                        1);
-                                } else {
-                                    // --- Weak attack sound --- //
-                                    world.playSoundEffect(
-                                        x,
-                                        y,
-                                        z,
-                                        Reference.MCAssetVer + ":entity.player.attack.weak",
-                                        1,
-                                        1);
-                                }
-                            }
-                        } else {
-                            // --- Damageless attack sound --- //
-                            world.playSoundEffect(
-                                x,
-                                y,
-                                z,
-                                Reference.MCAssetVer + ":entity.player.attack.nodamage",
-                                1,
-                                1);
-                        }
-                    }
-                }
-            }
-        }
+        playCombatSounds(event);
 
         if (ConfigBlocksItems.enableTotemUndying) {
             handleTotemCheck(targetEntity, event);
@@ -2379,8 +2022,7 @@ public class ServerEventHandler {
         if (event.source instanceof EntityDamageSource) {
             if (ConfigWorld.enableDmgIndicator) {
                 int amount = MathHelper.floor_float(Math.min(event.entityLiving.getHealth(), event.ammount) / 2F);
-                amount = (int) applyArmorCalculations(event.entityLiving, event.source, amount);
-                amount = (int) applyPotionDamageCalculations(event.entityLiving, event.source, amount);
+                amount = (int) getDamageAfterProtection(event.entityLiving, event.source, amount);
                 amount = Math.min(amount, 25);
                 if (amount > 0) {
                     EntityDamageSource src = (EntityDamageSource) event.source;
@@ -2480,6 +2122,10 @@ public class ServerEventHandler {
         if (ConfigMixins.enableRandomTickSpeed) {
             RandomTickSpeed.registerGamerule(event.world);
         }
+
+        if (ConfigMixins.enableElytra) {
+            DisableElytraMovementCheck.registerGamerule(event.world);
+        }
     }
 
     @SubscribeEvent
@@ -2518,71 +2164,34 @@ public class ServerEventHandler {
                         .setValue(e.player.attackedAtYaw);
                 }
             }
-            if (ConfigMixins.enableElytra) {
-                boolean isElytraFlying = ((IElytraPlayer) e.player).etfu$isElytraFlying();
-                if (e.player instanceof EntityPlayerMP && isElytraFlying) {
-                    ((EntityPlayerMP) e.player).playerNetServerHandler.floatingTickCount = 0;
-                }
-                if (isElytraFlying != ((IElytraPlayer) e.player).etfu$lastElytraFlying()) {
-                    float f = 0.6f;
-                    float f1 = isElytraFlying ? 0.6f : 1.8f;
-
-                    if (f != e.player.width || f1 != e.player.height) {
-                        // Always reset hitbox. For future reference, Backlytra used world.func_147461_a to check that
-                        // there was nothing in the bounding box.
-                        float f2 = e.player.width;
-                        e.player.width = f;
-                        e.player.height = f1;
-                        e.player.boundingBox.setBounds(
-                            e.player.boundingBox.minX,
-                            e.player.boundingBox.minY,
-                            e.player.boundingBox.minZ,
-                            e.player.boundingBox.minX + e.player.width,
-                            e.player.boundingBox.minY + e.player.height,
-                            e.player.boundingBox.minZ + e.player.width);
-
-                        if (e.player.width > f2 && !e.player.worldObj.isRemote) {
-                            e.player.moveEntity(f2 - e.player.width, 0.0D, f2 - e.player.width);
-                        }
-                    }
-                    ((IElytraPlayer) e.player).etfu$setLastElytraFlying(isElytraFlying);
-                }
-            }
         }
     }
 
+    /** A creeper with potion effects leaves them behind as a cloud, for a quarter of the time it had left. */
     @SubscribeEvent
-    public void onExplosion(ExplosionEvent kaboom) {
-        if (ConfigBlocksItems.enableLingeringPotions && !kaboom.world.isRemote
-            && kaboom.explosion.exploder instanceof EntityCreeper creeper) {
-            Collection<PotionEffect> collection = creeper.getActivePotionEffects();
-            if (!collection.isEmpty()) {
-                ItemStack potion = new ItemStack(ModItems.LINGERING_POTION.get());
-                NBTTagCompound compound1 = new NBTTagCompound();
-                NBTTagList potionList = new NBTTagList();
+    public void onExplosion(ExplosionEvent.Detonate event) {
+        if (!ConfigBlocksItems.enableLingeringPotions || event.world.isRemote
+            || !(event.explosion.exploder instanceof EntityCreeper creeper)) return;
+        Collection<PotionEffect> effects = creeper.getActivePotionEffects();
+        if (effects.isEmpty()) return;
 
-                for (PotionEffect potioneffect : collection) {
-                    NBTTagCompound compound2 = new NBTTagCompound();
-                    potioneffect.writeCustomPotionEffectToNBT(compound2);
-                    potionList.appendTag(compound2);
-                }
-
-                compound1.setTag("CustomPotionEffects", potionList);
-                potion.setTagCompound(compound1);
-
-                EntityLingeringEffect entityareaeffectcloud = new EntityLingeringEffect(kaboom.world, potion, creeper);
-                entityareaeffectcloud.setPosition(creeper.posX, creeper.posY, creeper.posZ);
-                entityareaeffectcloud.setColorOverride(PotionHelper.calcPotionLiquidColor(collection));
-                // entityareaeffectcloud.setRadius(2.5F);
-                // entityareaeffectcloud.setRadiusOnUse(-0.5F);
-                // entityareaeffectcloud.setWaitTime(10);
-                // entityareaeffectcloud.setDuration(entityareaeffectcloud.getDuration() / 2);
-                // entityareaeffectcloud.setRadiusPerTick(-entityareaeffectcloud.getRadius() /
-                // (float)entityareaeffectcloud.getDuration());
-
-                kaboom.world.spawnEntityInWorld(entityareaeffectcloud);
+        NBTTagList effectList = new NBTTagList();
+        for (PotionEffect effect : effects) {
+            int id = effect.getPotionID();
+            int duration = effect.getDuration();
+            if (!Potion.potionTypes[id].isInstant()) {
+                duration = Math.max(duration / 4, 1);
             }
+            PotionEffect cloudEffect = new PotionEffect(id, duration, effect.getAmplifier(), effect.getIsAmbient());
+            effectList.appendTag(cloudEffect.writeCustomPotionEffectToNBT(new NBTTagCompound()));
         }
+        ItemStack potion = ModItems.LINGERING_POTION.newItemStack();
+        potion.setTagInfo("CustomPotionEffects", effectList);
+
+        EntityLingeringEffect cloud = new EntityLingeringEffect(event.world, potion, creeper);
+        cloud.setPosition(creeper.posX, creeper.posY, creeper.posZ);
+        cloud.setColorOverride(PotionHelper.calcPotionLiquidColor(effects));
+        event.world.spawnEntityInWorld(cloud);
     }
 
     @SubscribeEvent
@@ -2599,24 +2208,7 @@ public class ServerEventHandler {
     }
 
     @SubscribeEvent
-    @SuppressWarnings("unchecked")
     public void onPostWorldTick(TickEvent.WorldTickEvent e) {
-        if (ConfigMixins.enableElytra && e.phase == TickEvent.Phase.END && e.world instanceof WorldServer ws) {
-            for (EntityTrackerEntry ete : (Set<EntityTrackerEntry>) ws.getEntityTracker().trackedEntities) {
-                if (ete != null && ete.myEntity instanceof IElytraPlayer elb) {
-                    boolean flying = elb.etfu$isElytraFlying();
-                    if (!flying && ((IElytraEntityTrackerEntry) ete).etfu$getWasSendingVelUpdates()) {
-                        ete.sendVelocityUpdates = false;
-                    } else if (flying) {
-                        if (!ete.sendVelocityUpdates) {
-                            ((IElytraEntityTrackerEntry) ete).etfu$setWasSendingVelUpdates(true);
-                        }
-                        ete.sendVelocityUpdates = true;
-                    }
-                }
-            }
-        }
-
         if (ConfigMixins.enableDoWeatherCycle && e.phase == TickEvent.Phase.END && e.side == Side.SERVER) {
             DoWeatherCycle.INSTANCE.isWorldTickInProgress = false;
         }
@@ -2724,38 +2316,6 @@ public class ServerEventHandler {
         }
     }
 
-    @SubscribeEvent
-    public void onWorldLoad(WorldEvent.Load e) {
-        if (ConfigMixins.enableElytra) e.world.getGameRules()
-            .addGameRule("disableElytraMovementCheck", "false");
-    }
-
-    static MovingObjectPosition getMovingObjectPositionFromPlayer(World worldIn, EntityPlayer playerIn,
-        boolean useLiquids) {
-        float f = 1.0F;
-        float f1 = playerIn.prevRotationPitch + (playerIn.rotationPitch - playerIn.prevRotationPitch) * f;
-        float f2 = playerIn.prevRotationYaw + (playerIn.rotationYaw - playerIn.prevRotationYaw) * f;
-        double d0 = playerIn.prevPosX + (playerIn.posX - playerIn.prevPosX) * (double) f;
-        double d1 = playerIn.prevPosY + (playerIn.posY - playerIn.prevPosY) * (double) f
-            + (double) (worldIn.isRemote ? playerIn.getEyeHeight() - playerIn.getDefaultEyeHeight()
-                : playerIn.getEyeHeight()); // isRemote check to revert changes to ray trace position due to adding the
-                                            // eye height clientside and player yOffset differences
-        double d2 = playerIn.prevPosZ + (playerIn.posZ - playerIn.prevPosZ) * (double) f;
-        Vec3 vec3 = Vec3.createVectorHelper(d0, d1, d2);
-        float f3 = MathHelper.cos(-f2 * 0.017453292F - (float) Math.PI);
-        float f4 = MathHelper.sin(-f2 * 0.017453292F - (float) Math.PI);
-        float f5 = -MathHelper.cos(-f1 * 0.017453292F);
-        float f6 = MathHelper.sin(-f1 * 0.017453292F);
-        float f7 = f4 * f5;
-        float f8 = f3 * f5;
-        double d3 = 5.0D;
-        if (playerIn instanceof EntityPlayerMP) {
-            d3 = ((EntityPlayerMP) playerIn).theItemInWorldManager.getBlockReachDistance();
-        }
-        Vec3 vec31 = vec3.addVector((double) f7 * d3, (double) f6 * d3, (double) f8 * d3);
-        return worldIn.func_147447_a/* rayTraceBlocks */(vec3, vec31, useLiquids, !useLiquids, false);
-    }
-
     /// Turns one held item into result, in the same slot when it was the last one.
     /// Creative keeps the held item and only gains the result if it isn't in the inventory yet.
     private static void convertHeldItem(EntityPlayer player, ItemStack result) {
@@ -2793,4 +2353,31 @@ public class ServerEventHandler {
     // }
     // }
     // }
+
+    private static void playCombatSounds(LivingHurtEvent event) {
+        if (!ConfigSounds.combatSounds || !event.source.damageType.equals("player")
+            || !(event.source.getEntity() instanceof EntityPlayer attacker)) return;
+
+        if (attacker.isSprinting()) playAttackSound(attacker, "knockback");
+
+        // The same as in vanilla
+        boolean critical = attacker.fallDistance > 0 && !attacker.onGround
+            && !attacker.isOnLadder()
+            && !attacker.isInWater()
+            && !attacker.isPotionActive(Potion.blindness)
+            && !attacker.isRiding();
+        if (event.ammount <= 0 || event.entityLiving.isEntityInvulnerable()) {
+            playAttackSound(attacker, "nodamage");
+        } else if (critical) {
+            playAttackSound(attacker, "crit");
+        } else if (attacker.getHeldItem() != null && event.ammount >= ConfigSounds.combatSoundStrongThreshold) {
+            playAttackSound(attacker, "strong");
+        } else {
+            playAttackSound(attacker, "weak");
+        }
+    }
+
+    private static void playAttackSound(EntityPlayer attacker, String name) {
+        attacker.worldObj.playSoundAtEntity(attacker, Reference.MCAssetVer + ":entity.player.attack." + name, 1, 1);
+    }
 }

@@ -39,8 +39,9 @@ import ganymedes01.etfuturum.configuration.configs.ConfigWorld;
 import ganymedes01.etfuturum.core.assets.MojangAssets;
 import ganymedes01.etfuturum.core.utils.Utils;
 import ganymedes01.etfuturum.world.end.dimension.WorldProviderEFREnd;
+import ganymedes01.etfuturum.world.generate.WorldGenAncientDebris;
 import ganymedes01.etfuturum.world.generate.WorldGenDeepslateLayerBlob;
-import ganymedes01.etfuturum.world.generate.WorldGenMinableCustom;
+import ganymedes01.etfuturum.world.generate.WorldGenStoneBlob;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenBamboo;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenCaveVines;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenCherryTrees;
@@ -72,14 +73,8 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
         ModBlocks.NETHER_GOLD_ORE.get(),
         ConfigWorld.maxNetherGoldPerCluster,
         Blocks.netherrack);
-    protected final WorldGenMinable debrisGen = new WorldGenMinableCustom(
-        ModBlocks.ANCIENT_DEBRIS.get(),
-        ConfigWorld.debrisMax,
-        Blocks.netherrack);
-    protected final WorldGenMinable smallDebrisGen = new WorldGenMinableCustom(
-        ModBlocks.ANCIENT_DEBRIS.get(),
-        ConfigWorld.smallDebrisMax,
-        Blocks.netherrack);
+    protected final WorldGenMinable debrisGen = new WorldGenAncientDebris(ConfigWorld.debrisMax, 0.9F);
+    protected final WorldGenMinable smallDebrisGen = new WorldGenAncientDebris(ConfigWorld.smallDebrisMax, 0.47F);
     protected final WorldGenMinable mesaGoldGen = new WorldGenMinable(Blocks.gold_ore, 8);
 
     protected final WorldGenMinable deepslateBlobGen = new WorldGenDeepslateLayerBlob(
@@ -114,12 +109,9 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
     private List<BiomeGenBase> cherryBiomes;
 
     protected EtFuturumWorldGenerator() {
-        stoneGen
-            .add(new WorldGenMinableCustom(ModBlocks.STONE.get(), 1, ConfigWorld.maxStonesPerCluster, Blocks.stone));
-        stoneGen
-            .add(new WorldGenMinableCustom(ModBlocks.STONE.get(), 3, ConfigWorld.maxStonesPerCluster, Blocks.stone));
-        stoneGen
-            .add(new WorldGenMinableCustom(ModBlocks.STONE.get(), 5, ConfigWorld.maxStonesPerCluster, Blocks.stone));
+        for (int meta = 1; meta <= 5; meta += 2) {
+            stoneGen.add(new WorldGenStoneBlob(meta, ConfigWorld.maxStonesPerCluster));
+        }
     }
 
     public void postInit() {

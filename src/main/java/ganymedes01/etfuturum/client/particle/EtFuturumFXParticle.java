@@ -19,12 +19,9 @@ public class EtFuturumFXParticle extends EntityFX {
     protected int color;
     protected int textures;
     protected int currentTexture = 0;
-    protected float entityBrightness;
-    private boolean fadingColor;
     protected boolean fadeAway;
-    private float fadeTargetRed;
-    private float fadeTargetGreen;
-    private float fadeTargetBlue;
+    /** Red, green and blue from 0 to 1, or null if the colour stays. */
+    private float[] fadeColor;
     float particleAngle;
     float prevParticleAngle;
     protected boolean usesSheet;
@@ -41,14 +38,13 @@ public class EtFuturumFXParticle extends EntityFX {
         this.posX = x;
         this.posY = y;
         this.posZ = z;
-        this.motionX = this.motionX * 0.009999999776482582D + mx;
-        this.motionY = this.motionY * 0.009999999776482582D + my;
-        this.motionZ = this.motionZ * 0.009999999776482582D + mz;
+        this.motionX = mx;
+        this.motionY = my;
+        this.motionZ = mz;
         this.particleMaxAge = maxAge;
         this.noClip = true;
         this.color = color;
         this.particleScale = scale;
-        fadingColor = false;
         particleAlpha = (this.color >> 24 & 0xff) / 255F;
         particleRed = (this.color >> 16 & 0xff) / 255F;
         particleGreen = (this.color >> 8 & 0xff) / 255F;
@@ -96,29 +92,24 @@ public class EtFuturumFXParticle extends EntityFX {
             GL11.glTranslatef(-ipx, -ipy, -ipz);
         }
 
-        double f6;
-        double f7;
-        double f8;
-        double f9;
-        double f10 = 0.1D * particleScale;
-
-        if (usesSheet) {
-            f6 = this.particleTextureIndexX / 16.0D;
-            f7 = f6 + 0.0624375D;
-            f8 = this.particleTextureIndexY / 16.0D;
-            f9 = f8 + 0.0624375D;
-        } else {
-            f7 = f9 = 1.0D;
-            f6 = f8 = 0.0D;
-        }
+        double minU = usesSheet ? particleTextureIndexX / 16.0D : 0;
+        double minV = usesSheet ? particleTextureIndexY / 16.0D : 0;
+        double textureSize = usesSheet ? 0.0624375D : 1;
+        double size = 0.1D * particleScale;
 
         tessellator.startDrawingQuads();
-        tessellator.setBrightness(getBrightnessForRender(entityBrightness));
+        tessellator.setBrightness(getBrightnessForRender(partialTicks));
         tessellator.setColorRGBA_F(particleRed, particleGreen, particleBlue, particleAlpha);
-        tessellator.addVertexWithUV(ipx - rx * f10 - ryz * f10, ipy - rxz * f10, ipz - rz * f10 - rxy * f10, f7, f9);
-        tessellator.addVertexWithUV(ipx - rx * f10 + ryz * f10, ipy + rxz * f10, ipz - rz * f10 + rxy * f10, f7, f8);
-        tessellator.addVertexWithUV(ipx + rx * f10 + ryz * f10, ipy + rxz * f10, ipz + rz * f10 + rxy * f10, f6, f8);
-        tessellator.addVertexWithUV(ipx + rx * f10 - ryz * f10, ipy - rxz * f10, ipz + rz * f10 - rxy * f10, f6, f9);
+        for (int corner = 0; corner < 4; corner++) {
+            int right = corner < 2 ? -1 : 1;
+            int up = corner == 1 || corner == 2 ? 1 : -1;
+            tessellator.addVertexWithUV(
+                ipx + (right * rx + up * ryz) * size,
+                ipy + up * rxz * size,
+                ipz + (right * rz + up * rxy) * size,
+                right < 0 ? minU + textureSize : minU,
+                up < 0 ? minV + textureSize : minV);
+        }
         tessellator.draw();
 
         GL11.glPopMatrix();
@@ -127,14 +118,14 @@ public class EtFuturumFXParticle extends EntityFX {
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex);
     }
 
+    /** @param index position in a sheet of 16 by 16 pictures */
     @Override
-    public void setParticleTextureIndex(int p_70536_1_) {
+    public void setParticleTextureIndex(int index) {
         if (!usesSheet) {
-            throw new RuntimeException("Invalid call to Particle.setMiscTex");
-        } else {
-            this.particleTextureIndexX = p_70536_1_ % 16;
-            this.particleTextureIndexY = p_70536_1_ / 16;
+            throw new IllegalStateException(getClass().getSimpleName() + " has no texture sheet");
         }
+        particleTextureIndexX = index % 16;
+        particleTextureIndexY = index / 16;
     }
 
     @Override
@@ -142,28 +133,23 @@ public class EtFuturumFXParticle extends EntityFX {
         return 3;
     }
 
+    /** Sets the colour this particle turns to in the second half of its life. */
     public void setColorFade(int rgb) {
-        this.fadeTargetRed = (float) ((rgb & 16711680) >> 16) / 255.0F;
-        this.fadeTargetGreen = (float) ((rgb & 65280) >> 8) / 255.0F;
-        this.fadeTargetBlue = (float) (rgb & 255) / 255.0F;
-        this.fadingColor = true;
+        fadeColor = new float[] { (rgb >> 16 & 0xff) / 255F, (rgb >> 8 & 0xff) / 255F, (rgb & 0xff) / 255F };
     }
 
     @Override
     public void onUpdate() {
         super.onUpdate();
-        this.prevParticleAngle = this.particleAngle;
-        entityBrightness = worldObj.getLightBrightness((int) posX, (int) posY, (int) posZ);
+        prevParticleAngle = particleAngle;
 
-        if (particleAge > particleMaxAge / 2) {
-            if (fadeAway) {
-                setAlphaF(1.0F - ((float) particleAge - (float) (particleMaxAge / 2)) / (float) particleMaxAge);
-            }
-
-            if (fadingColor) {
-                particleRed += (fadeTargetRed - particleRed) * 0.2F;
-                particleGreen += (fadeTargetGreen - particleGreen) * 0.2F;
-                particleBlue += (fadeTargetBlue - particleBlue) * 0.2F;
+        float life = (float) particleAge / particleMaxAge;
+        if (life > 0.5F) {
+            if (fadeAway) particleAlpha = 1.5F - life;
+            if (fadeColor != null) {
+                particleRed += (fadeColor[0] - particleRed) * 0.2F;
+                particleGreen += (fadeColor[1] - particleGreen) * 0.2F;
+                particleBlue += (fadeColor[2] - particleBlue) * 0.2F;
             }
         }
     }

@@ -5,11 +5,16 @@ import java.util.List;
 import net.minecraft.block.BlockDispenser;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.dispenser.BehaviorDefaultDispenseItem;
+import net.minecraft.dispenser.IBlockSource;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
+import net.minecraft.item.EnumRarity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
 
@@ -36,12 +41,32 @@ public class ItemArmorElytra extends BaseItem implements IBaubleExpanded {
         super("elytra");
         setMaxStackSize(1);
         setMaxDamage(432);
-        BlockDispenser.dispenseBehaviorRegistry
-            .putObject(this, BlockDispenser.dispenseBehaviorRegistry.getObject(Items.iron_chestplate));
+        BlockDispenser.dispenseBehaviorRegistry.putObject(this, new BehaviorDefaultDispenseItem() {
+
+            @Override
+            protected ItemStack dispenseStack(IBlockSource source, ItemStack stack) {
+                EnumFacing facing = BlockDispenser.func_149937_b(source.getBlockMetadata());
+                int x = source.getXInt() + facing.getFrontOffsetX();
+                int y = source.getYInt() + facing.getFrontOffsetY();
+                int z = source.getZInt() + facing.getFrontOffsetZ();
+                AxisAlignedBB inFront = AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1);
+                for (EntityPlayer player : source.getWorld()
+                    .getEntitiesWithinAABB(EntityPlayer.class, inFront)) {
+                    if (putOnChest(stack, player)) return stack;
+                }
+                return super.dispenseStack(source, stack);
+            }
+        });
     }
 
+    /** The last use is never spent, so that the wings are not destroyed. */
     public static boolean isBroken(ItemStack stack) {
-        return stack.getItemDamage() >= stack.getMaxDamage();
+        return stack.getItemDamage() >= stack.getMaxDamage() - 1;
+    }
+
+    @Override
+    public EnumRarity getRarity(ItemStack stack) {
+        return EnumRarity.epic;
     }
 
     /**
@@ -53,26 +78,21 @@ public class ItemArmorElytra extends BaseItem implements IBaubleExpanded {
     }
 
     @Override
-    public ItemStack onItemRightClick(ItemStack itemStackIn, World worldIn, EntityPlayer playerIn) {
-        if (getElytra(playerIn) != null) {
-            return itemStackIn;
-        }
-        if (ModsList.BAUBLES_EXPANDED.isLoaded() && ConfigModCompat.elytraBaublesExpandedCompat != 0) {
-            itemStackIn = BaubleItemHelper.onBaubleRightClick(itemStackIn, worldIn, playerIn);
-        }
-        if ((!ModsList.BAUBLES_EXPANDED.isLoaded() || ConfigModCompat.elytraBaublesExpandedCompat != 2)
-            && itemStackIn.stackSize > 0
-            && getElytra(playerIn) == null) {
-            ItemStack itemStack = playerIn.getEquipmentInSlot(3);
-            if (itemStack == null) {
-                playerIn.setCurrentItemOrArmor(3, itemStackIn.copy());
-                if (!playerIn.capabilities.isCreativeMode) {
-                    itemStackIn.stackSize = 0;
-                }
-                return itemStackIn;
+    public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
+        if (!world.isRemote && getElytra(player) == null) {
+            if (ModsList.BAUBLES_EXPANDED.isLoaded() && ConfigModCompat.elytraBaublesExpandedCompat != 0) {
+                BaubleItemHelper.onBaubleRightClick(stack, world, player);
             }
+            putOnChest(stack, player);
         }
-        return itemStackIn;
+        return stack;
+    }
+
+    /** Only if the player wears nothing there, and no wings anywhere else. */
+    private boolean putOnChest(ItemStack stack, EntityPlayer player) {
+        if (player.getEquipmentInSlot(3) != null || !isValidArmor(stack, 1, player)) return false;
+        player.setCurrentItemOrArmor(3, stack.splitStack(1));
+        return true;
     }
 
     @Override
@@ -85,7 +105,7 @@ public class ItemArmorElytra extends BaseItem implements IBaubleExpanded {
 
     @Override
     public IIcon getIconFromDamage(int meta) {
-        return meta >= getMaxDamage() ? broken : super.getIconFromDamage(meta);
+        return meta >= getMaxDamage() - 1 ? broken : super.getIconFromDamage(meta);
     }
 
     @Override

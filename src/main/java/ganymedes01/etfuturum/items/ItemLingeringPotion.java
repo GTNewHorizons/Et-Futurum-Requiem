@@ -2,15 +2,12 @@ package ganymedes01.etfuturum.items;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
 
 import net.minecraft.block.BlockDispenser;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.entity.ai.attributes.AttributeModifier;
-import net.minecraft.entity.ai.attributes.IAttribute;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.EnumAction;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemPotion;
@@ -19,13 +16,9 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
-import net.minecraft.potion.PotionHelper;
-import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
-
-import com.google.common.collect.HashMultimap;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -99,112 +92,40 @@ public class ItemLingeringPotion extends ItemPotion {
 
     @Override
     public List<PotionEffect> getEffects(ItemStack stack) {
-        if (stack.hasTagCompound() && stack.getTagCompound()
-            .hasKey("CustomPotionEffects", 9)) {
-            List<PotionEffect> list = new ArrayList<PotionEffect>();
-            NBTTagList nbttaglist = stack.getTagCompound()
-                .getTagList("CustomPotionEffects", 10);
-
-            for (int i = 0; i < nbttaglist.tagCount(); i++) {
-                NBTTagCompound nbt = nbttaglist.getCompoundTagAt(i);
-                PotionEffect potioneffect = PotionEffect.readCustomPotionEffectFromNBT(nbt);
-                if (potioneffect != null) list.add(potioneffect);
-            }
-
-            return list;
-        }
-        return getEffects(stack.getItemDamage());
+        boolean custom = stack.hasTagCompound() && stack.getTagCompound()
+            .hasKey("CustomPotionEffects", 9);
+        return custom ? super.getEffects(stack) : getEffects(stack.getItemDamage());
     }
 
     @Override
     public String getItemStackDisplayName(ItemStack stack) {
-        if (stack.getItemDamage() == 0) return StatCollector.translateToLocal("item.emptyPotion.name")
-            .trim();
-        String s = StatCollector.translateToLocal("potion.prefix.lingering")
-            .trim() + " ";
-
-        List<PotionEffect> list = getEffects(stack);
-        String s1;
-
-        if (list != null && !list.isEmpty()) {
-            s1 = list.get(0)
-                .getEffectName();
-            s1 = s1 + ".postfix";
-            return s + StatCollector.translateToLocal(s1)
-                .trim();
-        }
-        s1 = PotionHelper.func_77905_c(stack.getItemDamage());
-        return StatCollector.translateToLocal(s1)
+        // Lingering potions are brewed from splash potions and keep their metadata
+        ItemStack potion = new ItemStack(Items.potionitem, 1, stack.getItemDamage() & ~16384);
+        potion.setTagCompound(stack.getTagCompound());
+        String name = Items.potionitem.getItemStackDisplayName(potion);
+        if (stack.getItemDamage() == 0) return name;
+        return StatCollector.translateToLocal("potion.prefix.lingering")
             .trim() + " "
-            + super.getItemStackDisplayName(stack);
+            + name;
     }
 
     @Override
     public void addInformation(ItemStack stack, EntityPlayer player, List<String> list, boolean isComplex) {
-        if (stack.getItemDamage() == 0) return;
+        if (stack.getItemDamage() != 0) addEffectInfo(getEffects(stack), player, list, isComplex);
+    }
 
-        List<PotionEffect> effects = getEffects(stack);
-        HashMultimap<String, AttributeModifier> attributes = HashMultimap.create();
-
-        if (effects == null || effects.isEmpty()) {
-            String s = StatCollector.translateToLocal("potion.empty")
-                .trim();
-            list.add(EnumChatFormatting.GRAY + s);
-        } else for (PotionEffect potioneffect : effects) {
-            String s1 = StatCollector.translateToLocal(potioneffect.getEffectName())
-                .trim();
-            Potion potion = Potion.potionTypes[potioneffect.getPotionID()];
-            Map<IAttribute, AttributeModifier> map = potion.func_111186_k();
-
-            if (map != null && map.size() > 0) for (Entry<IAttribute, AttributeModifier> entry : map.entrySet()) {
-                AttributeModifier attributemodifier = entry.getValue();
-                AttributeModifier attributemodifier1 = new AttributeModifier(
-                    attributemodifier.getName(),
-                    potion.func_111183_a(potioneffect.getAmplifier(), attributemodifier),
-                    attributemodifier.getOperation());
-                attributes.put(
-                    entry.getKey()
-                        .getAttributeUnlocalizedName(),
-                    attributemodifier1);
-            }
-
-            if (potioneffect.getAmplifier() > 0) s1 = s1 + " "
-                + StatCollector.translateToLocal("potion.potency." + potioneffect.getAmplifier())
-                    .trim();
-            if (potioneffect.getDuration() > 20) s1 = s1 + " (" + Potion.getDurationString(potioneffect) + ")";
-
-            if (potion.isBadEffect()) list.add(EnumChatFormatting.RED + s1);
-            else list.add(EnumChatFormatting.GRAY + s1);
-        }
-
-        if (!attributes.isEmpty()) {
-            list.add("");
-            list.add(EnumChatFormatting.DARK_PURPLE + StatCollector.translateToLocal("potion.effects.whenDrank"));
-
-            for (Entry<String, AttributeModifier> entry1 : attributes.entries()) {
-                AttributeModifier attributemodifier2 = entry1.getValue();
-                double d0 = attributemodifier2.getAmount();
-                double d1;
-
-                if (attributemodifier2.getOperation() != 1 && attributemodifier2.getOperation() != 2)
-                    d1 = attributemodifier2.getAmount();
-                else d1 = attributemodifier2.getAmount() * 100.0D;
-
-                if (d0 > 0.0D) list.add(
-                    EnumChatFormatting.BLUE + StatCollector.translateToLocalFormatted(
-                        "attribute.modifier.plus." + attributemodifier2.getOperation(),
-                        new Object[] { ItemStack.field_111284_a/* DECIMALFORMAT */.format(d1),
-                            StatCollector.translateToLocal("attribute.name." + entry1.getKey()) }));
-                else if (d0 < 0.0D) {
-                    d1 *= -1.0D;
-                    list.add(
-                        EnumChatFormatting.RED + StatCollector.translateToLocalFormatted(
-                            "attribute.modifier.take." + attributemodifier2.getOperation(),
-                            new Object[] { ItemStack.field_111284_a/* DECIMALFORMAT */.format(d1),
-                                StatCollector.translateToLocal("attribute.name." + entry1.getKey()) }));
-                }
+    /** Adds the same lines as a potion with these effects. */
+    static void addEffectInfo(List<PotionEffect> effects, EntityPlayer player, List<String> list, boolean isComplex) {
+        NBTTagList tag = new NBTTagList();
+        if (effects != null) {
+            for (PotionEffect effect : effects) {
+                tag.appendTag(effect.writeCustomPotionEffectToNBT(new NBTTagCompound()));
             }
         }
+        // Metadata 0 is a water bottle, which has no lines
+        ItemStack potion = new ItemStack(Items.potionitem, 1, 1);
+        potion.setTagInfo("CustomPotionEffects", tag);
+        Items.potionitem.addInformation(potion, player, list, isComplex);
     }
 
     @Override

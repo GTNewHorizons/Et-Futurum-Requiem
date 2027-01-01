@@ -1,149 +1,172 @@
 package ganymedes01.etfuturum.blocks;
 
+import java.util.Random;
+
 import net.minecraft.block.Block;
+import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.item.EntityBoat;
 import net.minecraft.entity.item.EntityMinecart;
 import net.minecraft.entity.item.EntityTNTPrimed;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.IIcon;
+import net.minecraft.util.MathHelper;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.ForgeDirection;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import ganymedes01.etfuturum.ModBlocks;
 import ganymedes01.etfuturum.client.sound.ModSounds;
+import ganymedes01.etfuturum.elytra.ElytraFlight;
 import ganymedes01.etfuturum.entities.EntityNewBoat;
 import ganymedes01.etfuturum.lib.Reference;
 import ganymedes01.etfuturum.lib.RenderIDs;
+import ganymedes01.etfuturum.spectator.SpectatorMode;
 
 public class BlockHoney extends BaseBlock {
 
-    private IIcon bottomIcon;
+    /** How far the solid part is away from the edge of the block, at the sides and at the top. */
+    private static final double GAP = 0.0625;
+    /** How far above the block it still slows and holds back jumps. */
+    private static final double REACH = 0.5;
+
+    @SideOnly(Side.CLIENT)
     private IIcon topIcon;
+    @SideOnly(Side.CLIENT)
+    private IIcon bottomIcon;
 
     public BlockHoney() {
         super(Material.clay);
+        setHardness(0);
+        setResistance(0);
         setNames("honey_block");
         setBlockSound(ModSounds.soundHoneyBlock);
     }
 
-    /**
-     * TODO
-     * showJumpParticles and showSlideParticles use a packet in modern. I really don't see any reason to implement a
-     * packet for this.
-     * That's why watching other entities slide on honey won't have particles. Keeping this here for reference.
-     * Also items often fall off of the honey block on the clientside
-     */
-
-    @Override
-    public void onFallenUpon(World world, int x, int y, int z, Entity entity, float fallDistance) {
-        world.playSoundAtEntity(entity, Reference.MCAssetVer + ":block.honey_block.slide", 1.0F, 1.0F);
-        showJumpParticles(entity);
-        entity.fallDistance *= 0.2F;
-    }
-
+    /** Slows what has its feet in this block, {@link #slowAbove} does it for living things a bit further up. */
     @Override
     public void onEntityCollidedWithBlock(World world, int x, int y, int z, Entity entity) {
-        if (this.isSlidingDown(entity, x, y, z)) {
-            // this.maybeDoSlideAchievement(entity, x, y, z);
-            this.doSlideMovement(entity);
-            this.maybeDoSlideEffects(world, entity);
+        double feet = entity.boundingBox.minY;
+        // An entity can touch several honey blocks, only the one below its middle slows it.
+        if (y == MathHelper.floor_double(feet) && x == MathHelper.floor_double(entity.posX)
+            && z == MathHelper.floor_double(entity.posZ)) {
+            slow(entity);
         }
-        if (entity.onGround) {
-            entity.motionX *= 0.4D;
-            entity.motionZ *= 0.4D;
-        }
-        super.onEntityCollidedWithBlock(world, x, y, z, entity);
-    }
 
-    private boolean isSlidingDown(Entity p_54009_, int x, int y, int z) {
-        if (p_54009_.onGround || p_54009_.posY > (double) y + 0.9375D - 1.0E-7D || p_54009_.motionY >= -0.08D) {
-            return false;
-        } else {
-            double d0 = Math.abs(x + 0.5D - p_54009_.posX);
-            double d1 = Math.abs(z + 0.5D - p_54009_.posZ);
-            double d2 = 0.4375D + (p_54009_.width * 0.5D);
-            return d0 + 1.0E-7D > d2 || d1 + 1.0E-7D > d2;
+        if (!entity.onGround && entity.motionY < -0.08 && feet < y + 1 - GAP) {
+            AxisAlignedBB solidPart = getCollisionBoundingBoxFromPool(world, x, y, z);
+            // Made a bit narrower, because rounding can put an entity slightly into the block it leans on.
+            boolean besideIt = !entity.boundingBox.contract(0.01, 0, 0.01)
+                .intersectsWith(solidPart);
+            if (besideIt) slide(entity);
         }
     }
 
-    // private void maybeDoSlideAchievement(Entity p_53992_, int x, int y, int z) {
-    // if (p_53992_ instanceof ServerPlayer && p_53992_.level().getGameTime() % 20L == 0L) {
-    // CriteriaTriggers.HONEY_BLOCK_SLIDE.trigger((ServerPlayer)p_53992_, p_53992_.level().getBlockState(p_53993_));
-    // }
-    // }
+    /** For living things that hop on honey or stand on something thin on top of it, once per tick. */
+    public static void slowAbove(EntityLivingBase entity) {
+        double feet = entity.boundingBox.minY;
+        boolean inBlockAbove = MathHelper.floor_double(feet) != MathHelper.floor_double(feet - REACH);
+        if (inBlockAbove && isHoneyAt(entity, feet - REACH)) slow(entity);
+    }
 
-    private void doSlideMovement(Entity p_54020_) {
-        if (p_54020_.motionY < -0.13D) {
-            double d0 = -0.05D / p_54020_.motionY;
-            p_54020_.motionX *= d0;
-            p_54020_.motionZ *= d0;
+    /** Halves the jump, but not the part that comes from Jump Boost. */
+    public static void holdBackJump(EntityLivingBase entity) {
+        double feet = entity.boundingBox.minY;
+        if (!isHoneyAt(entity, feet) && !isHoneyAt(entity, feet - REACH)) return;
+        double boost = getJumpBoost(entity) * 0.1;
+        entity.motionY = (entity.motionY - boost) / 2 + boost;
+    }
+
+    private static boolean isHoneyAt(Entity entity, double y) {
+        int x = MathHelper.floor_double(entity.posX);
+        int z = MathHelper.floor_double(entity.posZ);
+        return entity.worldObj.getBlock(x, MathHelper.floor_double(y), z) instanceof BlockHoney;
+    }
+
+    private static int getJumpBoost(EntityLivingBase entity) {
+        PotionEffect effect = entity.getActivePotionEffect(Potion.jump);
+        return effect == null ? 0 : effect.getAmplifier() + 1;
+    }
+
+    private static void slow(Entity entity) {
+        if (entity instanceof EntityPlayer player
+            && (player.capabilities.isFlying || ElytraFlight.isGliding(player) || SpectatorMode.isSpectator(player)))
+            return;
+        entity.motionX *= 0.4;
+        entity.motionZ *= 0.4;
+    }
+
+    private void slide(Entity entity) {
+        double speed = -0.05;
+        if (entity.motionY < -0.13) {
+            entity.motionX *= speed / entity.motionY;
+            entity.motionZ *= speed / entity.motionY;
         }
-        p_54020_.motionY = -0.05D;
-        p_54020_.fallDistance = 0;
-    }
+        entity.motionY = speed;
+        entity.fallDistance = 0;
 
-    private void maybeDoSlideEffects(World world, Entity entity) {
-        if (doesEntityDoHoneyBlockSlideEffects(entity)) {
-            if (world.rand.nextInt(5) == 0) {
-                world.playSoundAtEntity(entity, Reference.MCAssetVer + ":block.honey_block.slide", 1.0F, 1.0F);
-                showSlideParticles(entity);
-            }
-        }
-
-    }
-
-    public static void showSlideParticles(Entity p_53987_) {
-        showParticles(p_53987_, 5);
-    }
-
-    public static void showJumpParticles(Entity p_54011_) {
-        showParticles(p_54011_, 10);
-    }
-
-    private static void showParticles(Entity p_53989_, int p_53990_) {
-        if (p_53989_.worldObj.isRemote) {
-            for (int i = 0; i < p_53990_; ++i) {
-                p_53989_.worldObj.spawnParticle(
-                    "blockcrack_" + Block.getIdFromBlock(ModBlocks.HONEY_BLOCK.get()) + "_0",
-                    p_53989_.posX,
-                    p_53989_.posY - p_53989_.height,
-                    p_53989_.posZ,
-                    0,
-                    0,
-                    0);
-            }
+        if (entity instanceof EntityLivingBase || entity instanceof EntityMinecart
+            || entity instanceof EntityTNTPrimed
+            || entity instanceof EntityBoat
+            || entity instanceof EntityNewBoat) {
+            Random rand = entity.worldObj.rand;
+            if (rand.nextInt(5) == 0) playSlideSound(entity);
+            if (rand.nextInt(5) == 0) spawnParticles(entity, 5);
         }
     }
 
-    private static boolean doesEntityDoHoneyBlockSlideEffects(Entity p_54013_) {
-        return p_54013_ instanceof EntityLivingBase || p_54013_ instanceof EntityMinecart
-            || p_54013_ instanceof EntityTNTPrimed
-            || p_54013_ instanceof EntityBoat
-            || p_54013_ instanceof EntityNewBoat;
+    /** Shortens the fall so that vanilla does a fifth of its usual damage. */
+    @Override
+    public void onFallenUpon(World world, int x, int y, int z, Entity entity, float distance) {
+        playSlideSound(entity);
+        spawnParticles(entity, 10);
+
+        int freeBlocks = 3;
+        if (entity instanceof EntityLivingBase living) freeBlocks += getJumpBoost(living);
+        int usualDamage = MathHelper.ceiling_float_int(distance - freeBlocks);
+        if (usualDamage > 0) entity.fallDistance = freeBlocks + usualDamage / 5;
+    }
+
+    /** The server sends the sound to everyone nearby, on the client this does nothing. */
+    private static void playSlideSound(Entity entity) {
+        if (entity.worldObj.isRemote) return;
+        entity.worldObj.playSoundAtEntity(entity, Reference.MCAssetVer + ":block.honey_block.slide", 1, 1);
+    }
+
+    /** The server sends the particles to everyone nearby, on the client this does nothing. */
+    private void spawnParticles(Entity entity, int count) {
+        if (!(entity.worldObj instanceof WorldServer world)) return;
+        String name = "blockcrack_" + Block.getIdFromBlock(this) + "_0";
+        world.func_147487_a(name, entity.posX, entity.boundingBox.minY, entity.posZ, count, 0, 0, 0, 0);
     }
 
     @Override
     public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
-        float f = 0.0625F;
-        return AxisAlignedBB.getBoundingBox(x + f, y + f, z + f, x + 1 - f, y + 1 - f, z + 1 - f);
+        return AxisAlignedBB.getBoundingBox(x + GAP, y, z + GAP, x + 1 - GAP, y + 1 - GAP, z + 1 - GAP);
     }
 
     @Override
-    public IIcon getIcon(int side, int meta) {
-        return side == 0 ? bottomIcon : side == 1 ? topIcon : blockIcon;
+    public boolean isSideSolid(IBlockAccess world, int x, int y, int z, ForgeDirection side) {
+        return true;
     }
 
     @Override
-    @SideOnly(Side.CLIENT)
-    public void registerBlockIcons(IIconRegister reg) {
-        this.blockIcon = reg.registerIcon(getTextureName() + "_side");
-        this.topIcon = reg.registerIcon(getTextureName() + "_top");
-        this.bottomIcon = reg.registerIcon(getTextureName() + "_bottom");
+    public boolean canCreatureSpawn(EnumCreatureType type, IBlockAccess world, int x, int y, int z) {
+        return false;
+    }
+
+    @Override
+    public MapColor getMapColor(int meta) {
+        return MapColor.adobeColor;
     }
 
     @Override
@@ -157,12 +180,34 @@ public class BlockHoney extends BaseBlock {
     }
 
     @Override
+    public int getRenderType() {
+        return RenderIDs.HONEY_BLOCK;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public int getRenderBlockPass() {
         return 1;
     }
 
+    /** The coordinates are those of the block next to this one. */
     @Override
-    public int getRenderType() {
-        return RenderIDs.HONEY_BLOCK;
+    @SideOnly(Side.CLIENT)
+    public boolean shouldSideBeRendered(IBlockAccess world, int x, int y, int z, int side) {
+        return world.getBlock(x, y, z) != this && super.shouldSideBeRendered(world, x, y, z, side);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(int side, int meta) {
+        return side == 0 ? bottomIcon : side == 1 ? topIcon : blockIcon;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerBlockIcons(IIconRegister register) {
+        blockIcon = register.registerIcon(getTextureName() + "_side");
+        topIcon = register.registerIcon(getTextureName() + "_top");
+        bottomIcon = register.registerIcon(getTextureName() + "_bottom");
     }
 }

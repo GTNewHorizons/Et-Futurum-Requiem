@@ -18,6 +18,7 @@ public class BlockNewEnchantmentTable extends BlockEnchantmentTable {
     public BlockNewEnchantmentTable() {
         setHardness(5.0F);
         setResistance(2000.0F);
+        setLightLevel(7 / 15F);
         setBlockTextureName("enchanting_table");
         setBlockName("enchantmentTable");
         setCreativeTab(ConfigWorld.tileReplacementMode == -1 ? EtFuturum.creativeTabBlocks : null);

@@ -33,6 +33,10 @@ public class EtFuturumLateMixins implements ILateMixinLoader {
             mixins.add("backhand.MixinModelBipedOffhand");
         }
 
+        if (ConfigMixins.enableElytra && loadedMods.contains("Thaumcraft")) {
+            mixins.add("elytra.MixinEventHandlerEntityThaumcraft");
+        }
+
         if (ConfigMixins.enableSpectatorMode) {
             if (loadedMods.contains("IronChest")) {
                 mixins.add("spectator.MixinContainerIronChest");
