@@ -52,7 +52,8 @@ public class EntityBrownMooshroom extends EntityMooshroom {
     }
 
     private boolean hasEffect() {
-        return getEntityData().hasKey(ItemSuspiciousStew.stewEffect);
+        // Older versions saved 0 when there was no flower
+        return getEntityData().getByte(ItemSuspiciousStew.stewEffect) != 0;
     }
 
     private void feed(EntityPlayer player, ItemStack flower, PotionEffect effect) {

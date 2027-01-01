@@ -260,8 +260,10 @@ public class ServerEventHandler {
         EntityLivingBase entity = event.entityLiving;
         if (entity.worldObj == null) return;
 
-        // Not when they join the world, those that spawn naturally only become villagers after that
+        // Not when they join the world, those that spawn naturally only become villagers after that.
+        // Dead means that the cure just ended, in this same tick.
         if (ConfigEntities.enableVillagerZombies && !entity.worldObj.isRemote
+            && !entity.isDead
             && entity.getClass() == EntityZombie.class
             && ((EntityZombie) entity).isVillager()
             && swapEntity(entity, new EntityZombieVillager(entity.worldObj), null, entity.worldObj)) {
