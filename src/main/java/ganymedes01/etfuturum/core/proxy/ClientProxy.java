@@ -17,7 +17,6 @@ import cpw.mods.fml.client.registry.ClientRegistry;
 import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.common.FMLCommonHandler;
 import ganymedes01.etfuturum.ModBlocks;
-import ganymedes01.etfuturum.api.event.GlowLichenHighlightEvent;
 import ganymedes01.etfuturum.client.model.ModelShulker;
 import ganymedes01.etfuturum.client.renderer.block.BlockAmethystClusterRenderer;
 import ganymedes01.etfuturum.client.renderer.block.BlockAzaleaRenderer;
@@ -146,7 +145,6 @@ public class ClientProxy extends CommonProxy {
             }
         }
 
-        MinecraftForge.EVENT_BUS.register(new GlowLichenHighlightEvent());
         MinecraftForge.EVENT_BUS.register(BiomeFogEventHandler.INSTANCE);
     }
 

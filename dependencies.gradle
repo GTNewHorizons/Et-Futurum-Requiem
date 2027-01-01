@@ -35,6 +35,7 @@
  */
 dependencies {
     api("com.github.GTNewHorizons:GTNHLib:0.12.27:dev")
+    runtimeOnly("com.falsepattern:endlessids-mc1.7.10:1.7.4:dev")
     shadowImplementation("com.github.makamys:MCLib:0.4") { exclude group: "codechicken" }
 
     // Also loaded by runClient and runServer
@@ -42,6 +43,7 @@ dependencies {
     devOnlyNonPublishable("com.github.GTNewHorizons:CodeChickenCore:1.5.3:dev")
     devOnlyNonPublishable("com.github.GTNewHorizons:LiquidLogged:0.3.1:dev")
     devOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.9.40-GTNH:dev")
+    devOnlyNonPublishable("com.github.GTNewHorizons:Postea:1.4.0:dev")
 
     // Mods with optional compat
     compileOnly("com.cardinalstar.cubicchunks:CubicChunks1710:v0.2.0:dev") { transitive = false }
