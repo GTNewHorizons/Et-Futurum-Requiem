@@ -19,7 +19,7 @@ public class ModelHead extends ModelBase {
         overlay = new ModelRenderer(this, 32, 0);
         head.addBox(-4.0F, -8.0F, -4.0F, 8, 8, 8, 0.0F);
         head.setRotationPoint(0.0F, 0.0F, 0.0F);
-        overlay.addBox(-4.0F, -8.0F, -4.0F, 8, 8, 8, 0.5F);
+        overlay.addBox(-4.0F, -8.0F, -4.0F, 8, 8, 8, 0.25F);
         overlay.setRotationPoint(0.0F, 0.0F, 0.0F);
     }
 

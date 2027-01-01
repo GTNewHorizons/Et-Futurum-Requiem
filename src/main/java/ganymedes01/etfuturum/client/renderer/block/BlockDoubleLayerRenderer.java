@@ -2,7 +2,6 @@ package ganymedes01.etfuturum.client.renderer.block;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.RenderBlocks;
-import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 
@@ -60,26 +59,14 @@ public class BlockDoubleLayerRenderer extends BlockModelBase {
 
     protected void renderStandardInventoryCubeOrSecondLayer(Block block, int meta, int modelId, RenderBlocks renderer,
         boolean secondLayer, double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
-        final Tessellator tessellator = Tessellator.instance;
         renderer.setRenderBounds(minX, minY, minZ, maxX, maxY, maxZ);
-        tessellator.setNormal(0.0F, -1.0F, 0.0F);
-        renderer
-            .renderFaceYNeg(block, 0.0D, 0.0D, 0.0D, getIconOrSecondLayerIcon(block, renderer, 0, meta, secondLayer));
-        tessellator.setNormal(0.0F, 1.0F, 0.0F);
-        renderer
-            .renderFaceYPos(block, 0.0D, 0.0D, 0.0D, getIconOrSecondLayerIcon(block, renderer, 1, meta, secondLayer));
-        tessellator.setNormal(0.0F, 0.0F, -1.0F);
-        renderer
-            .renderFaceZNeg(block, 0.0D, 0.0D, 0.0D, getIconOrSecondLayerIcon(block, renderer, 2, meta, secondLayer));
-        tessellator.setNormal(0.0F, 0.0F, 1.0F);
-        renderer
-            .renderFaceZPos(block, 0.0D, 0.0D, 0.0D, getIconOrSecondLayerIcon(block, renderer, 3, meta, secondLayer));
-        tessellator.setNormal(-1.0F, 0.0F, 0.0F);
-        renderer
-            .renderFaceXNeg(block, 0.0D, 0.0D, 0.0D, getIconOrSecondLayerIcon(block, renderer, 4, meta, secondLayer));
-        tessellator.setNormal(1.0F, 0.0F, 0.0F);
-        renderer
-            .renderFaceXPos(block, 0.0D, 0.0D, 0.0D, getIconOrSecondLayerIcon(block, renderer, 5, meta, secondLayer));
+        for (int side = 0; side < 6; side++) {
+            renderInventoryFace(
+                renderer,
+                block,
+                side,
+                getIconOrSecondLayerIcon(block, renderer, side, meta, secondLayer));
+        }
     }
 
     @Override
@@ -151,12 +138,10 @@ public class BlockDoubleLayerRenderer extends BlockModelBase {
 
         renderer.setRenderBounds(minX, minY, minZ, maxF, maxY, maxZ);
         int meta = world.getBlockMetadata(x, y, z);
-        renderFaceYNeg(renderer, block, x, y, z, 0, 0, 0, getIconOrSecondLayerIcon(block, renderer, 0, meta, true));
-        renderFaceYPos(renderer, block, x, y, z, 0, 0, 0, getIconOrSecondLayerIcon(block, renderer, 1, meta, true));
-        renderFaceZNeg(renderer, block, x, y, z, 0, 0, 0, getIconOrSecondLayerIcon(block, renderer, 2, meta, true));
-        renderFaceZPos(renderer, block, x, y, z, 0, 0, 0, getIconOrSecondLayerIcon(block, renderer, 3, meta, true));
-        renderFaceXNeg(renderer, block, x, y, z, 0, 0, 0, getIconOrSecondLayerIcon(block, renderer, 4, meta, true));
-        renderFaceXPos(renderer, block, x, y, z, 0, 0, 0, getIconOrSecondLayerIcon(block, renderer, 5, meta, true));
+        for (int side = 0; side < 6; side++) {
+            IIcon icon = getIconOrSecondLayerIcon(block, renderer, side, meta, true);
+            renderFace(renderer, block, side, x, y, z, 0, 0, 0, icon);
+        }
         return true;
     }
 
