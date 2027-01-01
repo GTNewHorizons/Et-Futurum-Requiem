@@ -292,7 +292,8 @@ public class BannerPatternHandler extends TemplateRecipeHandler {
             }
             NBTTagCompound nbttagcompound = new NBTTagCompound();
             nbttagcompound.setString("Pattern", pattern.getPatternID());
-            if (colour != null) nbttagcompound.setInteger("Color", colour.getDamage());
+            // Without dye the pattern is black, like in RecipeAddPattern
+            nbttagcompound.setInteger("Color", (colour == null ? EnumColor.BLACK : colour).getDamage());
             nbttaglist.appendTag(nbttagcompound);
             return new PositionedStack(banner, 119, 24);
 
