@@ -16,7 +16,7 @@ public class BlockPurpurSlab extends BaseSlab {
 
     public BlockPurpurSlab(boolean isDouble) {
         super(isDouble, Material.rock, "purpur");
-        setResistance(6);
+        setResistance(10F);
         setHardness(2.0F);
         setBlockName(Utils.getUnlocalisedName("purpur_slab"));
     }

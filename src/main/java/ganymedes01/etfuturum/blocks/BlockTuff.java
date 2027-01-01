@@ -19,7 +19,7 @@ public class BlockTuff extends BaseSubtypesBlock {
     public BlockTuff() {
         super(Material.rock, "tuff", "polished_tuff", "tuff_bricks", "chiseled_tuff", "chiseled_tuff_bricks");
         setHardness(1.5F);
-        setResistance(6.0F);
+        setResistance(10F);
         setNames("tuff");
         setBlockSound(ModSounds.soundTuff);
         setHarvestLevel("pickaxe", 0);

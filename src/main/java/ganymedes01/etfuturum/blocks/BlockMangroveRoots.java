@@ -14,7 +14,6 @@ public class BlockMangroveRoots extends BaseBlock {
     public BlockMangroveRoots() {
         super(Material.wood);
         setLightOpacity(1);
-        setResistance(0.7F);
         setHardness(0.7F);
         setNames("mangrove_roots");
         setBlockSound(ModSounds.soundMangroveRoots);

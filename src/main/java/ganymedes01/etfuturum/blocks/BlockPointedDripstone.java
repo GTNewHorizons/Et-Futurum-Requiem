@@ -121,7 +121,7 @@ public class BlockPointedDripstone extends Block {
         super(Material.rock);
         Utils.setBlockSound(this, ModSounds.soundPointedDripstone);
         this.setHardness(1.5F);
-        this.setResistance(3F);
+        this.setResistance(5F);
         this.setHarvestLevel("pickaxe", 0);
         this.setBlockName(Utils.getUnlocalisedName("pointed_dripstone"));
         this.setBlockTextureName("pointed_dripstone");

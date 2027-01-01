@@ -44,7 +44,7 @@ public class BlockGeneralModdedDeepslateOre extends BaseSubtypesBlock implements
         setBlockName(Utils.getUnlocalisedName("modded_deepslate_ore"));
         setBlockSound(ModSounds.soundDeepslate);
         setHardness(ConfigFunctions.useStoneHardnessForDeepslate ? 3.0F : 4.5F);
-        setResistance(3);
+        setResistance(5F);
         setHarvestLevel("pickaxe", 1);
     }
 
@@ -109,7 +109,7 @@ public class BlockGeneralModdedDeepslateOre extends BaseSubtypesBlock implements
                 setHarvestLevel("pickaxe", 1, i);
                 hardnesses[i] = ConfigFunctions.useStoneHardnessForDeepslate ? Blocks.iron_ore.blockHardness
                     : Blocks.iron_ore.blockHardness * 1.5F;
-                resistances[i] = Blocks.iron_ore.blockResistance;
+                resistances[i] = Blocks.iron_ore.blockResistance / 5F;
             }
         }
         world.clearBlocksCache();

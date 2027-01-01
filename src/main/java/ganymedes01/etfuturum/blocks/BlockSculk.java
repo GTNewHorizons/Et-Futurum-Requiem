@@ -14,7 +14,7 @@ public class BlockSculk extends BaseBlock {
         super(Material.ground);
         setNames("sculk");
         setHardness(.6F);
-        setResistance(.2F);
+        setResistance(1 / 3F);
         setBlockSound(ModSounds.soundSculk);
     }
 

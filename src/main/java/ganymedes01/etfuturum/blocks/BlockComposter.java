@@ -46,7 +46,6 @@ public class BlockComposter extends Block implements FakeTileEntityProvider {
         super(Material.wood);
         this.setStepSound(soundTypeWood);
         this.setHardness(0.6F);
-        this.setResistance(0.6F);
         this.setHarvestLevel("axe", 0);
         this.setBlockName(Utils.getUnlocalisedName("composter"));
         this.setBlockTextureName("composter");

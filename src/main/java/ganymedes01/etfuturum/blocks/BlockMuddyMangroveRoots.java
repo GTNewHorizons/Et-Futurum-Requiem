@@ -20,7 +20,6 @@ public class BlockMuddyMangroveRoots extends BlockRotatedPillar {
     public BlockMuddyMangroveRoots() {
         super(Material.ground);
         setHardness(0.7F);
-        setResistance(0.7F);
         Utils.setBlockSound(this, ModSounds.soundMuddyMangroveRoots);
         setBlockTextureName("muddy_mangrove_roots");
         setBlockName(Utils.getUnlocalisedName("muddy_mangrove_roots"));

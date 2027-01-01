@@ -30,7 +30,6 @@ public class BlockLantern extends Block {
         Utils.setBlockSound(this, ModSounds.soundLantern);
         Utils.setLightLevel(this, lightLevel);
         this.setHardness(3.5F);
-        this.setResistance(3.5F);
         this.setLightOpacity(500);
         this.setBlockBounds(0.5F - f1, r * 1, 0.5F - f1, 0.5F + f1, r * 7, 0.5F + f1);
         this.setCreativeTab(EtFuturum.creativeTabBlocks);

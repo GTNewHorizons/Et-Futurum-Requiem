@@ -21,7 +21,6 @@ public class BlockMoss extends BaseBlock implements IGrowable {
     public BlockMoss() {
         super(Material.grass);
         setHardness(0.1F);
-        setResistance(0.1F);
         setNames("moss_block");
         setHarvestLevel("hoe", 0);
         setBlockSound(ModSounds.soundMoss);
