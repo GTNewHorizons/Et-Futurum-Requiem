@@ -111,7 +111,8 @@ public abstract class TileEntityFastFurnace extends TileEntityFurnace {
         if (result == null || output == null) return result;
 
         int room = Math.min(getInventoryStackLimit(), output.getMaxStackSize()) - output.stackSize;
-        return output.isItemEqual(result) && result.stackSize <= room ? result : null;
+        boolean stacks = output.isItemEqual(result) && ItemStack.areItemStackTagsEqual(output, result);
+        return stacks && result.stackSize <= room ? result : null;
     }
 
     private static int getBurnTime(ItemStack fuel) {
@@ -144,9 +145,9 @@ public abstract class TileEntityFastFurnace extends TileEntityFurnace {
     public void readFromNBT(NBTTagCompound compound) {
         super.readFromNBT(compound);
         furnaceBurnTime = compound.getInteger("BurnTime");
-        if (!compound.hasKey("ItemBurnTime")) { // Hodgepodge saves the real value
-            currentItemBurnTime = getBurnTime(getStackInSlot(FUEL));
-        }
+        // Hodgepodge saves the real value, and could be gone by now
+        currentItemBurnTime = compound.hasKey("ItemBurnTime") ? compound.getInteger("ItemBurnTime")
+            : getBurnTime(getStackInSlot(FUEL));
     }
 
     @Override
