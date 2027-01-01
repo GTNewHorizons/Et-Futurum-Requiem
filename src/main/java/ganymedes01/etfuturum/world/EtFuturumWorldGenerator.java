@@ -44,6 +44,7 @@ import ganymedes01.etfuturum.world.generate.WorldGenMinableCustom;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenBamboo;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenCaveVines;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenCherryTrees;
+import ganymedes01.etfuturum.world.generate.decorate.WorldGenGlowLichen;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenPinkPetals;
 import ganymedes01.etfuturum.world.generate.feature.WorldGenFossil;
 import ganymedes01.etfuturum.world.generate.feature.WorldGenGeode;
@@ -92,6 +93,7 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
     protected WorldGenerator lilyValleyGen;
     protected WorldGenerator pinkPetalsGen;
     protected WorldGenerator bambooGen;
+    protected WorldGenerator glowLichenGen;
     protected WorldGenerator caveVineGen;
     protected WorldGenerator mudGen;
     protected WorldGenerator shipwreckGen;
@@ -186,6 +188,10 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
             bambooGen = new WorldGenBamboo(ModBlocks.BAMBOO.get());
             bambooBiomes = Arrays
                 .asList(Utils.excludeBiomesFromTypesWithDefaults(BiomeDictionary.getBiomesForType(Type.JUNGLE)));
+        }
+
+        if (ModBlocks.GLOW_LICHEN.isEnabled()) {
+            glowLichenGen = new WorldGenGlowLichen(ModBlocks.GLOW_LICHEN.get());
         }
 
         if (ModBlocks.CAVE_VINE.isEnabled()) {
@@ -437,6 +443,17 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
                         int zoff = z + rand.nextInt(10) - rand.nextInt(10);
                         bambooGen.generate(world, rand, xoff, yoff, zoff);
                     }
+                }
+            }
+
+            if (glowLichenGen != null && world.provider.dimensionId == 0) {
+                x = (chunkX << 4) + rand.nextInt(16) + 8;
+                z = (chunkZ << 4) + rand.nextInt(16) + 8;
+                for (int tries = 0; tries < 40; tries++) {
+                    int xoff = x + rand.nextInt(10) - rand.nextInt(10);
+                    int yoff = rand.nextInt(128);
+                    int zoff = z + rand.nextInt(10) - rand.nextInt(10);
+                    glowLichenGen.generate(world, rand, xoff, yoff, zoff);
                 }
             }
 

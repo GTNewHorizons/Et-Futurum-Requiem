@@ -48,6 +48,7 @@ public enum ModsList {
     LIQUIDLOGGED("liquidlogged"),
     DASHBOARD("dashboard"),
     CARPENTERS_BLOCKS("CarpentersBlocks"),
+    POSTEA("postea"),
 
     NOTFINE("notfine"),
     NOT_ENOUGH_IDS("neid"),

@@ -37,6 +37,8 @@ import ganymedes01.etfuturum.client.gui.inventory.GuiNewBrewingStand;
 import ganymedes01.etfuturum.client.gui.inventory.GuiShulkerBox;
 import ganymedes01.etfuturum.client.gui.inventory.GuiSmithingTable;
 import ganymedes01.etfuturum.client.gui.inventory.GuiSmoker;
+import ganymedes01.etfuturum.compat.ModsList;
+import ganymedes01.etfuturum.compat.PosteaTransformers;
 import ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems;
 import ganymedes01.etfuturum.configuration.configs.ConfigEntities;
 import ganymedes01.etfuturum.configuration.configs.ConfigMixins;
@@ -178,6 +180,9 @@ public class CommonProxy implements IGuiHandler {
 
         if (ModBlocks.CAVE_VINE.isEnabled()) {
             GameRegistry.registerTileEntity(TileEntityCaveVines.class, Utils.getUnlocalisedName("cave_vines"));
+        }
+        if (ModsList.POSTEA.isLoaded()) {
+            PosteaTransformers.registerTransformers();
         }
         if (ConfigEntities.enableRabbit) {
             ModEntityList
