@@ -119,7 +119,8 @@ public class WorldGenRuinedPortal extends WorldGenerator {
         return true;
     }
 
-    private static boolean hasGroundSupport(World world, int y, int minX, int maxX, int minZ, int maxZ, boolean oceanFloor) {
+    private static boolean hasGroundSupport(World world, int y, int minX, int maxX, int minZ, int maxZ,
+        boolean oceanFloor) {
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 int ground = y;
