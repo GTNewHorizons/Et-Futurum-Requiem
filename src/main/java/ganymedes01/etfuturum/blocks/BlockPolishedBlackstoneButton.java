@@ -12,7 +12,6 @@ public class BlockPolishedBlackstoneButton extends BlockButtonStone {
     public BlockPolishedBlackstoneButton() {
         super();
         setHardness(0.5F);
-        setResistance(0.5F);
         setBlockName(Utils.getUnlocalisedName("polished_blackstone_button"));
         setCreativeTab(EtFuturum.creativeTabBlocks);
     }

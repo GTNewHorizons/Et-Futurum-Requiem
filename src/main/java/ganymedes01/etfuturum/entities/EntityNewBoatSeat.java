@@ -95,6 +95,14 @@ public class EntityNewBoatSeat extends Entity {
             }
         }
 
+        if (boat != null && !worldObj.isRemote) {
+            if (boat.getSeat() == null) {
+                boat.setSeat(this);
+            } else if (boat.getSeat() != this) {
+                boat = null; // It got a new seat while the rider of this one was logged out
+            }
+        }
+
         if (worldObj.isRemote) {
             boolean flag = false;
             if (boat != null && boat.getSeat() == null) {

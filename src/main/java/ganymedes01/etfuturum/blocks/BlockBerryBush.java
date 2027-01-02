@@ -1,6 +1,5 @@
 package ganymedes01.etfuturum.blocks;
 
-import java.util.ArrayList;
 import java.util.Random;
 
 import net.minecraft.block.BlockBush;
@@ -9,11 +8,9 @@ import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
@@ -116,23 +113,15 @@ public class BlockBerryBush extends BlockBush implements IGrowable {
             // and if we're holding bone meal.
             // This is so we grow the berries to the final meta, 3 instead of picking them if the meta is 2.
             if (!world.isRemote && !world.restoringBlockSnapshots) {
-                ItemStack stack = new ItemStack(ModItems.SWEET_BERRIES.get(), 1 + world.rand.nextInt(i));
-                float f = 0.7F;
-                double d0 = world.rand.nextFloat() * f + (1.0F - f) * 0.5D;
-                double d1 = world.rand.nextFloat() * f + (1.0F - f) * 0.5D;
-                double d2 = world.rand.nextFloat() * f + (1.0F - f) * 0.5D;
-                EntityItem entityitem = new EntityItem(world, x + d0, y + d1, z + d2, stack);
-                entityitem.delayBeforeCanPickup = 10;
-                world.spawnEntityInWorld(entityitem);
+                dropBlockAsItem(world, x, y, z, ModItems.SWEET_BERRIES.newItemStack(1 + world.rand.nextInt(i)));
+                world.playSoundEffect(
+                    x + 0.5D,
+                    y + 0.5D,
+                    z + 0.5D,
+                    Reference.MCAssetVer + ":block.sweet_berry_bush.pick_berries",
+                    1.0F,
+                    0.8F + world.rand.nextFloat() * 0.4F);
             }
-            world.playSound(
-                x,
-                y,
-                z,
-                Reference.MCAssetVer + ":block.sweet_berry_bush.pick_berries",
-                1.0F,
-                0.8F + world.rand.nextFloat() * 0.4F,
-                false);
             world.setBlockMetadataWithNotify(x, y, z, 1, 2);
             return true;
         }
@@ -140,17 +129,8 @@ public class BlockBerryBush extends BlockBush implements IGrowable {
     }
 
     @Override
-    public ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int metadata, int fortune) {
-        ArrayList<ItemStack> ret = new ArrayList<ItemStack>();
-
-        int count = metadata - world.rand.nextInt(2);
-        for (int i = 0; i < count && metadata > 1; i++) {
-            Item item = getItemDropped(metadata, world.rand, fortune);
-            if (item != null) {
-                ret.add(new ItemStack(item, 1, damageDropped(metadata)));
-            }
-        }
-        return ret;
+    public int quantityDropped(int meta, int fortune, Random random) {
+        return meta > 1 ? meta - random.nextInt(2) : 0;
     }
 
     @Override

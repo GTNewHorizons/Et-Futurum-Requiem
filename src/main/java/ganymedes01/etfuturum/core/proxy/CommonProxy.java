@@ -54,6 +54,7 @@ import ganymedes01.etfuturum.entities.EntityBee;
 import ganymedes01.etfuturum.entities.EntityBoostingFireworkRocket;
 import ganymedes01.etfuturum.entities.EntityBrownMooshroom;
 import ganymedes01.etfuturum.entities.EntityEndermite;
+import ganymedes01.etfuturum.entities.EntityFallingDripstone;
 import ganymedes01.etfuturum.entities.EntityFox;
 import ganymedes01.etfuturum.entities.EntityHusk;
 import ganymedes01.etfuturum.entities.EntityItemUninflammable;
@@ -73,12 +74,11 @@ import ganymedes01.etfuturum.entities.EntityTippedArrow;
 import ganymedes01.etfuturum.entities.EntityZombieVillager;
 import ganymedes01.etfuturum.entities.ModEntityList;
 import ganymedes01.etfuturum.inventory.ContainerAnvil;
-import ganymedes01.etfuturum.inventory.ContainerBlastFurnace;
 import ganymedes01.etfuturum.inventory.ContainerChestGeneric;
 import ganymedes01.etfuturum.inventory.ContainerEnchantment;
+import ganymedes01.etfuturum.inventory.ContainerFastFurnace;
 import ganymedes01.etfuturum.inventory.ContainerNewBrewingStand;
 import ganymedes01.etfuturum.inventory.ContainerSmithingTable;
-import ganymedes01.etfuturum.inventory.ContainerSmoker;
 import ganymedes01.etfuturum.lib.GUIIDs;
 import ganymedes01.etfuturum.spectator.SpectatorMode;
 import ganymedes01.etfuturum.tileentities.TileEntityBanner;
@@ -360,10 +360,10 @@ public class CommonProxy implements IGuiHandler {
             }
         }
 
-        // {
-        // ModEntityList.registerEntity(EntityFallingDripstone.class, "falling_dripstone", 18, EtFuturum.instance, 64,
-        // 1, true);
-        // }
+        if (ConfigBlocksItems.enableDripstone) {
+            ModEntityList
+                .registerEntity(EntityFallingDripstone.class, "falling_dripstone", 18, EtFuturum.instance, 64, 1, true);
+        }
 
         if (ConfigBlocksItems.enableNewBoats) {
             ModEntityList.registerEntity(EntityNewBoat.class, "new_boat", 13, EtFuturum.instance, 64, 1, true);
@@ -419,10 +419,10 @@ public class CommonProxy implements IGuiHandler {
                 (TileEntityBarrel) world.getTileEntity(x, y, z),
                 ((TileEntityBarrel) world.getTileEntity(x, y, z)).getRowSize(),
                 ((TileEntityBarrel) world.getTileEntity(x, y, z)).getSizeInventory() != 27);
-            case GUIIDs.SMOKER -> new ContainerSmoker(
+            case GUIIDs.SMOKER -> new ContainerFastFurnace(
                 player.inventory,
                 (TileEntitySmoker) world.getTileEntity(x, y, z));
-            case GUIIDs.BLAST_FURNACE -> new ContainerBlastFurnace(
+            case GUIIDs.BLAST_FURNACE -> new ContainerFastFurnace(
                 player.inventory,
                 (TileEntityBlastFurnace) world.getTileEntity(x, y, z));
             case GUIIDs.SHULKER_BOX -> new ContainerChestGeneric(
@@ -430,7 +430,7 @@ public class CommonProxy implements IGuiHandler {
                 (TileEntityShulkerBox) world.getTileEntity(x, y, z),
                 ((TileEntityShulkerBox) world.getTileEntity(x, y, z)).getRowSize(),
                 ((TileEntityShulkerBox) world.getTileEntity(x, y, z)).getSizeInventory() != 27);
-            case GUIIDs.SMITHING_TABLE -> new ContainerSmithingTable(player.inventory, world);
+            case GUIIDs.SMITHING_TABLE -> new ContainerSmithingTable(player.inventory, world, x, y, z);
             default -> null;
         };
     }
@@ -451,7 +451,8 @@ public class CommonProxy implements IGuiHandler {
             case GUIIDs.SHULKER_BOX -> new GuiShulkerBox(
                 player.inventory,
                 (TileEntityShulkerBox) world.getTileEntity(x, y, z));
-            case GUIIDs.SMITHING_TABLE -> new GuiSmithingTable(new ContainerSmithingTable(player.inventory, world));
+            case GUIIDs.SMITHING_TABLE -> new GuiSmithingTable(
+                new ContainerSmithingTable(player.inventory, world, x, y, z));
             default -> null;
         };
     }

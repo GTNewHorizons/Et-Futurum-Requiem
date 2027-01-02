@@ -17,7 +17,6 @@ public class ConfigExperiments extends ConfigBase {
     public static boolean enableWarpedBlocks;
     public static boolean enableMangroveBlocks;
     public static boolean enableMossAzalea;
-    public static boolean enableDripstone;
     public static boolean enableLightningRod;
 
     public ConfigExperiments(File file) {
@@ -55,11 +54,6 @@ public class ConfigExperiments extends ConfigBase {
             false,
             "Enables mangrove wood and all of its wood subtypes, and the roots (+ muddy versions).");
         enableSculk = getBoolean("enableSculk", catExperiments, false, "Enables sculk-related blocks.");
-        enableDripstone = getBoolean(
-            "enableDripstone",
-            catExperiments,
-            false,
-            "Partially functional. Does not naturally generate.");
         enableMossAzalea = getBoolean(
             "enableMossAzalea",
             catExperiments,

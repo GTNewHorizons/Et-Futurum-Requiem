@@ -65,6 +65,7 @@ import ganymedes01.etfuturum.api.BeePlantRegistry;
 import ganymedes01.etfuturum.api.BrewingFuelRegistry;
 import ganymedes01.etfuturum.api.CompostingRegistry;
 import ganymedes01.etfuturum.api.DeepslateOreRegistry;
+import ganymedes01.etfuturum.api.DripOperationRegistry;
 import ganymedes01.etfuturum.api.HoeRegistry;
 import ganymedes01.etfuturum.api.MultiBlockSoundRegistry;
 import ganymedes01.etfuturum.api.PistonBehaviorRegistry;
@@ -446,6 +447,15 @@ public class EtFuturum {
                 new WeightedRandomChestContent(ModItems.FLURRY_RECORD.get(), 0, 1, 1, 1));
         }
 
+        if (ConfigBlocksItems.enableRelic) {
+            ChestGenHooks.addItem(
+                ChestGenHooks.STRONGHOLD_CORRIDOR,
+                new WeightedRandomChestContent(ModItems.RELIC_RECORD.get(), 0, 1, 1, 1));
+            ChestGenHooks.addItem(
+                ChestGenHooks.DUNGEON_CHEST,
+                new WeightedRandomChestContent(ModItems.RELIC_RECORD.get(), 0, 1, 1, 1));
+        }
+
         if (ConfigBlocksItems.enable5) {
             ChestGenHooks.addItem(
                 ChestGenHooks.STRONGHOLD_CORRIDOR,
@@ -506,6 +516,7 @@ public class EtFuturum {
         CompostingRegistry.init();
         BeePlantRegistry.init();
         PistonBehaviorRegistry.init();
+        DripOperationRegistry.init();
 
         if (ModsList.TINKERS_CONSTRUCT.isLoaded()) {
             CompatTinkersConstruct.postInit();
@@ -934,6 +945,7 @@ public class EtFuturum {
         config.addSoundEvent(ver, "music_disc.5", "record");
         config.addSoundEvent(ver, "music_disc.bounce", "record");
         config.addSoundEvent(ver, "music_disc.flurry", "record");
+        config.addSoundEvent(ver, "music_disc.relic", "record");
 
         config.addSoundEvent(ver, "item.elytra.flying", "player");
         config.addSoundEvent(ver, "enchant.thorns.hit", "player");
@@ -984,6 +996,10 @@ public class EtFuturum {
         config.addSoundEvent(ver, "entity.witch.hurt", "hostile");
         config.addSoundEvent(ver, "entity.witch.death", "hostile");
         config.addSoundEvent(ver, "entity.witch.drink", "hostile");
+        config.addSoundEvent(ver, "entity.armor_stand.break", "player");
+        config.addSoundEvent(ver, "entity.armor_stand.fall", "player");
+        config.addSoundEvent(ver, "entity.armor_stand.hit", "player");
+        config.addSoundEvent(ver, "entity.armor_stand.place", "player");
         config.addSoundEvent(ver, "entity.item_frame.add_item", "player");
         config.addSoundEvent(ver, "entity.item_frame.break", "player");
         config.addSoundEvent(ver, "entity.item_frame.place", "player");
@@ -1001,6 +1017,7 @@ public class EtFuturum {
         config.addSoundEvent(ver, "entity.cow.milk", "neutral");
         config.addSoundEvent(ver, "entity.mooshroom.milk", "neutral");
         config.addSoundEvent(ver, "entity.mooshroom.convert", "neutral");
+        config.addSoundEvent(ver, "entity.mooshroom.eat", "neutral");
         config.addSoundEvent(ver, "entity.bee.loop", "neutral");
         config.addSoundEvent(ver, "entity.bee.loop_aggressive", "neutral");
         config.addSoundEvent(ver, "entity.bee.hurt", "neutral");
@@ -1080,6 +1097,7 @@ public class EtFuturum {
         config.addSoundEvent(ver, "block.shulker_box.open", "block");
         config.addSoundEvent(ver, "block.shulker_box.close", "block");
         config.addSoundEvent(ver, "block.sweet_berry_bush.pick_berries", "player");
+        config.addSoundEvent(ver, "block.cave_vines.pick_berries", "player");
         config.addSoundEvent(ver, "block.brewing_stand.brew", "block");
         config.addSoundEvent(ver, "block.furnace.fire_crackle", "block");
         config.addSoundEvent(ver, "block.blastfurnace.fire_crackle", "block");
@@ -1106,6 +1124,7 @@ public class EtFuturum {
         config.addSoundEvent(ver, "block.beehive.work", "neutral");
         config.addSoundEvent(ver, "block.beehive.shear", "player");
         config.addSoundEvent(ver, "block.sponge.absorb", "block");
+        config.addSoundEvent(ver, "block.wet_sponge.dries", "block");
         config.addSoundEvent(ver, "block.copper_bulb.turn_on", "block");
         config.addSoundEvent(ver, "block.copper_bulb.turn_off", "block");
         config.addSoundEvent(ver, "block.bubble_column.bubble_pop", "block");

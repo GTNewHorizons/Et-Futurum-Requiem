@@ -23,7 +23,6 @@ public class BlockFletchingTable extends Block {
         this.setStepSound(soundTypeWood);
         this.setHardness(2.5F);
         this.setHarvestLevel("axe", 0);
-        this.setResistance(2.5F);
         this.setBlockName(Utils.getUnlocalisedName("fletching_table"));
         this.setBlockTextureName("fletching_table");
         this.setCreativeTab(EtFuturum.creativeTabBlocks);

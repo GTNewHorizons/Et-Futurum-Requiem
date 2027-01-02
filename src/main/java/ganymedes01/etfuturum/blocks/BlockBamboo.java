@@ -27,6 +27,8 @@ import ganymedes01.etfuturum.lib.RenderIDs;
 
 public class BlockBamboo extends BaseBlock implements IPlantable, IGrowable {
 
+    private static final int MAX_HEIGHT = 16;
+
     public IIcon[] leaves;
 
     public BlockBamboo() {
@@ -81,48 +83,69 @@ public class BlockBamboo extends BaseBlock implements IPlantable, IGrowable {
     }
 
     /**
-     * Lets the block know when one of its neighbor changes. Doesn't know which neighbor changed (coordinates passed are
-     * their own) Args: x, y, z, neighbor Block
-     */
-    @Override
-    public void onNeighborBlockChange(World world, int x, int y, int z, Block block) {
-        super.onNeighborBlockChange(world, x, y, z, block);
-        this.checkAndDropBlock(world, x, y, z);
-
-        int meta = world.getBlockMetadata(x, y, z);
-
-        if (world.getBlock(x, y + 1, z) == this
-            && getStalkSize(world.getBlockMetadata(x, y + 1, z)) > getStalkSize(meta)) {
-            world.setBlock(x, y, z, this, setStalkSize(meta, true), 3);
-        }
-    }
-
-    /**
      * Ticks the block if it's been scheduled
      */
     @Override
     public void updateTick(World world, int x, int y, int z, Random rand) {
-        this.checkAndDropBlock(world, x, y, z);
-
-        int meta = world.getBlockMetadata(x, y, z);
-        if (getStage(meta) == 0) {
-            if (rand.nextInt(3) == 0 && world.isAirBlock(x, y + 1, z) && world.getBlockLightValue(x, y + 1, z) >= 9) {
-                int i = this.getHeightBelowUpToMax(world, x, y, z) + 1;
-                if (i < 16) {
-                    this.growBamboo(world, x, y, z, rand, i);
-                }
-            }
+        if (!canBlockStay(world, x, y, z)) {
+            // Breaks it with sound, particles and drops
+            world.func_147480_a(x, y, z, true);
+        } else if (rand.nextInt(3) == 0 && canGrow(world, x, y, z) && world.getFullBlockLightValue(x, y + 1, z) >= 9) {
+            grow(world, x, y, z, rand);
         }
     }
 
-    /**
-     * checks if the block can stay, if not drop as item
-     */
-    protected void checkAndDropBlock(World worldIn, int x, int y, int z) {
-        if (!this.canBlockStay(worldIn, x, y, z)) {
-            this.dropBlockAsItem(worldIn, x, y, z, worldIn.getBlockMetadata(x, y, z), 0);
-            worldIn.setBlockToAir(x, y, z);
+    @Override
+    public void onNeighborBlockChange(World world, int x, int y, int z, Block neighbor) {
+        int meta = world.getBlockMetadata(x, y, z);
+        if (!canBlockStay(world, x, y, z)) {
+            world.scheduleBlockUpdate(x, y, z, this, 1);
+        } else if (getStalkSize(meta) == 0 && world.getBlock(x, y + 1, z) == this
+            && getStalkSize(world.getBlockMetadata(x, y + 1, z)) == 1) {
+                world.setBlockMetadataWithNotify(x, y, z, setStalkSize(meta, true), 3);
+            }
+    }
+
+    private int findTop(World world, int x, int y, int z) {
+        while (world.getBlock(x, y + 1, z) == this) {
+            y++;
         }
+        return y;
+    }
+
+    private int countBlocks(World world, int x, int top, int z) {
+        int height = 1;
+        while (world.getBlock(x, top - height, z) == this) {
+            height++;
+        }
+        return height;
+    }
+
+    private boolean canGrow(World world, int x, int top, int z) {
+        return getStage(world.getBlockMetadata(x, top, z)) == 0 && top + 1 < world.getHeight()
+            && world.isAirBlock(x, top + 1, z)
+            && countBlocks(world, x, top, z) < MAX_HEIGHT;
+    }
+
+    /** Adds a block on top, then gives the whole stalk its thickness and leaves. */
+    private void grow(World world, int x, int top, int z, Random rand) {
+        int height = countBlocks(world, x, top, z) + 1;
+        // A thick stalk that was cut short stays thick
+        boolean thick = height >= 4 || getStalkSize(world.getBlockMetadata(x, top, z)) == 1;
+        boolean finished = height == MAX_HEIGHT || height >= 12 && rand.nextInt(4) == 0;
+        world.setBlock(x, top + 1, z, this, setStage(0, finished), 3);
+
+        for (int fromTop = 0; fromTop < height; fromTop++) {
+            int y = top + 1 - fromTop;
+            int meta = setStalkSize(world.getBlockMetadata(x, y, z), thick);
+            world.setBlockMetadataWithNotify(x, y, z, setLeavesSize(meta, getLeaves(fromTop, height)), 2);
+        }
+    }
+
+    /** The upper 3 blocks have leaves, but never the lowest block. Large ones come at the top from 4 blocks on. */
+    private static int getLeaves(int fromTop, int height) {
+        if (fromTop < 2 && fromTop < height - 3) return 2;
+        return fromTop < 3 && fromTop < height - 1 ? 1 : 0;
     }
 
     @Override
@@ -179,8 +202,7 @@ public class BlockBamboo extends BaseBlock implements IPlantable, IGrowable {
     }
 
     public static int setStage(int meta, boolean complete) {
-        meta &= ~(1 << 0x8);
-        return meta | (complete ? 0x8 : 0);
+        return complete ? meta | 0x8 : meta & ~0x8;
     }
 
     public static int getStalkSize(int meta) {
@@ -188,8 +210,7 @@ public class BlockBamboo extends BaseBlock implements IPlantable, IGrowable {
     }
 
     public static int setStalkSize(int meta, boolean large) {
-        meta &= ~(1 << 0x1);
-        return meta | (large ? 0x1 : 0);
+        return large ? meta | 0x1 : meta & ~0x1;
     }
 
     private static final Vec3 OFFSET_VEC = Vec3.createVectorHelper(0.5D, 0D, 0.5D);
@@ -240,7 +261,7 @@ public class BlockBamboo extends BaseBlock implements IPlantable, IGrowable {
     @Override
     public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
         Vec3 offsetBox = getOffset(x, z);
-        double size = getStalkSize(world.getBlockMetadata(x, y, z)) == 1 ? 0.09375D : 0.0625D;
+        double size = 0.09375D;
         return AxisAlignedBB.getBoundingBox(
             x + offsetBox.xCoord - size,
             y,
@@ -295,9 +316,7 @@ public class BlockBamboo extends BaseBlock implements IPlantable, IGrowable {
      */
     @Override
     public boolean func_149851_a(World world, int x, int y, int z, boolean unused) {
-        int i = this.getHeightAboveUpToMax(world, x, y, z);
-        int j = this.getHeightBelowUpToMax(world, x, y, z);
-        return i + j + 1 < 16 && getStage(world.getBlockMetadata(x, y + i, z)) != 1;
+        return canGrow(world, x, findTop(world, x, y, z), z);
     }
 
     /**
@@ -313,68 +332,11 @@ public class BlockBamboo extends BaseBlock implements IPlantable, IGrowable {
      */
     @Override
     public void func_149853_b(World world, Random rand, int x, int y, int z) {
-        int i = getHeightAboveUpToMax(world, x, y, z);
-        int j = getHeightBelowUpToMax(world, x, y, z);
-        int k = i + j + 1;
-        int l = 1 + rand.nextInt(2);
-
-        for (int i1 = 0; i1 < l; ++i1) {
-            Block block = world.getBlock(x, y + i, z);
-            int meta = world.getBlockMetadata(x, y + i, z);
-            if (k >= 16 || block != this || getStage(meta) == 1 || !world.isAirBlock(x, y + i + 1, z)) {
-                return;
-            }
-
-            this.growBamboo(world, x, y + i, z, rand, k);
-            ++i;
-            ++k;
+        int blocks = 1 + rand.nextInt(2);
+        for (int top = findTop(world, x, y, z); blocks > 0 && canGrow(world, x, top, z); top++) {
+            grow(world, x, top, z, rand);
+            blocks--;
         }
     }
 
-    protected void growBamboo(World world, int x, int y, int z, Random rand, int height) {
-        Block origin = world.getBlock(x, y, z);
-        if (origin == this) {
-            int originMeta = world.getBlockMetadata(x, y, z);
-            Block blockBelow1 = world.getBlock(x, y - 1, z);
-            int metaBelow1 = world.getBlockMetadata(x, y - 1, z);
-            Block blockBelow2 = world.getBlock(x, y - 2, z);
-            int metaBelow2 = world.getBlockMetadata(x, y - 2, z);
-            int bambooleaves = 0;
-            if (height >= 1) {
-                if (blockBelow1 == this && getLeavesSize(metaBelow1) != 0) {
-                    bambooleaves = 2;
-                    if (blockBelow2 == this) {
-                        world.setBlock(x, y - 1, z, this, setLeavesSize(metaBelow1, 1), 3);
-                        world.setBlock(x, y - 2, z, this, setLeavesSize(metaBelow2, 0), 3);
-                    }
-                } else {
-                    bambooleaves = 1;
-                }
-            }
-
-            int stalkSize = getStalkSize(originMeta) != 1 && blockBelow2 != this ? 0 : 1;
-            int complete = (height < 11 || !(rand.nextFloat() < 0.25F)) && height != 15 ? 0 : 1;
-            world.setBlock(
-                x,
-                y + 1,
-                z,
-                this,
-                setLeavesSize(setStage(setStalkSize(0, stalkSize == 1), complete == 1), bambooleaves),
-                3);
-        }
-    }
-
-    protected int getHeightAboveUpToMax(World world, int x, int y, int z) {
-        int i;
-        for (i = 0; i < 16 && world.getBlock(x, y + i + 1, z) == this; ++i) {}
-
-        return i;
-    }
-
-    protected int getHeightBelowUpToMax(World world, int x, int y, int z) {
-        int i;
-        for (i = 0; i < 16 && world.getBlock(x, y - (i + 1), z) == this; ++i) {}
-
-        return i;
-    }
 }

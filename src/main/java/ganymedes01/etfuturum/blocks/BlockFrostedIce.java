@@ -9,6 +9,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -16,71 +17,114 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import ganymedes01.etfuturum.core.utils.Utils;
 
+/** The metadata is how far the ice has cracked. */
 public class BlockFrostedIce extends BlockIce {
 
+    private static final int STAGES = 4;
+    /** A longer line would overflow the stack. */
+    private static final int MAX_NESTED_MELTS = 64;
+
+    private int nestedMelts;
+
+    @SideOnly(Side.CLIENT)
     private IIcon[] icons;
 
     public BlockFrostedIce() {
         setHardness(0.5F);
         setLightOpacity(3);
-        setCreativeTab(null);
         setStepSound(soundTypeGlass);
-        setBlockTextureName("frosted_ice");
+        setTickRandomly(false);
         setBlockName(Utils.getUnlocalisedName("frosted_ice"));
+        setCreativeTab(null);
     }
 
     @Override
     public void onBlockAdded(World world, int x, int y, int z) {
-        if (world.isRemote) return;
+        scheduleCheck(world, x, y, z, 60, 120);
+    }
 
-        world.scheduleBlockUpdate(x, y, z, this, 40 + world.rand.nextInt(40));
+    private void scheduleCheck(World world, int x, int y, int z, int minTicks, int maxTicks) {
+        world.scheduleBlockUpdate(x, y, z, this, MathHelper.getRandomIntegerInRange(world.rand, minTicks, maxTicks));
     }
 
     @Override
     public void updateTick(World world, int x, int y, int z, Random rand) {
-        if (world.isRemote) return;
-
-        int surroundingBlockCount = 0;
-        for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-            Block block = world.getBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ);
-            if (block == this || block == Blocks.ice || block == Blocks.packed_ice)
-                if (++surroundingBlockCount >= 4) break;
+        int neededLight = 11 - world.getBlockMetadata(x, y, z) - getLightOpacity();
+        boolean cracks = world.getBlockLightValue(x, y, z) > neededLight
+            && (countFrostedNeighbours(world, x, y, z) < 4 || rand.nextInt(3) == 0);
+        if (!cracks) {
+            scheduleCheck(world, x, y, z, 20, 40);
+            return;
         }
 
-        if (surroundingBlockCount < 4 || rand.nextInt(100) <= 33) {
-            int meta = world.getBlockMetadata(x, y, z);
-            if (meta < 3) world.setBlockMetadataWithNotify(x, y, z, meta + 1, 2);
-            else world.setBlock(x, y, z, Blocks.flowing_water, 0, 3);
+        crack(world, x, y, z);
+        if (world.getBlock(x, y, z) == this) return;
+        for (ForgeDirection side : ForgeDirection.VALID_DIRECTIONS) {
+            int sideX = x + side.offsetX;
+            int sideY = y + side.offsetY;
+            int sideZ = z + side.offsetZ;
+            if (world.getBlock(sideX, sideY, sideZ) == this) crack(world, sideX, sideY, sideZ);
         }
+    }
 
-        world.scheduleBlockUpdate(x, y, z, this, 40 + rand.nextInt(40));
+    private void crack(World world, int x, int y, int z) {
+        int stage = world.getBlockMetadata(x, y, z) + 1;
+        if (stage < STAGES) {
+            world.setBlockMetadataWithNotify(x, y, z, stage, 2);
+            scheduleCheck(world, x, y, z, 20, 40);
+        } else {
+            melt(world, x, y, z);
+        }
+    }
+
+    private void melt(World world, int x, int y, int z) {
+        nestedMelts++;
+        try {
+            world.setBlock(x, y, z, world.provider.isHellWorld ? Blocks.air : Blocks.flowing_water);
+        } finally {
+            nestedMelts--;
+        }
     }
 
     @Override
-    protected boolean canSilkHarvest() {
-        return false;
+    public void onNeighborBlockChange(World world, int x, int y, int z, Block oldNeighbour) {
+        if (oldNeighbour != this || nestedMelts >= MAX_NESTED_MELTS) return;
+        if (countFrostedNeighbours(world, x, y, z) < 2) melt(world, x, y, z);
     }
 
+    private int countFrostedNeighbours(World world, int x, int y, int z) {
+        int count = 0;
+        for (ForgeDirection side : ForgeDirection.VALID_DIRECTIONS) {
+            if (world.getBlock(x + side.offsetX, y + side.offsetY, z + side.offsetZ) == this) count++;
+        }
+        return count;
+    }
+
+    /** There is no item for Silk Touch to drop. */
     @Override
-    public IIcon getIcon(int side, int meta) {
-        if (meta < 0 || meta >= icons.length) meta = 0;
-        return icons[meta];
+    protected ItemStack createStackedBlock(int meta) {
+        return null;
     }
 
     @Override
     @SideOnly(Side.CLIENT)
-    public void registerBlockIcons(IIconRegister reg) {
-        icons = new IIcon[4];
-        for (int i = 0; i < icons.length; i++) icons[i] = reg.registerIcon(getTextureName() + "_" + i);
-    }
-
-    @Override
-    protected ItemStack createStackedBlock(int meta) {
-        return new ItemStack(Blocks.ice);
-    }
-
-    @Override
-    public Item getItem(World worldIn, int x, int y, int z) {
+    public Item getItem(World world, int x, int y, int z) {
         return Item.getItemFromBlock(Blocks.ice);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(int side, int meta) {
+        return icons[meta % STAGES];
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerBlockIcons(IIconRegister register) {
+        icons = new IIcon[STAGES];
+        for (int stage = 0; stage < STAGES; stage++) {
+            icons[stage] = register.registerIcon("frosted_ice_" + stage);
+        }
+        blockIcon = icons[0];
     }
 }

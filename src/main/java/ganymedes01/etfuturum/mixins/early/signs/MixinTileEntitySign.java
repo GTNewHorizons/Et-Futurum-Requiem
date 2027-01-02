@@ -77,7 +77,11 @@ public abstract class MixinTileEntitySign implements ISign {
         if (signBackText == null) {
             signBackText = new String[] { "", "", "", "" };
         }
+        String[] frontText = getSignText(true);
         for (int i = 0; i < 4; i++) {
+            // Vanilla cuts the front after 15 characters, formatting codes included
+            String front = nbt.getString("Text" + (i + 1));
+            frontText[i] = front.length() > MAX_LINE_LENGTH ? front.substring(0, MAX_LINE_LENGTH) : front;
             String key = "BackText" + (i + 1);
             signBackText[i] = nbt.hasKey(key) ? nbt.getString(key) : "";
         }

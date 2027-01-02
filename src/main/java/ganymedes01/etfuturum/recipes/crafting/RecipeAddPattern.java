@@ -1,173 +1,114 @@
 package ganymedes01.etfuturum.recipes.crafting;
 
+import java.util.List;
+
 import net.minecraft.inventory.InventoryCrafting;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.world.World;
+import net.minecraftforge.oredict.OreDictionary;
 
-import ganymedes01.etfuturum.ModBlocks;
 import ganymedes01.etfuturum.blocks.itemblocks.ItemBlockBanner;
 import ganymedes01.etfuturum.core.utils.Utils;
 import ganymedes01.etfuturum.lib.EnumColor;
 import ganymedes01.etfuturum.tileentities.TileEntityBanner;
 import ganymedes01.etfuturum.tileentities.TileEntityBanner.EnumBannerPattern;
 
+/** A banner and either dyes in the shape of a pattern, or the item of a pattern and at most one dye. */
 public class RecipeAddPattern implements IRecipe {
 
     @Override
     public boolean matches(InventoryCrafting grid, World world) {
-        boolean flag = false;
-
-        for (int i = 0; i < grid.getSizeInventory(); i++) {
-            ItemStack slot = grid.getStackInSlot(i);
-
-            if (slot != null && slot.getItem() == Item.getItemFromBlock(ModBlocks.BANNER.get())) {
-                if (flag) return false;
-                if (TileEntityBanner.getPatterns(slot) >= 6) return false;
-                flag = true;
-            }
-        }
-
-        if (!flag) return false;
-        return getPattern(grid) != null;
+        return getCraftingResult(grid) != null;
     }
 
     @Override
     public ItemStack getCraftingResult(InventoryCrafting grid) {
+        ItemStack banner = findOnlyBanner(grid);
+        if (banner == null || TileEntityBanner.getPatterns(banner) >= TileEntityBanner.MAX_PATTERNS) return null;
+
+        for (EnumBannerPattern pattern : EnumBannerPattern.values()) {
+            if (!pattern.hasValidCrafting()) continue;
+            EnumColor color = pattern.hasCraftingStack() ? matchItem(grid, banner, pattern.getCraftingStack())
+                : matchShape(grid, banner, pattern.getCraftingLayers());
+            if (color != null) return addPattern(banner, pattern, color);
+        }
+        return null;
+    }
+
+    private static ItemStack findOnlyBanner(InventoryCrafting grid) {
         ItemStack banner = null;
-
         for (int i = 0; i < grid.getSizeInventory(); i++) {
-            ItemStack slot = grid.getStackInSlot(i);
-
-            if (slot != null && slot.getItem() == Item.getItemFromBlock(ModBlocks.BANNER.get())) {
-                banner = slot.copy();
-                banner.stackSize = 1;
-                break;
-            }
+            ItemStack stack = grid.getStackInSlot(i);
+            if (stack == null || !(stack.getItem() instanceof ItemBlockBanner)) continue;
+            if (banner != null) return null;
+            banner = stack;
         }
-
-        EnumBannerPattern pattern = getPattern(grid);
-        if (pattern != null) {
-            int dyeMeta = 15;
-            ItemStack slot;
-            for (int i = 0; i < grid.getSizeInventory(); i++) {
-                slot = grid.getStackInSlot(i);
-                if (slot != null && isDye(slot)) {
-                    dyeMeta = getDyeIndex(slot);
-                    break;
-                }
-            }
-
-            NBTTagCompound nbt = ItemBlockBanner.getSubTag(banner, "BlockEntityTag", true);
-            NBTTagList nbttaglist;
-
-            if (nbt.hasKey("Patterns", 9)) nbttaglist = nbt.getTagList("Patterns", 10);
-            else {
-                nbttaglist = new NBTTagList();
-                nbt.setTag("Patterns", nbttaglist);
-            }
-
-            NBTTagCompound nbttagcompound = new NBTTagCompound();
-            nbttagcompound.setString("Pattern", pattern.getPatternID());
-            nbttagcompound.setInteger("Color", dyeMeta);
-            nbttaglist.appendTag(nbttagcompound);
-        }
-
         return banner;
+    }
+
+    /** The color of the new pattern, or null if the grid does not match. */
+    private static EnumColor matchItem(InventoryCrafting grid, ItemStack banner, ItemStack item) {
+        boolean hasItem = false;
+        EnumColor color = null;
+        for (int i = 0; i < grid.getSizeInventory(); i++) {
+            ItemStack stack = grid.getStackInSlot(i);
+            if (stack == null || stack == banner) continue;
+            if (!hasItem && OreDictionary.itemMatches(item, stack, false)) {
+                hasItem = true;
+                continue;
+            }
+            if (color != null) return null;
+            color = getDyeColor(stack);
+            if (color == null) return null;
+        }
+        if (!hasItem) return null;
+        return color == null ? EnumColor.BLACK : color;
+    }
+
+    /** The color of the new pattern, or null if the grid does not match. */
+    private static EnumColor matchShape(InventoryCrafting grid, ItemStack banner, String[] layers) {
+        if (grid.getSizeInventory() != 9) return null;
+        EnumColor color = null;
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = grid.getStackInSlot(i);
+            if (layers[i / 3].charAt(i % 3) == ' ') {
+                if (stack != null && stack != banner) return null;
+                continue;
+            }
+            EnumColor dye = stack == null ? null : getDyeColor(stack);
+            if (dye == null || color != null && dye != color) return null;
+            color = dye;
+        }
+        return color;
+    }
+
+    private static EnumColor getDyeColor(ItemStack stack) {
+        List<String> names = Utils.getOreNames(stack);
+        for (EnumColor color : EnumColor.VALUES) if (names.contains(color.getOreName())) return color;
+        return null;
+    }
+
+    private static ItemStack addPattern(ItemStack banner, EnumBannerPattern pattern, EnumColor color) {
+        NBTTagCompound layer = new NBTTagCompound();
+        layer.setString("Pattern", pattern.getPatternID());
+        layer.setInteger("Color", color.getDamage());
+        NBTTagList patterns = (NBTTagList) TileEntityBanner.getPatternList(banner)
+            .copy();
+        patterns.appendTag(layer);
+        return ItemBlockBanner.withPatterns(banner, patterns);
     }
 
     @Override
     public int getRecipeSize() {
-        return 10;
+        return 9;
     }
 
+    /** Depends on the grid. */
     @Override
     public ItemStack getRecipeOutput() {
-        return null;
-    }
-
-    private boolean isDye(ItemStack stack) {
-        for (String ore : Utils.getOreNames(stack))
-            for (EnumColor colour : EnumColor.VALUES) if (ore.equals(colour.getOreName())) return true;
-
-        return false;
-    }
-
-    private int getDyeIndex(ItemStack stack) {
-        for (String ore : Utils.getOreNames(stack))
-            for (EnumColor colour : EnumColor.VALUES) if (ore.equals(colour.getOreName())) return colour.getDamage();
-
-        return -1;
-    }
-
-    private EnumBannerPattern getPattern(InventoryCrafting grid) {
-        for (EnumBannerPattern pattern : EnumBannerPattern.VALUES) if (pattern.hasValidCrafting()) {
-            boolean flag = true;
-
-            if (pattern.hasCraftingStack()) {
-                boolean flag1 = false;
-                boolean flag2 = false;
-
-                for (int i = 0; i < grid.getSizeInventory() && flag; i++) {
-                    ItemStack slot = grid.getStackInSlot(i);
-                    if (slot != null && slot.getItem() != Item.getItemFromBlock(ModBlocks.BANNER.get()))
-                        if (isDye(slot)) {
-                            if (flag2) {
-                                flag = false;
-                                break;
-                            }
-
-                            flag2 = true;
-                        } else {
-                            if (flag1 || !slot.isItemEqual(pattern.getCraftingStack())) {
-                                flag = false;
-                                break;
-                            }
-
-                            flag1 = true;
-                        }
-                }
-
-                if (!flag1) flag = false;
-            } else if (grid.getSizeInventory()
-                != pattern.getCraftingLayers().length * pattern.getCraftingLayers()[0].length()) flag = false;
-            else {
-                int k = -1;
-
-                for (int l = 0; l < grid.getSizeInventory() && flag; l++) {
-                    int i = l / 3;
-                    int j1 = l % 3;
-                    ItemStack slot = grid.getStackInSlot(l);
-                    if (slot != null && slot.getItem() != Item.getItemFromBlock(ModBlocks.BANNER.get())) {
-                        if (!isDye(slot)) {
-                            flag = false;
-                            break;
-                        }
-
-                        if (k != -1 && k != getDyeIndex(slot)) {
-                            flag = false;
-                            break;
-                        }
-
-                        if (pattern.getCraftingLayers()[i].charAt(j1) == ' ') {
-                            flag = false;
-                            break;
-                        }
-
-                        k = getDyeIndex(slot);
-                    } else if (pattern.getCraftingLayers()[i].charAt(j1) != ' ') {
-                        flag = false;
-                        break;
-                    }
-                }
-            }
-
-            if (flag) return pattern;
-        }
-
         return null;
     }
 }

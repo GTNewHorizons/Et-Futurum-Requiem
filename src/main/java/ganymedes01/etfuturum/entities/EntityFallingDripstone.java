@@ -1,131 +1,110 @@
 package ganymedes01.etfuturum.entities;
 
-import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.List;
 
-import net.minecraft.block.Block;
-import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityFallingBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
+import cpw.mods.fml.common.registry.IEntityAdditionalSpawnData;
 import ganymedes01.etfuturum.ModBlocks;
 import ganymedes01.etfuturum.blocks.BlockPointedDripstone;
+import io.netty.buffer.ByteBuf;
 
-public class EntityFallingDripstone extends EntityFallingBlock {
+/// A whole stalactite that lost its support. Its position is the middle of the topmost piece, the rest hangs below.
+public class EntityFallingDripstone extends EntityFallingBlock implements IEntityAdditionalSpawnData {
 
-    private int fallHurtMax;
-    private float fallHurtAmount;
-    private boolean hurtEntities;
+    private static final int MAX_DAMAGE = 40;
 
-    public EntityFallingDripstone(World p_i45318_1_) {
-        super(p_i45318_1_);
-        this.fallHurtMax = 40;
-        this.fallHurtAmount = 4.0F;
-        hurtEntities = true;
+    private int count = 1;
+
+    public EntityFallingDripstone(World world) {
+        super(world);
+        this.field_145811_e/* block */ = ModBlocks.POINTED_DRIPSTONE.get();
     }
 
-    public EntityFallingDripstone(World p_i45318_1_, double p_i45318_2_, double p_i45318_4_, double p_i45318_6_) {
-        super(p_i45318_1_, p_i45318_2_, p_i45318_4_, p_i45318_6_, ModBlocks.POINTED_DRIPSTONE.get());
-        this.fallHurtMax = 40;
-        this.fallHurtAmount = 4.0F;
-        hurtEntities = true;
+    public EntityFallingDripstone(World world, double x, double y, double z, int meta, int count) {
+        super(world, x, y, z, ModBlocks.POINTED_DRIPSTONE.get(), meta);
+        setCount(count);
+    }
+
+    public int getCount() {
+        return count;
+    }
+
+    private void setCount(int count) {
+        this.count = Math.max(count, 1);
+        this.yOffset = this.count - 0.5F;
+        this.setSize(0.98F, this.count);
+        this.setPosition(this.posX, this.posY, this.posZ);
     }
 
     @Override
     public void onUpdate() {
-
-        Block block = ModBlocks.POINTED_DRIPSTONE.get();
-
         this.prevPosX = this.posX;
         this.prevPosY = this.posY;
         this.prevPosZ = this.posZ;
-        ++this.field_145812_b; // fallTime
-        this.motionY -= 0.03999999910593033D;
+        this.motionY -= 0.04D;
         this.moveEntity(this.motionX, this.motionY, this.motionZ);
-        this.motionX *= 0.9800000190734863D;
-        this.motionY *= 0.9800000190734863D;
-        this.motionZ *= 0.9800000190734863D;
+        this.motionX *= 0.98D;
+        this.motionY *= 0.98D;
+        this.motionZ *= 0.98D;
 
-        int i = MathHelper.floor_double(this.posX);
-        int j = MathHelper.floor_double(this.posY);
-        int k = MathHelper.floor_double(this.posZ);
-        if (this.field_145812_b == 1) { // fallTime
-            field_145814_a/* metadata */ = worldObj.getBlockMetadata(i, j, k);
-        }
+        // A portal can take it away while it moves, dropping it here as well would double it
+        if (this.worldObj.isRemote || this.isDead) return;
 
-        if (!this.worldObj.isRemote) {
+        int time = ++this.field_145812_b/* fallTime */;
+        boolean lost = time > 600 || time > 100 && (this.posY < 1 || this.posY > 256);
 
-            if (this.field_145812_b == 1) { // fallTime
-                if (this.worldObj.getBlock(i, j, k) != block) {
-                    this.setDead();
-                    return;
-                }
-
-                this.worldObj.setBlockToAir(i, j, k);
+        if (this.onGround || lost) {
+            for (int left = this.count; left > 0; left -= 64) {
+                this.entityDropItem(new ItemStack(ModBlocks.POINTED_DRIPSTONE.get(), Math.min(left, 64)), 0.5F);
             }
-
-            if (this.onGround && worldObj.getBlock(i, j - 1, k) != block) {
-                this.motionX *= 0.699999988079071D;
-                this.motionZ *= 0.699999988079071D;
-                this.motionY *= -0.5D;
-                this.setDead();
-
-                if (this.field_145813_c) { // shouldDropItem
-                    this.entityDropItem(
-                        new ItemStack(block, 1, block.damageDropped(this.field_145814_a/* metadata */)),
-                        0.0F);
-                }
-            } else if (this.field_145812_b/* fallTime */ > 100 && !this.worldObj.isRemote && (j < 1 || j > 256)
-                || this.field_145812_b/* fallTime */ > 600) {
-                    if (this.field_145813_c) { // shouldDropItem
-                        this.entityDropItem(
-                            new ItemStack(block, 1, block.damageDropped(this.field_145814_a/* metadata */)),
-                            0.0F);
-                    }
-
-                    this.setDead();
-                }
+            this.setDead();
         }
     }
 
     @Override
     protected void fall(float distance) {
-        if (this.hurtEntities) {
-            int i = MathHelper.ceiling_float_int(distance - 1.0F);
+        int blocks = MathHelper.ceiling_float_int(distance - 1.0F);
+        if (this.worldObj.isRemote || blocks <= 0) return;
 
-            if (i > 0) {
-                ArrayList<Entity> arraylist = new ArrayList<>(
-                    this.worldObj.getEntitiesWithinAABBExcludingEntity(this, this.boundingBox));
-                DamageSource damagesource = BlockPointedDripstone.STALACTITE_DAMAGE;
-                Iterator<Entity> iterator = arraylist.iterator();
+        // 1 HP per piece (at least 6) for each block fallen
+        float damage = Math.min(blocks * Math.max(this.count, 6), MAX_DAMAGE);
 
-                while (iterator.hasNext()) {
-                    Entity entity = iterator.next();
-                    entity.attackEntityFrom(
-                        damagesource,
-                        (float) Math.min(MathHelper.floor_float((float) i * this.fallHurtAmount), this.fallHurtMax));
-                }
+        List<EntityLivingBase> hit = this.worldObj.getEntitiesWithinAABB(EntityLivingBase.class, this.boundingBox);
+        for (EntityLivingBase entity : hit) {
+            ItemStack helmet = entity.getEquipmentInSlot(4);
+            if (helmet != null) {
+                helmet.damageItem(2, entity);
+                if (helmet.stackSize <= 0) entity.setCurrentItemOrArmor(4, null);
             }
+            entity.attackEntityFrom(BlockPointedDripstone.STALACTITE_DAMAGE, helmet == null ? damage : damage * 0.75F);
         }
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tagCompound) {
-        super.writeEntityToNBT(tagCompound);
-        tagCompound.setBoolean("HurtEntities", this.hurtEntities);
-        tagCompound.setFloat("FallHurtAmount", this.fallHurtAmount);
-        tagCompound.setInteger("FallHurtMax", this.fallHurtMax);
+    public void writeSpawnData(ByteBuf buf) {
+        buf.writeInt(this.count);
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tagCompund) {
-        super.readEntityFromNBT(tagCompund);
-        this.hurtEntities = tagCompund.getBoolean("HurtEntities");
-        this.fallHurtAmount = tagCompund.getFloat("FallHurtAmount");
-        this.fallHurtMax = tagCompund.getInteger("FallHurtMax");
+    public void readSpawnData(ByteBuf buf) {
+        setCount(buf.readInt());
+    }
+
+    @Override
+    protected void writeEntityToNBT(NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        tag.setInteger("Count", this.count);
+    }
+
+    @Override
+    protected void readEntityFromNBT(NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        setCount(tag.getInteger("Count"));
     }
 }

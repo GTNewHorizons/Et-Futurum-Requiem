@@ -13,44 +13,31 @@ import ganymedes01.etfuturum.entities.EntityRabbit;
 
 public class RabbitRenderer extends RenderLiving {
 
-    private static final ResourceLocation BROWN = new ResourceLocation("textures/entity/rabbit/brown.png");
-    private static final ResourceLocation WHITE = new ResourceLocation("textures/entity/rabbit/white.png");
-    private static final ResourceLocation BLACK = new ResourceLocation("textures/entity/rabbit/black.png");
-    private static final ResourceLocation GOLD = new ResourceLocation("textures/entity/rabbit/gold.png");
-    private static final ResourceLocation SALT = new ResourceLocation("textures/entity/rabbit/salt.png");
-    private static final ResourceLocation WHITE_SPLOTCHED = new ResourceLocation(
-        "textures/entity/rabbit/white_splotched.png");
-    private static final ResourceLocation TOAST = new ResourceLocation("textures/entity/rabbit/toast.png");
+    /** In the order of the saved type numbers. */
+    private static final ResourceLocation[] TEXTURES = { texture("brown"), texture("white"), texture("black"),
+        texture("white_splotched"), texture("gold"), texture("salt") };
+    private static final ResourceLocation TOAST = texture("toast");
 
     public RabbitRenderer() {
         super(new ModelRabbit(), 0.3F);
     }
 
-    @Override
-    protected void preRenderCallback(EntityLivingBase entityliving, float patialTickTime) {
-        GL11.glScalef(0.65F, 0.65F, 0.65F);
+    private static ResourceLocation texture(String name) {
+        return new ResourceLocation("textures/entity/rabbit/" + name + ".png");
     }
 
     @Override
     protected ResourceLocation getEntityTexture(Entity entity) {
         EntityRabbit rabbit = (EntityRabbit) entity;
-        String s = EnumChatFormatting.getTextWithoutFormattingCodes(rabbit.getCommandSenderName());
+        String name = EnumChatFormatting.getTextWithoutFormattingCodes(rabbit.getCustomNameTag());
+        if ("Toast".equals(name)) return TOAST;
+        int type = rabbit.getRabbitType();
+        return TEXTURES[type >= 0 && type < TEXTURES.length ? type : 0];
+    }
 
-        if (s != null && s.equals("Toast")) return TOAST;
-        switch (rabbit.getRabbitType()) {
-            case 0:
-            default:
-                return BROWN;
-            case 1:
-                return WHITE;
-            case 2:
-                return BLACK;
-            case 3:
-                return WHITE_SPLOTCHED;
-            case 4:
-                return GOLD;
-            case 5:
-                return SALT;
-        }
+    @Override
+    protected void preRenderCallback(EntityLivingBase entity, float partialTicks) {
+        float size = entity.isChild() ? ModelRabbit.BABY_SIZE : 0.6F;
+        GL11.glScalef(size, size, size);
     }
 }

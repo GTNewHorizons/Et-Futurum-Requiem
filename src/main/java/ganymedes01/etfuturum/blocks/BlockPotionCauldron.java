@@ -37,7 +37,6 @@ public class BlockPotionCauldron extends BlockCauldronTileEntity {
         super(Material.iron);
         this.setStepSound(Blocks.cauldron.stepSound);
         this.setHardness(2);
-        this.setResistance(2);
         this.setBlockName(Utils.getUnlocalisedName("potion_cauldron"));
     }
 

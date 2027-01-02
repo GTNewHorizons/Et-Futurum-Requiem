@@ -11,9 +11,12 @@ public class BlockDoubleCubeRenderer extends BlockModelBase {
 
     private final float innerSizeMax;
     private final float innerSizeMin;
+    private final boolean bottomTextureOutside;
 
-    public BlockDoubleCubeRenderer(int secondSize, int modelID) {
+    /** @param bottomTextureOutside whether all sides of the outer cube show the texture of the bottom */
+    public BlockDoubleCubeRenderer(int secondSize, int modelID, boolean bottomTextureOutside) {
         super(modelID);
+        this.bottomTextureOutside = bottomTextureOutside;
         innerSizeMax = secondSize * 0.0625F;
         innerSizeMin = (16 - secondSize) * 0.0625F;
     }
@@ -32,13 +35,17 @@ public class BlockDoubleCubeRenderer extends BlockModelBase {
             innerSizeMax,
             innerSizeMax,
             innerSizeMax);
+        if (bottomTextureOutside) renderer.setOverrideBlockTexture(renderer.getBlockIconFromSide(block, 0));
         super.renderStandardInventoryCube(block, meta, modelID, renderer, minX, minY, minZ, maxX, maxY, maxZ);
+        if (bottomTextureOutside) renderer.clearOverrideBlockTexture();
     }
 
     @Override
     public boolean renderWorldBlock(IBlockAccess world, int x, int y, int z, Block block, int modelId,
         RenderBlocks renderer) {
+        if (bottomTextureOutside) renderer.setOverrideBlockTexture(renderer.getBlockIconFromSide(block, 0));
         renderer.renderStandardBlock(block, x, y, z);
+        if (bottomTextureOutside) renderer.clearOverrideBlockTexture();
         renderer.setRenderBounds(innerSizeMin, innerSizeMin, innerSizeMin, innerSizeMax, innerSizeMax, innerSizeMax);
         renderer.renderAllFaces = true;
         boolean flag = renderer.renderStandardBlock(block, x, y, z);

@@ -116,6 +116,7 @@ public enum ModItems {
     FIVE_RECORD(ConfigBlocksItems.enable5, new ItemEtFuturumRecord("5")),
     BOUNCE_RECORD(ConfigBlocksItems.enableBounce, new ItemEtFuturumRecord("bounce")),
     FLURRY_RECORD(ConfigBlocksItems.enableFlurry, new ItemEtFuturumRecord("flurry")),
+    RELIC_RECORD(ConfigBlocksItems.enableRelic, new ItemEtFuturumRecord("relic")),
     DISC_FRAGMENT_5(ConfigBlocksItems.enable5, new BaseItem("disc_fragment_5", true)),
     AMETHYST_SHARD(ConfigBlocksItems.enableAmethyst, new BaseItem("amethyst_shard")),
     SHULKER_BOX_UPGRADE(ModsList.IRON_CHEST.isLoaded() && ConfigModCompat.shulkerBoxesIronChest,

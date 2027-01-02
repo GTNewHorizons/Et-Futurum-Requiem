@@ -12,6 +12,9 @@ import ganymedes01.etfuturum.lib.Reference;
 
 public interface ISign {
 
+    /** Including formatting codes, only 15 of them are visible */
+    int MAX_LINE_LENGTH = 90;
+
     boolean isWaxed();
 
     void setWaxed(boolean waxed);

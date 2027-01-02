@@ -14,7 +14,7 @@ public class BlockEndBricks extends Block {
     public BlockEndBricks() {
         super(Material.rock);
         setHardness(3.0F);
-        setResistance(9.0F);
+        setResistance(15F);
         setStepSound(soundTypePiston);
         setBlockTextureName("end_bricks");
         setBlockName(Utils.getUnlocalisedName("end_bricks"));

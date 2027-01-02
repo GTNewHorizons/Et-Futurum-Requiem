@@ -1,73 +1,171 @@
 package ganymedes01.etfuturum.entities;
 
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
+import net.minecraft.inventory.ContainerChest;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.InventoryBasic;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.world.World;
 
+import ganymedes01.etfuturum.configuration.configs.ConfigFunctions;
+
+/** A boat with a chest in place of the second seat. */
 public class EntityNewBoatWithChest extends EntityNewBoat implements IInventory {
 
-    private ItemStack[] boatItems = new ItemStack[27];
-    private boolean dropContentsWhenDead = true;
+    private static final int SLOTS = 27;
+
+    private final InventoryBasic chest = new InventoryBasic("", false, SLOTS);
+    private boolean isChangingDimension;
+    private EntityPlayer leavingPlayer;
 
     public EntityNewBoatWithChest(World world) {
         super(world);
     }
 
     @Override
-    protected boolean shouldHaveSeat() {
+    protected boolean hasSecondSeat() {
         return false;
     }
 
     @Override
+    protected float getSingleSeatOffset() {
+        return 0.15F;
+    }
+
+    public float getChestXOffset() {
+        return isRaft() ? -0.46875F : -0.5F;
+    }
+
+    public float getChestHeight() {
+        return isRaft() ? 0.15625F : -0.2F;
+    }
+
+    public float getChestZOffset() {
+        return isRaft() ? -1.15F : -1.1F;
+    }
+
+    @Override
+    public boolean interactFirst(EntityPlayer player) {
+        boolean isTaken = riddenByEntity != null && riddenByEntity != player;
+        if (!player.isSneaking() && !isTaken) {
+            return super.interactFirst(player);
+        }
+        if (!worldObj.isRemote) {
+            player.displayGUIChest(this);
+        }
+        return true;
+    }
+
+    @Override
+    protected void dropBoat() {
+        if (ConfigFunctions.dropVehiclesTogether) {
+            entityDropItem(getBoatStack(true), 0F);
+        } else {
+            super.dropBoat();
+            entityDropItem(new ItemStack(Blocks.chest), 0F);
+        }
+    }
+
+    // What happens to the contents when the boat leaves the world
+
+    /** The new world gets a copy of this boat, made after this one has been removed. */
+    @Override
+    public void travelToDimension(int dimension) {
+        isChangingDimension = true;
+        super.travelToDimension(dimension);
+        isChangingDimension = false;
+        if (isDead) {
+            emptyChest(false);
+        }
+    }
+
+    /** From now on this player is saved together with the boat, and the boat is removed for that reason. */
+    public void setLeavingPlayer(EntityPlayer player) {
+        leavingPlayer = player;
+    }
+
+    @Override
+    public void setDead() {
+        if (!worldObj.isRemote && !isDead) {
+            for (EntityPlayer player : worldObj.playerEntities) {
+                if (player.openContainer instanceof ContainerChest
+                    && ((ContainerChest) player.openContainer).getLowerChestInventory() == this) {
+                    player.closeScreen();
+                }
+            }
+            if (!isChangingDimension) {
+                boolean isSaved = leavingPlayer != null && riddenByEntity == leavingPlayer;
+                emptyChest(!isSaved);
+            }
+        }
+        super.setDead();
+    }
+
+    private void emptyChest(boolean drop) {
+        for (int slot = 0; slot < SLOTS; slot++) {
+            ItemStack stack = chest.getStackInSlotOnClosing(slot);
+            if (drop && stack != null) {
+                entityDropItem(stack, 0F);
+            }
+        }
+    }
+
+    @Override
+    protected void writeEntityToNBT(NBTTagCompound nbt) {
+        super.writeEntityToNBT(nbt);
+        NBTTagList items = new NBTTagList();
+        for (int slot = 0; slot < SLOTS; slot++) {
+            ItemStack stack = chest.getStackInSlot(slot);
+            if (stack != null) {
+                NBTTagCompound item = stack.writeToNBT(new NBTTagCompound());
+                item.setByte("Slot", (byte) slot);
+                items.appendTag(item);
+            }
+        }
+        nbt.setTag("Items", items);
+    }
+
+    @Override
+    protected void readEntityFromNBT(NBTTagCompound nbt) {
+        super.readEntityFromNBT(nbt);
+        NBTTagList items = nbt.getTagList("Items", 10);
+        for (int i = 0; i < items.tagCount(); i++) {
+            NBTTagCompound item = items.getCompoundTagAt(i);
+            int slot = item.getByte("Slot");
+            if (slot >= 0 && slot < SLOTS) {
+                chest.setInventorySlotContents(slot, ItemStack.loadItemStackFromNBT(item));
+            }
+        }
+    }
+
+    // Inventory
+
+    @Override
     public int getSizeInventory() {
-        return 27;
+        return SLOTS;
     }
 
     @Override
     public ItemStack getStackInSlot(int slot) {
-        return boatItems[slot];
+        return chest.getStackInSlot(slot);
     }
 
     @Override
     public ItemStack decrStackSize(int slot, int amount) {
-        ItemStack returnValue = null;
-        if (boatItems[slot] != null) {
-            if (boatItems[slot].stackSize <= amount) {
-                returnValue = boatItems[slot];
-                boatItems[slot] = null;
-            } else {
-                returnValue = boatItems[slot].splitStack(amount);
-                if (boatItems[slot].stackSize == 0) boatItems[slot] = null;
-            }
-        }
-        return returnValue;
+        return chest.decrStackSize(slot, amount);
     }
 
     @Override
-    public ItemStack getStackInSlotOnClosing(int index) {
-        if (boatItems[index] != null) {
-            ItemStack is = boatItems[index];
-            boatItems[index] = null;
-            return is;
-        }
-        return null;
+    public ItemStack getStackInSlotOnClosing(int slot) {
+        return chest.getStackInSlotOnClosing(slot);
     }
 
     @Override
-    public void setInventorySlotContents(int index, ItemStack stack) {
-        this.boatItems[index] = stack;
-
-        if (stack != null && stack.stackSize > this.getInventoryStackLimit()) {
-            stack.stackSize = this.getInventoryStackLimit();
-        }
-    }
-
-    public boolean hasCustomInventoryName() {
-        return getBoatName() != null;
+    public void setInventorySlotContents(int slot, ItemStack stack) {
+        chest.setInventorySlotContents(slot, stack);
     }
 
     @Override
@@ -76,18 +174,24 @@ public class EntityNewBoatWithChest extends EntityNewBoat implements IInventory 
     }
 
     @Override
-    public int getInventoryStackLimit() {
-        return 64;
+    public boolean hasCustomInventoryName() {
+        return getBoatName() != null;
     }
 
     @Override
-    public void markDirty() {
-
+    public int getInventoryStackLimit() {
+        return chest.getInventoryStackLimit();
     }
 
+    @Override
+    public void markDirty() {}
+
+    /** Not once the boat is destroyed or unloaded, or somebody could take items out of what is left of it. */
     @Override
     public boolean isUseableByPlayer(EntityPlayer player) {
-        return !this.isDead && player.getDistanceSqToEntity(this) <= 64.0D;
+        return !isDead && player.worldObj == worldObj
+            && worldObj.getEntityByID(getEntityId()) == this
+            && player.getDistanceSqToEntity(this) <= 64D;
     }
 
     @Override
@@ -97,127 +201,7 @@ public class EntityNewBoatWithChest extends EntityNewBoat implements IInventory 
     public void closeInventory() {}
 
     @Override
-    public boolean isItemValidForSlot(int index, ItemStack stack) {
-        return true;
-    }
-
-    @Override
-    public void travelToDimension(int dimensionId) {
-        this.dropContentsWhenDead = false;
-        super.travelToDimension(dimensionId);
-    }
-
-    /**
-     * Will get destroyed next tick.
-     */
-    @Override
-    public void setDead() {
-        if (this.dropContentsWhenDead) {
-            for (int i = 0; i < this.getSizeInventory(); ++i) {
-                ItemStack itemstack = this.getStackInSlot(i);
-
-                if (itemstack != null) {
-                    float f = this.rand.nextFloat() * 0.8F + 0.1F;
-                    float f1 = this.rand.nextFloat() * 0.8F + 0.1F;
-                    float f2 = this.rand.nextFloat() * 0.8F + 0.1F;
-
-                    while (itemstack.stackSize > 0) {
-                        int j = this.rand.nextInt(21) + 10;
-
-                        if (j > itemstack.stackSize) {
-                            j = itemstack.stackSize;
-                        }
-
-                        itemstack.stackSize -= j;
-                        EntityItem entityitem = new EntityItem(
-                            this.worldObj,
-                            this.posX + (double) f,
-                            this.posY + (double) f1,
-                            this.posZ + (double) f2,
-                            new ItemStack(itemstack.getItem(), j, itemstack.getItemDamage()));
-
-                        if (itemstack.hasTagCompound()) {
-                            entityitem.getEntityItem()
-                                .setTagCompound(
-                                    (NBTTagCompound) itemstack.getTagCompound()
-                                        .copy());
-                        }
-
-                        float f3 = 0.05F;
-                        entityitem.motionX = (float) this.rand.nextGaussian() * f3;
-                        entityitem.motionY = (float) this.rand.nextGaussian() * f3 + 0.2F;
-                        entityitem.motionZ = (float) this.rand.nextGaussian() * f3;
-                        this.worldObj.spawnEntityInWorld(entityitem);
-                    }
-                }
-            }
-        }
-
-        super.setDead();
-    }
-
-    @Override
-    protected void writeEntityToNBT(NBTTagCompound tagCompound) {
-        super.writeEntityToNBT(tagCompound);
-        NBTTagList nbttaglist = new NBTTagList();
-
-        for (int i = 0; i < this.boatItems.length; ++i) {
-            if (this.boatItems[i] != null) {
-                NBTTagCompound nbttagcompound1 = new NBTTagCompound();
-                nbttagcompound1.setByte("Slot", (byte) i);
-                this.boatItems[i].writeToNBT(nbttagcompound1);
-                nbttaglist.appendTag(nbttagcompound1);
-            }
-        }
-
-        tagCompound.setTag("Items", nbttaglist);
-    }
-
-    /**
-     * (abstract) Protected helper method to read subclass entity data from NBT.
-     */
-    @Override
-    protected void readEntityFromNBT(NBTTagCompound tagCompund) {
-        super.readEntityFromNBT(tagCompund);
-        NBTTagList nbttaglist = tagCompund.getTagList("Items", 10);
-        this.boatItems = new ItemStack[this.getSizeInventory()];
-
-        for (int i = 0; i < nbttaglist.tagCount(); ++i) {
-            NBTTagCompound nbttagcompound1 = nbttaglist.getCompoundTagAt(i);
-            int j = nbttagcompound1.getByte("Slot") & 255;
-
-            if (j < this.boatItems.length) {
-                this.boatItems[j] = ItemStack.loadItemStackFromNBT(nbttagcompound1);
-            }
-        }
-    }
-
-    /**
-     * First layer of player interaction
-     */
-    @Override
-    public boolean interactFirst(EntityPlayer player) {
-        if (!this.worldObj.isRemote && player.isSneaking()) {
-            player.displayGUIChest(this);
-            return true;
-        }
-        return super.interactFirst(player);
-    }
-
-    @Override
-    protected float getDefaultRiderOffset() {
-        return 0.2f;
-    }
-
-    public float getChestHeight() {
-        return isRaft() ? 0.15625f : -0.2f;
-    }
-
-    public float getChestXOffset() {
-        return isRaft() ? -0.46875f : -0.5f;
-    }
-
-    public float getChestZOffset() {
-        return isRaft() ? -1.15f : -1.1f;
+    public boolean isItemValidForSlot(int slot, ItemStack stack) {
+        return !isDead;
     }
 }

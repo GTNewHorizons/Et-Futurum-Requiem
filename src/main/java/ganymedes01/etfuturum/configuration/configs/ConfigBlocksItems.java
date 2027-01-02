@@ -112,6 +112,7 @@ public class ConfigBlocksItems extends ConfigBase {
     public static boolean enable5;
     public static boolean enableBounce;
     public static boolean enableFlurry;
+    public static boolean enableRelic;
     public static boolean enableEnchantingTable;
     public static boolean enableAnvil;
     public static boolean enableComposter;
@@ -134,6 +135,7 @@ public class ConfigBlocksItems extends ConfigBase {
     public static boolean enableGlowBerries;
     public static boolean enableSoulSoil;
     public static boolean enableSoulLighting;
+    public static boolean enableDripstone;
 
     // Wilds Update
     public static boolean enableMud;
@@ -258,6 +260,7 @@ public class ConfigBlocksItems extends ConfigBase {
             "This must be on for the basalt deltas biome to generate unless Netherlicious is installed.");
         enableGlowLichen = getBoolean("enableGlowLichen", catBlockNatural, true, "");
         enableGlowBerries = getBoolean("enableGlowBerries", catBlockNatural, true, "");
+        enableDripstone = getBoolean("enableDripstone", catBlockNatural, true, "");
         if (ConfigExperiments.enableCrimsonBlocks) {
             enableNetherwartBlock = true;
         }
@@ -593,6 +596,11 @@ public class ConfigBlocksItems extends ConfigBase {
             "Appears in stronghold corridor and dungeon chests.");
         enableFlurry = getBoolean(
             "enableFlurry",
+            catItemMisc,
+            true,
+            "Appears in stronghold corridor and dungeon chests.");
+        enableRelic = getBoolean(
+            "enableRelic",
             catItemMisc,
             true,
             "Appears in stronghold corridor and dungeon chests.");

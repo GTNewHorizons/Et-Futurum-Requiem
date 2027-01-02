@@ -8,7 +8,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.WeakHashMap;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBasePressurePlate;
@@ -23,7 +22,7 @@ import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.PositionedSound;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.entity.EntityClientPlayerMP;
-import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiScreenBook;
@@ -65,13 +64,14 @@ import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.event.world.WorldEvent;
 
-import org.apache.commons.lang3.tuple.MutablePair;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
 import com.google.common.collect.Lists;
+import com.google.common.collect.MapMaker;
 
 import cpw.mods.fml.client.FMLClientHandler;
+import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.InputEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -82,7 +82,9 @@ import ganymedes01.etfuturum.ModItems;
 import ganymedes01.etfuturum.api.MultiBlockSoundRegistry;
 import ganymedes01.etfuturum.api.mappings.MultiBlockSoundContainer;
 import ganymedes01.etfuturum.blocks.BlockShulkerBox;
+import ganymedes01.etfuturum.client.ChunkLoadingProgress;
 import ganymedes01.etfuturum.client.EndFlashState;
+import ganymedes01.etfuturum.client.GuiLoadingBridge;
 import ganymedes01.etfuturum.client.OpenGLHelper;
 import ganymedes01.etfuturum.client.SpawnChunkProgress;
 import ganymedes01.etfuturum.client.WorldIconManager;
@@ -94,7 +96,7 @@ import ganymedes01.etfuturum.client.particle.DeferredBubbleFX;
 import ganymedes01.etfuturum.client.renderer.entity.elytra.LayerBetterElytra;
 import ganymedes01.etfuturum.client.sound.AmbienceLoop;
 import ganymedes01.etfuturum.client.sound.BeeFlySound;
-import ganymedes01.etfuturum.client.sound.ElytraSound;
+import ganymedes01.etfuturum.client.sound.ElytraGlideSound;
 import ganymedes01.etfuturum.client.sound.EndFlashSound;
 import ganymedes01.etfuturum.client.sound.ModSounds;
 import ganymedes01.etfuturum.configuration.ConfigBase;
@@ -111,6 +113,7 @@ import ganymedes01.etfuturum.elytra.IElytraPlayer;
 import ganymedes01.etfuturum.entities.EntityBee;
 import ganymedes01.etfuturum.entities.EntityNewBoatWithChest;
 import ganymedes01.etfuturum.items.ItemHoneyBottle;
+import ganymedes01.etfuturum.items.equipment.ItemArmorElytra;
 import ganymedes01.etfuturum.lib.Reference;
 import ganymedes01.etfuturum.network.ChestBoatOpenInventoryMessage;
 import ganymedes01.etfuturum.tileentities.TileEntityShulkerBox;
@@ -124,13 +127,11 @@ public class ClientEventHandler {
     private final EndFlashState endFlashState = new EndFlashState();
     private boolean wasInEnd;
     private boolean showedDebugWarning;
+    private GuiScreen terrainScreen;
+    private boolean terrainCloseRequested;
+    private boolean terrainReadyLastFrame;
     private int currPage;
-    /**
-     * Represents the two values that govern the last chime age in 1.17 and up.
-     * Left = field_26997 (Seems to be related to pitch)
-     * Right = lastChimeAge
-     */
-    private static final Map<Entity, MutablePair<Float, Integer>> AMETHYST_CHIME_CACHE = new WeakHashMap<>();
+    private ElytraGlideSound elytraSound;
     /**
      * Used by sound events to get the unlocalized name for the specific state of a block. This is handled on the item's
      * end of things.
@@ -209,6 +210,16 @@ public class ClientEventHandler {
                         .setBold(true));
                 player.addChatComponentMessage(text);
             }
+        }
+
+        if (player instanceof IElytraPlayer glider && glider.etfu$getTicksElytraFlying() == 1) {
+            if (elytraSound != null) {
+                mc.getSoundHandler()
+                    .stopSound(elytraSound);
+            }
+            elytraSound = new ElytraGlideSound(player);
+            mc.getSoundHandler()
+                .playSound(elytraSound);
         }
 
         applyNextEntitySound();
@@ -348,21 +359,30 @@ public class ClientEventHandler {
 
     @SubscribeEvent
     public void renderPlayerSetArmour(SetArmorModel event) {
-        if (event.entityPlayer instanceof IElytraPlayer) {
-            LayerBetterElytra.doRenderLayer(
-                event.entityLiving,
-                event.entityPlayer.limbSwing,
-                event.entityPlayer.limbSwingAmount,
-                Minecraft.getMinecraft().timer.renderPartialTicks,
-                event.entityPlayer.getAge(),
-                0.0625F);
-        }
-
         if (isSpectator(event.entityPlayer)) {
             event.result = 0;
         } else if (ConfigFunctions.enableTransparentAmour) {
             OpenGLHelper.enableBlend();
             OpenGLHelper.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        }
+    }
+
+    /** Comes once per frame, SetArmorModel four times or more. */
+    @SubscribeEvent
+    public void renderElytra(RenderPlayerEvent.Specials.Pre event) {
+        EntityPlayer player = event.entityPlayer;
+        if (ItemArmorElytra.getElytra(player) == null) return;
+
+        event.renderCape = false;
+        if (!isSpectator(player)) {
+            float partialTicks = event.partialRenderTick;
+            LayerBetterElytra.doRenderLayer(
+                player,
+                player.limbSwing,
+                player.limbSwingAmount,
+                partialTicks,
+                player.ticksExisted + partialTicks,
+                0.0625F);
         }
     }
 
@@ -375,6 +395,11 @@ public class ClientEventHandler {
 
     @SubscribeEvent
     public void onPlaySoundEvent(PlaySoundEvent17 event) {
+        if (ConfigMixins.modernLoadingScreen
+            && (mc.currentScreen instanceof GuiLoadingBridge || mc.currentScreen instanceof GuiDownloadTerrain)) {
+            event.result = null;
+            return;
+        }
         if (event.sound != null && event.name != null
             && FMLClientHandler.instance()
                 .getWorldClient() != null) {
@@ -790,33 +815,29 @@ public class ClientEventHandler {
             }
         } else if (ConfigSounds.newBlockSounds && ModSounds.soundAmethystBlock.getStepResourcePath()
             .equals(event.name)) {
-                MutablePair<Float, Integer> pair = AMETHYST_CHIME_CACHE.get(entity);
-                if (pair == null) {
-                    pair = new MutablePair<>(0.0F, 0);
-                }
-                float field_26997 = pair.getLeft();
-                int lastChimeAge = pair.getRight();
-                if (entity.ticksExisted >= lastChimeAge + 20) {
-                    field_26997 = (float) ((double) field_26997
-                        * Math.pow(0.996999979019165D, entity.ticksExisted - lastChimeAge));
-                    field_26997 = Math.min(1.0F, field_26997 + 0.07F);
-                    float f = 0.5F + field_26997 * entity.worldObj.rand.nextFloat() * 1.2F;
-                    float g = 0.1F + field_26997 * 1.2F;
-                    entity.playSound(Reference.MCAssetVer + ":block.amethyst_block.chime", g, f);
-                    lastChimeAge = entity.ticksExisted;
-                    pair.setLeft(field_26997);
-                    pair.setRight(lastChimeAge);
-                    AMETHYST_CHIME_CACHE.put(entity, pair);
-                }
+                playAmethystChime(entity);
             }
     }
-
-    private float prevYOffset;
 
     @SubscribeEvent
     public void onRenderTick(TickEvent.RenderTickEvent event) {
         if (ConfigMixins.worldSaveThumbnails && event.phase == Phase.END) {
             WorldIconManager.onRenderTickEnd();
+        }
+        if (event.phase == Phase.END && terrainScreen != null) {
+            if (mc.currentScreen != terrainScreen) {
+                terrainScreen = null;
+            } else if (terrainCloseRequested) {
+                // The new client player's first health sync skips maxHurtTime, which stays set after a hit
+                boolean hurt = mc.thePlayer != null && (mc.thePlayer.maxHurtTime > 0 || mc.thePlayer.getHealth() <= 0);
+                // A new mesh can reveal more sections on the next visibility pass
+                boolean ready = ChunkLoadingProgress.isTerrainReady(mc);
+                if (hurt || (ready && terrainReadyLastFrame)) {
+                    terrainScreen = null;
+                    mc.displayGuiScreen(null);
+                }
+                terrainReadyLastFrame = ready;
+            }
         }
         if (ConfigMixins.modernLoadingScreen && event.phase == Phase.END
             && mc.theWorld != null
@@ -828,18 +849,6 @@ public class ClientEventHandler {
             SpawnChunkProgress.reset();
             LoadingScreenHooks.reset();
         }
-        if (!ConfigMixins.enableElytra) return;
-        EntityPlayerSP player = mc.thePlayer;
-        if (!(player instanceof IElytraPlayer)) return;
-        if (((IElytraPlayer) player).etfu$isElytraFlying()) {
-            if (event.phase == Phase.START) {
-                prevYOffset = player.yOffset;
-                /* TODO find the right number here */
-                if (mc.gameSettings.thirdPersonView == 0) player.yOffset = 3.02f;
-            } else {
-                player.yOffset = prevYOffset;
-            }
-        }
     }
 
     @SubscribeEvent
@@ -847,14 +856,6 @@ public class ClientEventHandler {
         Entity entity = event.entityLiving;
         World world = entity.worldObj;
 
-        if (ConfigMixins.enableElytra && entity instanceof EntityPlayerSP) {
-            IElytraPlayer e = (IElytraPlayer) entity;
-            if (e.etfu$isElytraFlying() && !e.etfu$lastElytraFlying()) {
-                mc.getSoundHandler()
-                    .playSound(new ElytraSound((EntityPlayerSP) entity));
-            }
-            /* lastElytraFlying is set by the shared handler in ServerEventHandler */
-        }
         /*
          * The purpose of the function is to manifest sprint particles
          * and adjust slipperiness when entity is moving on block, so check
@@ -884,6 +885,20 @@ public class ClientEventHandler {
                     }
                 }
             }
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onTerrainScreen(GuiOpenEvent event) {
+        if (!ConfigMixins.modernLoadingScreen) return;
+        if (event.gui instanceof GuiDownloadTerrain) {
+            terrainScreen = event.gui;
+            terrainCloseRequested = false;
+            terrainReadyLastFrame = false;
+        } else if (event.gui == null && terrainScreen != null && mc.currentScreen == terrainScreen) {
+            // The first position packet can request a close before the terrain is rendered
+            terrainCloseRequested = true;
+            event.setCanceled(true);
         }
     }
 
@@ -1009,4 +1024,27 @@ public class ClientEventHandler {
         GL11.glAlphaFunc(GL11.GL_GREATER, 0.1F);
     }
 
+    /** Compares entities with ==, because after a respawn the new player equals the old one. */
+    private static final Map<Entity, AmethystChime> AMETHYST_CHIMES = new MapMaker().weakKeys()
+        .makeMap();
+
+    private static class AmethystChime {
+
+        private int lastTick;
+        private float strength;
+    }
+
+    /** The chime gets louder and higher the longer an entity walks on amethyst. */
+    private static void playAmethystChime(Entity entity) {
+        AmethystChime chime = AMETHYST_CHIMES.computeIfAbsent(entity, e -> new AmethystChime());
+        int pause = entity.ticksExisted - chime.lastTick;
+        if (pause < 20) return;
+
+        chime.lastTick = entity.ticksExisted;
+        chime.strength = Math.min(chime.strength * (float) Math.pow(0.997, pause) + 0.07F, 1);
+        entity.playSound(
+            Reference.MCAssetVer + ":block.amethyst_block.chime",
+            0.1F + 1.2F * chime.strength,
+            0.5F + 1.2F * chime.strength * entity.worldObj.rand.nextFloat());
+    }
 }

@@ -1,33 +1,32 @@
 package ganymedes01.etfuturum.tileentities;
 
-import java.util.Iterator;
-import java.util.List;
-
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.AxisAlignedBB;
 
 import ganymedes01.etfuturum.ModBlocks;
-import ganymedes01.etfuturum.blocks.BlockBarrel;
-import ganymedes01.etfuturum.configuration.configs.ConfigModCompat;
 import ganymedes01.etfuturum.core.utils.Utils;
 import ganymedes01.etfuturum.inventory.ContainerChestGeneric;
 import ganymedes01.etfuturum.lib.Reference;
+import ganymedes01.etfuturum.spectator.SpectatorMode;
 
 public class TileEntityBarrel extends TileEntity implements IInventory {
 
-    private int ticksSinceSync;
-    private float soundTimer;
-    private String customName;
-    public ItemStack[] chestContents;
-    public int numPlayersUsing;
+    /** Added to the metadata of an open barrel. */
+    private static final int OPEN = 8;
+    private static final int RECOUNT_TICKS = 200;
+
     public BarrelType type;
-    public boolean upgrading = false;
+    public ItemStack[] chestContents;
+    /** Only counted on the server. */
+    public int numPlayersUsing;
+    private String customName;
     // TODO: Fish barrel Easter Egg
 
     public TileEntityBarrel() {
@@ -36,7 +35,106 @@ public class TileEntityBarrel extends TileEntity implements IInventory {
 
     public TileEntityBarrel(BarrelType type) {
         this.type = type;
-        this.chestContents = new ItemStack[type.size];
+        chestContents = new ItemStack[type.getSize()];
+    }
+
+    // Opening and closing
+
+    @Override
+    public void openInventory() {
+        setPlayersUsing(numPlayersUsing + 1);
+    }
+
+    @Override
+    public void closeInventory() {
+        setPlayersUsing(numPlayersUsing - 1);
+    }
+
+    /** Closes a barrel that nobody uses any more, if its window was never closed properly. */
+    public void recountPlayers() {
+        int players = 0;
+        for (EntityPlayer player : worldObj.playerEntities) {
+            if (player.openContainer instanceof ContainerChestGeneric window && window.getLowerChestInventory() == this
+                && !SpectatorMode.isSpectator(player)) {
+                players++;
+            }
+        }
+        setPlayersUsing(players);
+    }
+
+    private void setPlayersUsing(int players) {
+        if (worldObj.isRemote || isInvalid()) return;
+
+        numPlayersUsing = Math.max(0, players);
+        boolean open = numPlayersUsing > 0;
+        if (open) {
+            worldObj.scheduleBlockUpdate(xCoord, yCoord, zCoord, getBlockType(), RECOUNT_TICKS);
+        }
+
+        int meta = worldObj.getBlockMetadata(xCoord, yCoord, zCoord);
+        if (open != meta >= OPEN) {
+            worldObj.setBlockMetadataWithNotify(xCoord, yCoord, zCoord, meta ^ OPEN, 2);
+            worldObj.playSoundEffect(
+                xCoord + 0.5D,
+                yCoord + 0.5D,
+                zCoord + 0.5D,
+                Reference.MCAssetVer + ":block.barrel." + (open ? "open" : "close"),
+                0.5F,
+                0.9F + 0.1F * worldObj.rand.nextFloat());
+        }
+    }
+
+    @Override
+    public boolean canUpdate() {
+        return false;
+    }
+
+    // Saving and sending
+
+    @Override
+    public void readFromNBT(NBTTagCompound compound) {
+        super.readFromNBT(compound);
+        // Barrels from before the iron ones have no type, which gives 0, the vanilla one
+        int number = compound.getByte("Type");
+        type = number >= 0 && number < BarrelType.VALUES.length ? BarrelType.VALUES[number] : BarrelType.VANILLA;
+        chestContents = new ItemStack[type.getSize()];
+        Utils.loadItemStacksFromNBT(compound.getTagList("Items", 10), chestContents);
+        customName = compound.getString("CustomName");
+    }
+
+    @Override
+    public void writeToNBT(NBTTagCompound compound) {
+        super.writeToNBT(compound);
+        compound.setByte("Type", (byte) type.ordinal());
+        compound.setTag("Items", Utils.writeItemStacksToNBT(chestContents));
+        if (hasCustomInventoryName()) {
+            compound.setString("CustomName", customName);
+        }
+    }
+
+    /** The clients only need the name, for the window. */
+    @Override
+    public Packet getDescriptionPacket() {
+        if (!hasCustomInventoryName()) return null;
+
+        NBTTagCompound compound = new NBTTagCompound();
+        compound.setString("CustomName", customName);
+        return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, compound);
+    }
+
+    @Override
+    public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity packet) {
+        customName = packet.func_148857_g()
+            .getString("CustomName");
+    }
+
+    // Inventory
+
+    /** Takes everything out at once. */
+    public ItemStack[] removeContents() {
+        ItemStack[] contents = chestContents;
+        chestContents = new ItemStack[type.getSize()];
+        return contents;
     }
 
     @Override
@@ -49,91 +147,35 @@ public class TileEntityBarrel extends TileEntity implements IInventory {
     }
 
     @Override
-    public boolean isUseableByPlayer(EntityPlayer player) {
-        return this.worldObj.getTileEntity(this.xCoord, this.yCoord, this.zCoord) == this
-            && player.getDistanceSq(this.xCoord + 0.5D, this.yCoord + 0.5D, this.zCoord + 0.5D) <= 64.0D;
+    public ItemStack getStackInSlot(int slot) {
+        return chestContents[slot];
     }
 
     @Override
-    public void readFromNBT(NBTTagCompound compound) {
-        super.readFromNBT(compound);
-        if (compound.hasKey("Type")) { // compat with barrels placed before iron barrels were added
-            this.type = ConfigModCompat.barrelIronChest ? BarrelType.VALUES[compound.getByte("Type")]
-                : BarrelType.VANILLA;
-        } else {
-            this.type = BarrelType.VANILLA;
-        }
-        if (this.chestContents == null || this.chestContents.length != this.getSizeInventory()) {
-            this.chestContents = new ItemStack[this.getSizeInventory()];
-        }
+    public ItemStack decrStackSize(int slot, int count) {
+        ItemStack stack = chestContents[slot];
+        if (stack == null) return null;
 
-        NBTTagList nbttaglist = compound.getTagList("Items", 10);
-        if (nbttaglist.tagCount() > 0) {
-            Utils.loadItemStacksFromNBT(nbttaglist, this.chestContents);
+        ItemStack taken = stack.splitStack(Math.min(count, stack.stackSize));
+        if (stack.stackSize == 0) {
+            chestContents[slot] = null;
         }
-
-        if (compound.hasKey("CustomName", 8)) {
-            this.customName = compound.getString("CustomName");
-        }
+        markDirty();
+        return taken;
     }
 
     @Override
-    public void writeToNBT(NBTTagCompound compound) {
-        super.writeToNBT(compound);
-
-        compound.setByte("Type", (byte) type.ordinal());
-
-        compound.setTag("Items", Utils.writeItemStacksToNBT(this.chestContents));
-
-        if (this.hasCustomInventoryName()) {
-            compound.setString("CustomName", this.customName);
-        }
+    public ItemStack getStackInSlotOnClosing(int slot) {
+        return decrStackSize(slot, Integer.MAX_VALUE);
     }
 
     @Override
-    public ItemStack getStackInSlot(int slotIn) {
-        return this.chestContents[slotIn];
-    }
-
-    /**
-     * Removes from an inventory slot (first arg) up to a specified number (second arg) of items and returns them in a
-     * new stack.
-     */
-    @Override
-    public ItemStack decrStackSize(int index, int count) {
-        if (this.chestContents[index] != null) {
-            ItemStack itemstack;
-
-            if (this.chestContents[index].stackSize <= count) {
-                itemstack = this.chestContents[index];
-                this.chestContents[index] = null;
-                this.markDirty();
-                return itemstack;
-            }
-            itemstack = this.chestContents[index].splitStack(count);
-
-            if (this.chestContents[index].stackSize == 0) {
-                this.chestContents[index] = null;
-            }
-
-            this.markDirty();
-            return itemstack;
+    public void setInventorySlotContents(int slot, ItemStack stack) {
+        if (stack != null && stack.stackSize > getInventoryStackLimit()) {
+            stack.stackSize = getInventoryStackLimit();
         }
-        return null;
-    }
-
-    /**
-     * When some containers are closed they call this on each slot, then drop whatever it returns as an EntityItem -
-     * like when you close a workbench GUI.
-     */
-    @Override
-    public ItemStack getStackInSlotOnClosing(int index) {
-        if (this.chestContents[index] != null) {
-            ItemStack itemstack = this.chestContents[index];
-            this.chestContents[index] = null;
-            return itemstack;
-        }
-        return null;
+        chestContents[slot] = stack;
+        markDirty();
     }
 
     @Override
@@ -141,170 +183,29 @@ public class TileEntityBarrel extends TileEntity implements IInventory {
         return 64;
     }
 
-    /**
-     * Sets the given item stack to the specified slot in the inventory (can be crafting or armor sections).
-     */
     @Override
-    public void setInventorySlotContents(int index, ItemStack stack) {
-        this.chestContents[index] = stack;
-
-        if (stack != null && stack.stackSize > this.getInventoryStackLimit()) {
-            stack.stackSize = this.getInventoryStackLimit();
-        }
-
-        this.markDirty();
+    public boolean isItemValidForSlot(int slot, ItemStack stack) {
+        return true;
     }
 
     @Override
-    public void updateEntity() {
-        ++this.ticksSinceSync;
-        float f;
-
-        if (!this.worldObj.isRemote && this.numPlayersUsing != 0
-            && (this.ticksSinceSync + this.xCoord + this.yCoord + this.zCoord) % 200 == 0) {
-            this.numPlayersUsing = 0;
-            f = 5.0F;
-            List<EntityPlayer> list = this.worldObj.getEntitiesWithinAABB(
-                EntityPlayer.class,
-                AxisAlignedBB.getBoundingBox(
-                    this.xCoord - f,
-                    this.yCoord - f,
-                    this.zCoord - f,
-                    this.xCoord + 1 + f,
-                    this.yCoord + 1 + f,
-                    this.zCoord + 1 + f));
-            Iterator<EntityPlayer> iterator = list.iterator();
-
-            while (iterator.hasNext()) {
-                EntityPlayer entityplayer = iterator.next();
-
-                if (entityplayer.openContainer instanceof ContainerChestGeneric) {
-                    ++this.numPlayersUsing;
-                }
-            }
-        }
-
-        f = 0.1F;
-        double d2;
-
-        if (this.numPlayersUsing > 0 && this.soundTimer <= 0.0F) {
-
-            double d1 = this.xCoord + 0.5D;
-            d2 = this.zCoord + 0.5D;
-
-            this.worldObj.setBlockMetadataWithNotify(
-                xCoord,
-                yCoord,
-                zCoord,
-                this.worldObj.getBlockMetadata(xCoord, yCoord, zCoord) % 8 + 8,
-                2);
-            this.worldObj.playSoundEffect(
-                d1,
-                this.yCoord + 0.5D,
-                d2,
-                Reference.MCAssetVer + ":block.barrel.open",
-                0.5F,
-                this.worldObj.rand.nextFloat() * 0.1F + 0.9F);
-
-        }
-
-        if (this.numPlayersUsing == 0 && this.soundTimer > 0.0F || this.numPlayersUsing > 0 && this.soundTimer < 1.0F) {
-            float f1 = 0.5F;
-
-            if (this.numPlayersUsing > 0) {
-                this.soundTimer += f1;
-            } else {
-                this.soundTimer -= f1;
-            }
-
-            if (this.soundTimer > 10) {
-                this.soundTimer = 10;
-            }
-
-            if (this.soundTimer < f1 && worldObj.getBlockMetadata(xCoord, yCoord, zCoord) > 7) {
-                this.worldObj.setBlockMetadataWithNotify(
-                    xCoord,
-                    yCoord,
-                    zCoord,
-                    this.worldObj.getBlockMetadata(xCoord, yCoord, zCoord) % 8,
-                    2);
-                this.worldObj.playSoundEffect(
-                    this.xCoord + 0.5D,
-                    this.yCoord + 0.5D,
-                    this.zCoord + 0.5D,
-                    Reference.MCAssetVer + ":block.barrel.close",
-                    0.5F,
-                    this.worldObj.rand.nextFloat() * 0.1F + 0.9F);
-            }
-
-            if (this.soundTimer < 0) {
-                this.soundTimer = 0;
-            }
-        }
+    public boolean isUseableByPlayer(EntityPlayer player) {
+        return worldObj.getTileEntity(xCoord, yCoord, zCoord) == this
+            && player.getDistanceSq(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D) <= 64D;
     }
 
     @Override
     public String getInventoryName() {
-        return this.hasCustomInventoryName() ? this.customName : "container." + Reference.MOD_ID + ".barrel";
+        return hasCustomInventoryName() ? customName : "container." + Reference.MOD_ID + ".barrel";
     }
 
     @Override
     public boolean hasCustomInventoryName() {
-        return this.customName != null && this.customName.length() > 0;
+        return customName != null && !customName.isEmpty();
     }
 
-    public void setCustomName(String p_145976_1_) {
-        this.customName = p_145976_1_;
-    }
-
-    @Override
-    public boolean receiveClientEvent(int id, int type) {
-        if (id == 1) {
-            this.numPlayersUsing = type;
-            return true;
-        }
-        return super.receiveClientEvent(id, type);
-    }
-
-    @Override
-    public void openInventory() {
-        if (this.numPlayersUsing < 0) {
-            this.numPlayersUsing = 0;
-        }
-
-        ++this.numPlayersUsing;
-        this.worldObj
-            .addBlockEvent(this.xCoord, this.yCoord, this.zCoord, this.getBlockType(), 1, this.numPlayersUsing);
-        this.worldObj.notifyBlocksOfNeighborChange(this.xCoord, this.yCoord, this.zCoord, this.getBlockType());
-        this.worldObj.notifyBlocksOfNeighborChange(this.xCoord, this.yCoord - 1, this.zCoord, this.getBlockType());
-    }
-
-    @Override
-    public void closeInventory() {
-        if (this.getBlockType() instanceof BlockBarrel) {
-            --this.numPlayersUsing;
-            this.worldObj
-                .addBlockEvent(this.xCoord, this.yCoord, this.zCoord, this.getBlockType(), 1, this.numPlayersUsing);
-            this.worldObj.notifyBlocksOfNeighborChange(this.xCoord, this.yCoord, this.zCoord, this.getBlockType());
-            this.worldObj.notifyBlocksOfNeighborChange(this.xCoord, this.yCoord - 1, this.zCoord, this.getBlockType());
-        }
-    }
-
-    /**
-     * Returns true if automation is allowed to insert the given stack (ignoring stack size) into the given slot.
-     */
-    @Override
-    public boolean isItemValidForSlot(int index, ItemStack stack) {
-        return true;
-    }
-
-    /**
-     * invalidates a tile entity
-     */
-    @Override
-    public void invalidate() {
-        super.invalidate();
-        this.updateContainingBlockInfo();
+    public void setCustomName(String name) {
+        customName = name;
     }
 
     public enum BarrelType {

@@ -13,7 +13,7 @@ public class BlockRedSandstoneSlab extends BaseSlab {
 
     public BlockRedSandstoneSlab(boolean isDouble) {
         super(isDouble, Material.rock, "red_sandstone", "cut_red_sandstone");
-        setResistance(6);
+        setResistance(10F);
         setHardness(2.0F);
         setBlockName(Utils.getUnlocalisedName("red_sandstone_slab"));
     }

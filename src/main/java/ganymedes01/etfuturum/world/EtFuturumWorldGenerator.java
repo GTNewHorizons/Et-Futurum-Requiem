@@ -38,13 +38,15 @@ import ganymedes01.etfuturum.compat.ModsList;
 import ganymedes01.etfuturum.configuration.configs.ConfigWorld;
 import ganymedes01.etfuturum.core.assets.MojangAssets;
 import ganymedes01.etfuturum.core.utils.Utils;
+import ganymedes01.etfuturum.world.generate.WorldGenAncientDebris;
 import ganymedes01.etfuturum.world.generate.WorldGenDeepslateLayerBlob;
-import ganymedes01.etfuturum.world.generate.WorldGenMinableCustom;
+import ganymedes01.etfuturum.world.generate.WorldGenStoneBlob;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenBamboo;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenCaveVines;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenCherryTrees;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenGlowLichen;
 import ganymedes01.etfuturum.world.generate.decorate.WorldGenPinkPetals;
+import ganymedes01.etfuturum.world.generate.feature.WorldGenDripstone;
 import ganymedes01.etfuturum.world.generate.feature.WorldGenFossil;
 import ganymedes01.etfuturum.world.generate.feature.WorldGenGeode;
 import ganymedes01.etfuturum.world.generate.structure.WorldGenRuinedPortal;
@@ -70,14 +72,8 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
         ModBlocks.NETHER_GOLD_ORE.get(),
         ConfigWorld.maxNetherGoldPerCluster,
         Blocks.netherrack);
-    protected final WorldGenMinable debrisGen = new WorldGenMinableCustom(
-        ModBlocks.ANCIENT_DEBRIS.get(),
-        ConfigWorld.debrisMax,
-        Blocks.netherrack);
-    protected final WorldGenMinable smallDebrisGen = new WorldGenMinableCustom(
-        ModBlocks.ANCIENT_DEBRIS.get(),
-        ConfigWorld.smallDebrisMax,
-        Blocks.netherrack);
+    protected final WorldGenMinable debrisGen = new WorldGenAncientDebris(ConfigWorld.debrisMax, 0.9F);
+    protected final WorldGenMinable smallDebrisGen = new WorldGenAncientDebris(ConfigWorld.smallDebrisMax, 0.47F);
     protected final WorldGenMinable mesaGoldGen = new WorldGenMinable(Blocks.gold_ore, 8);
 
     protected final WorldGenMinable deepslateBlobGen = new WorldGenDeepslateLayerBlob(
@@ -95,6 +91,7 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
     protected WorldGenerator glowLichenGen;
     protected WorldGenerator caveVineGen;
     protected WorldGenerator mudGen;
+    protected IWorldGenerator dripstoneGen;
     protected WorldGenerator shipwreckGen;
     protected WorldGenerator ruinedPortalGen;
 
@@ -111,12 +108,9 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
     private List<BiomeGenBase> cherryBiomes;
 
     protected EtFuturumWorldGenerator() {
-        stoneGen
-            .add(new WorldGenMinableCustom(ModBlocks.STONE.get(), 1, ConfigWorld.maxStonesPerCluster, Blocks.stone));
-        stoneGen
-            .add(new WorldGenMinableCustom(ModBlocks.STONE.get(), 3, ConfigWorld.maxStonesPerCluster, Blocks.stone));
-        stoneGen
-            .add(new WorldGenMinableCustom(ModBlocks.STONE.get(), 5, ConfigWorld.maxStonesPerCluster, Blocks.stone));
+        for (int meta = 1; meta <= 5; meta += 2) {
+            stoneGen.add(new WorldGenStoneBlob(meta, ConfigWorld.maxStonesPerCluster));
+        }
     }
 
     public void postInit() {
@@ -369,6 +363,10 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
 
             mudBiomes = Lists.newArrayList(BiomeDictionary.getBiomesForType(Type.SWAMP));
         }
+
+        if (ModBlocks.DRIPSTONE_BLOCK.isEnabled() && ConfigWorld.dripstoneWorldgen) {
+            dripstoneGen = new WorldGenDripstone();
+        }
     }
 
     @Override
@@ -494,6 +492,10 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
                 if (y > 0 && mudBiomes.contains(world.getBiomeGenForCoords(x, z))) {
                     mudGen.generate(world, rand, x, world.getTopSolidOrLiquidBlock(x, z), z);
                 }
+            }
+
+            if (dripstoneGen != null && world.provider.dimensionId == 0) {
+                dripstoneGen.generate(rand, chunkX, chunkZ, world, chunkGenerator, chunkProvider);
             }
 
             if (fossilGen != null && rand.nextInt(64) == 0
