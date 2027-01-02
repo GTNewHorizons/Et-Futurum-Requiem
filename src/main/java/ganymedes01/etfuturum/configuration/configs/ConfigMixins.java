@@ -140,7 +140,7 @@ public class ConfigMixins extends ConfigBase {
             "enableObservers",
             catBackport,
             true,
-            "Modified Classes: net.minecraft.world.World net.minecraft.world.WorldServer");
+            "Modified Classes: net.minecraft.world.World net.minecraft.world.WorldServer net.minecraft.world.chunk.Chunk net.minecraft.tileentity.TileEntityPiston net.minecraft.block.BlockNote net.minecraft.tileentity.TileEntityNote");
         blockHopperInteraction = getBoolean(
             "blockHopperInteraction",
             catBackport,
