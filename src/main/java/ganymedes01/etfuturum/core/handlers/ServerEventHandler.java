@@ -886,7 +886,8 @@ public class ServerEventHandler {
     public void useRocketWhileGliding(PlayerInteractEvent event) {
         EntityPlayer player = event.entityPlayer;
         ItemStack held = player.getHeldItem();
-        if (held == null || held.getItem() != Items.fireworks || !ElytraFlight.isGliding(player)) return;
+        if (held == null || held.getItem() != Items.fireworks || !ElytraFlight.isGliding(player) || !canBoost(held))
+            return;
 
         if (event.action == Action.RIGHT_CLICK_BLOCK) {
             // Do not place it. If the block does nothing either, the client sends a click in the air next.
@@ -902,6 +903,17 @@ public class ServerEventHandler {
                 held.stackSize--;
             }
         }
+    }
+
+    private static boolean canBoost(ItemStack rocket) {
+        return ConfigFunctions.elytraRocketBoost == 2 || ConfigFunctions.elytraRocketBoost == 1 && hasStar(rocket);
+    }
+
+    private static boolean hasStar(ItemStack rocket) {
+        return rocket.hasTagCompound() && rocket.getTagCompound()
+            .getCompoundTag("Fireworks")
+            .getTagList("Explosions", 10)
+            .tagCount() > 0;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

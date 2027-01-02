@@ -87,6 +87,7 @@ public class ConfigFunctions extends ConfigBase {
                                                          // to disable handling of this feature
     public static boolean enableSubtitles;
     public static byte elytraDataWatcherFlag;
+    public static int elytraRocketBoost;
     public static boolean useStoneHardnessForDeepslate;
     public static boolean enableDoorRecipeBuffs;
     public static boolean inventoryBedModels;
@@ -251,6 +252,13 @@ public class ConfigFunctions extends ConfigBase {
             0,
             31,
             "The data watcher flag for the Elytra, used to sync the elytra animation with other players. In vanilla the max value is 7, players use 0-4, so you can set this to 6 or 7 by default. ASJCore increases the max value to 31.\nDo not change this value if you don't need to, or do not know what you're doing.");
+        elytraRocketBoost = getInt(
+            "elytraRocketBoost",
+            catSettings,
+            2,
+            0,
+            2,
+            "Which firework rockets boost a gliding player: 0 = none, 1 = only ones with a firework star, 2 = all.");
         useStoneHardnessForDeepslate = getBoolean(
             "useStoneHardnessForDeepslate",
             catSettings,
