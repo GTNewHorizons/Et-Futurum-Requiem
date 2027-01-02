@@ -44,6 +44,10 @@ public class WorldGenShipwreck extends WorldGenerator {
         ShipwreckStructure structure = structures.get(rand.nextInt(structures.size()));
         ForgeDirection dir = ForgeDirection.getOrientation(rand.nextInt(4) + 2);
 
+        BlockPos size = structure.getSize(dir);
+        x = moveBack(x, size.getX());
+        z = moveBack(z, size.getZ());
+
         // Water does not block movement, so this skips it and returns the seabed surface + 1
         int seafloor = world.getTopSolidOrLiquidBlock(x, z);
 
@@ -54,6 +58,15 @@ public class WorldGenShipwreck extends WorldGenerator {
 
         structure.placeStructure(world, rand, x, placeY, z, dir);
         return true;
+    }
+
+    /**
+     * Only 2x2 chunks are sure to be there while the world generates, and decoration starts 8 blocks into the first.
+     * Moves long ships back, so they don't make the game generate even more chunks.
+     */
+    private static int moveBack(int start, int length) {
+        int firstChunk = (start - 8) & ~15;
+        return Math.min(start, firstChunk + 31 - length);
     }
 
     private static class ShipwreckStructure extends NBTStructure {
