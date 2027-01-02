@@ -354,7 +354,7 @@ public class EntityNewBoat extends Entity {
 
     private void slowDownAndFall() {
         double kept = 0.9D;
-        switch (place) {
+        switch (ConfigTweaks.legacyNewBoatBuoyancy && isUnderWater() ? Place.WATER : place) {
             case WATER:
                 fallInWater((waterSurface - boundingBox.minY) / height);
                 break;
@@ -544,7 +544,7 @@ public class EntityNewBoat extends Entity {
             sitEntity(seat.riddenByEntity);
         }
 
-        underWaterTicks = isUnderWater() ? underWaterTicks + 1 : 0;
+        underWaterTicks = isUnderWater() && !ConfigTweaks.legacyNewBoatBuoyancy ? underWaterTicks + 1 : 0;
         if (underWaterTicks >= MAX_UNDER_WATER_TICKS) {
             throwRidersOut();
         }
