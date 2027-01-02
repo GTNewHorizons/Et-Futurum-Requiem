@@ -6,6 +6,7 @@ import java.util.WeakHashMap;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 import ganymedes01.etfuturum.client.sound.ModSounds;
@@ -65,6 +66,12 @@ public class BlockSlime extends BaseBlock {
     @Override
     public boolean renderAsNormalBlock() {
         return false;
+    }
+
+    /** Passes on redstone power like stone, although it is not a normal cube. */
+    @Override
+    public boolean shouldCheckWeakPower(IBlockAccess world, int x, int y, int z, int side) {
+        return true;
     }
 
     @Override
