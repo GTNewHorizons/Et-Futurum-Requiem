@@ -29,6 +29,8 @@ class RuinedPortal {
 
     private static final int LOWEST_IN_MOUNTAIN = 70;
     private static final int LOWEST = 15;
+    /** How far below its bottom layer the ground may be. */
+    private static final int MAX_GAP = 3;
 
     /** Chance in percent for netherrack on the ground, by the distance from the middle. */
     private static final int[] NETHERRACK_CHANCES = { 100, 100, 100, 100, 100, 100, 100, 90, 90, 80, 70, 60, 40, 20 };
@@ -79,7 +81,23 @@ class RuinedPortal {
 
     /** All reasons not to build a portal here belong in this method. Nothing is placed before it is asked. */
     boolean isSpotFine() {
-        return minY >= 1 && maxY < world.getHeight();
+        return minY >= 1 && maxY < world.getHeight() && hasGroundBelow();
+    }
+
+    /** False on cliffs, where part of the portal would hang in the air. */
+    private boolean hasGroundBelow() {
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                int y = minY;
+                while (!isGround(x, y, z)) {
+                    y--;
+                    if (y < minY - MAX_GAP) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     void build() {
