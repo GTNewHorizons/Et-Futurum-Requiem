@@ -296,6 +296,7 @@ subtitle.block.composter.empty=Composter emptied
 subtitle.block.enchantment_table.use=Enchanting Table used
 subtitle.block.smithing_table.use=Smithing Table used
 subtitle.block.sweet_berry_bush.pick_berries=Sweet Berries picked
+subtitle.block.cave_vines.pick_berries=Glow Berries picked
 subtitle.block.sponge.absorb=Sponge sucks up water
 
 subtitle.mob.hurt=%s takes damage

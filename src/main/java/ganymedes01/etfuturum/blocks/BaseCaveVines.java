@@ -24,6 +24,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 import ganymedes01.etfuturum.ModBlocks;
 import ganymedes01.etfuturum.ModItems;
 import ganymedes01.etfuturum.core.utils.Utils;
+import ganymedes01.etfuturum.lib.Reference;
 
 public class BaseCaveVines extends Block implements IGrowable {
 
@@ -92,6 +93,13 @@ public class BaseCaveVines extends Block implements IGrowable {
             world.updateLightByType(EnumSkyBlock.Block, x, y, z);
             if (!world.isRemote) {
                 world.spawnEntityInWorld(new EntityItem(world, x, y, z, ModItems.GLOW_BERRIES_ITEM.newItemStack(1)));
+                world.playSoundEffect(
+                    x + 0.5D,
+                    y + 0.5D,
+                    z + 0.5D,
+                    Reference.MCAssetVer + ":block.cave_vines.pick_berries",
+                    1F,
+                    0.8F + world.rand.nextFloat() * 0.4F);
             }
             return true;
         }

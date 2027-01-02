@@ -38,8 +38,7 @@ public class ItemBlockShulkerBox extends ItemBlock {
     public String getUnlocalizedName(ItemStack stack) {
         int type = stack.hasTagCompound() ? stack.getTagCompound()
             .getByte("Type") : 0;
-        int color = stack.hasTagCompound() ? stack.getTagCompound()
-            .getByte("Color") : 0;
+        int color = stack.hasTagCompound() ? TileEntityShulkerBox.getColor(stack.getTagCompound()) : 0;
 
         String string = field_150939_a/* blockInstance */.getUnlocalizedName()
             .substring(15);
@@ -47,9 +46,7 @@ public class ItemBlockShulkerBox extends ItemBlock {
             string = TileEntityShulkerBox.tiers[type - 1] + "_" + string;
         }
         if (color > 0) {
-            String dye = ModRecipes.dye_names[stack.getTagCompound()
-                .getByte("Color") - 1 % ModRecipes.dye_names.length];
-            string = dye + "_" + string;
+            string = ModRecipes.dye_names[color - 1] + "_" + string;
         }
         return "tile." + Utils.getUnlocalisedName(string);
     }

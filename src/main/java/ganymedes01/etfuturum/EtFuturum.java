@@ -1113,6 +1113,7 @@ public class EtFuturum {
         config.addSoundEvent(ver, "block.shulker_box.open", "block");
         config.addSoundEvent(ver, "block.shulker_box.close", "block");
         config.addSoundEvent(ver, "block.sweet_berry_bush.pick_berries", "player");
+        config.addSoundEvent(ver, "block.cave_vines.pick_berries", "player");
         config.addSoundEvent(ver, "block.brewing_stand.brew", "block");
         config.addSoundEvent(ver, "block.furnace.fire_crackle", "block");
         config.addSoundEvent(ver, "block.blastfurnace.fire_crackle", "block");

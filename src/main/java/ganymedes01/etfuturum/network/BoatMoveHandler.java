@@ -15,6 +15,9 @@ public class BoatMoveHandler implements IMessageHandler<BoatMoveMessage, IMessag
 
     @Override
     public IMessage onMessage(BoatMoveMessage message, MessageContext ctx) {
+        // Not finite if any of them is not
+        if (!Double.isFinite(message.x + message.y + message.z + message.yaw + message.pitch)) return null;
+
         WorldServer vehWorld = DimensionManager.getWorld(message.dimensionId);
         if (vehWorld != null) {
             Entity vehicle = vehWorld.getEntityByID(message.entityId);
@@ -43,8 +46,6 @@ public class BoatMoveHandler implements IMessageHandler<BoatMoveMessage, IMessag
                 return null;
             }
             vehicle.setPositionAndRotation(message.x, message.y, message.z, message.yaw, message.pitch);
-            ctx.getServerHandler()
-                .sendPacket(new S18PacketEntityTeleport(vehicle));
         }
         return null;
     }

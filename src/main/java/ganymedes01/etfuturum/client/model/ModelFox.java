@@ -12,191 +12,160 @@ import ganymedes01.etfuturum.entities.EntityFox;
 
 public class ModelFox extends ModelBase {
 
-    public ModelRenderer head;
-    public ModelRenderer rightEar;
-    public ModelRenderer leftEar;
-    public ModelRenderer nose;
-    public ModelRenderer torso;
-    public ModelRenderer rightBackLeg;
-    public ModelRenderer leftBackLeg;
-    public ModelRenderer rightFrontLeg;
-    public ModelRenderer leftFrontLeg;
-    public ModelRenderer tail;
-    private float legPitchModifier;
-
-    private float partialTicks;
+    /** With the ears and the nose. FoxRenderer hangs the held item on it. */
+    public final ModelRenderer head;
+    /** With the tail as its child. */
+    private final ModelRenderer body;
+    private final ModelRenderer tail;
+    private final ModelRenderer backLegRight;
+    private final ModelRenderer backLegLeft;
+    private final ModelRenderer frontLegRight;
+    private final ModelRenderer frontLegLeft;
 
     public ModelFox() {
-        this.textureWidth = 48;
-        this.textureHeight = 32;
-        this.head = new ModelRenderer(this, 1, 5);
-        this.head.addBox(-3.0F, -2.0F, -5.0F, 8, 6, 6, 0.0F);
-        this.head.setRotationPoint(-1.0F, 16.5F, -3.0F);
-        this.rightEar = new ModelRenderer(this, 8, 1);
-        this.rightEar.addBox(-3.0F, -4.0F, -4.0F, 2, 2, 1, 0.0F);
-        this.leftEar = new ModelRenderer(this, 15, 1);
-        this.leftEar.addBox(3.0F, -4.0F, -4.0F, 2, 2, 1, 0.0F);
-        this.nose = new ModelRenderer(this, 6, 18);
-        this.nose.addBox(-1.0F, 2.01F, -8.0F, 4, 2, 3, 0.0F);
-        this.head.addChild(this.rightEar);
-        this.head.addChild(this.leftEar);
-        this.head.addChild(this.nose);
-        this.torso = new ModelRenderer(this, 24, 15);
-        this.torso.addBox(-3.0F, 3.999F, -3.5F, 6, 11, 6, 0.0F);
-        this.torso.setRotationPoint(0.0F, 16.0F, -6.0F);
-        float f = 0.001F;
-        this.rightBackLeg = new ModelRenderer(this, 13, 24);
-        this.rightBackLeg.addBox(2.0F, 0.5F, -1.0F, 2, 6, 2, 0.001F);
-        this.rightBackLeg.setRotationPoint(-5.0F, 17.5F, 7.0F);
-        this.leftBackLeg = new ModelRenderer(this, 4, 24);
-        this.leftBackLeg.addBox(2.0F, 0.5F, -1.0F, 2, 6, 2, 0.001F);
-        this.leftBackLeg.setRotationPoint(-1.0F, 17.5F, 7.0F);
-        this.rightFrontLeg = new ModelRenderer(this, 13, 24);
-        this.rightFrontLeg.addBox(2.0F, 0.5F, -1.0F, 2, 6, 2, 0.001F);
-        this.rightFrontLeg.setRotationPoint(-5.0F, 17.5F, 0.0F);
-        this.leftFrontLeg = new ModelRenderer(this, 4, 24);
-        this.leftFrontLeg.addBox(2.0F, 0.5F, -1.0F, 2, 6, 2, 0.001F);
-        this.leftFrontLeg.setRotationPoint(-1.0F, 17.5F, 0.0F);
-        this.tail = new ModelRenderer(this, 30, 0);
-        this.tail.addBox(2.0F, 0.0F, -1.0F, 4, 9, 5, 0.0F);
-        this.tail.setRotationPoint(-4.0F, 15.0F, -1.0F);
-        this.torso.addChild(this.tail);
+        textureWidth = 48;
+        textureHeight = 32;
+
+        head = new ModelRenderer(this, 1, 5);
+        head.addBox(-3F, -2F, -5F, 8, 6, 6);
+        head.setTextureOffset(8, 1)
+            .addBox(-3F, -4F, -4F, 2, 2, 1);
+        head.setTextureOffset(15, 1)
+            .addBox(3F, -4F, -4F, 2, 2, 1);
+        head.setTextureOffset(6, 18)
+            .addBox(-1F, 2F, -8F, 4, 2, 3);
+
+        body = new ModelRenderer(this, 24, 15);
+        body.addBox(-3F, 4F, -3F, 6, 11, 6);
+        tail = new ModelRenderer(this, 30, 0);
+        tail.addBox(-2F, 0F, -2.5F, 4, 9, 5);
+        body.addChild(tail);
+
+        backLegRight = createLeg(13);
+        backLegLeft = createLeg(4);
+        frontLegRight = createLeg(13);
+        frontLegLeft = createLeg(4);
     }
 
-    public void setLivingAnimations(EntityLivingBase entity, float f, float g, float h) {
-        EntityFox foxEntity = (EntityFox) entity;
+    private ModelRenderer createLeg(int textureX) {
+        ModelRenderer leg = new ModelRenderer(this, textureX, 24);
+        leg.addBox(-1F, 0F, -1F, 2, 6, 2);
+        return leg;
+    }
 
-        this.torso.rotateAngleX = 1.5707964F;
-        this.tail.rotateAngleX = -0.05235988F;
-        this.rightBackLeg.rotateAngleX = MathHelper.cos(f * 0.6662F) * 1.4F * g;
-        this.leftBackLeg.rotateAngleX = MathHelper.cos(f * 0.6662F + 3.1415927F) * 1.4F * g;
-        this.rightFrontLeg.rotateAngleX = MathHelper.cos(f * 0.6662F + 3.1415927F) * 1.4F * g;
-        this.leftFrontLeg.rotateAngleX = MathHelper.cos(f * 0.6662F) * 1.4F * g;
-        this.head.setRotationPoint(-1.0F, 16.5F, -3.0F);
-        this.head.rotateAngleY = 0.0F;
-        this.head.rotateAngleZ = foxEntity.getHeadRoll(h);
-        this.rightBackLeg.showModel = true;
-        this.leftBackLeg.showModel = true;
-        this.rightFrontLeg.showModel = true;
-        this.leftFrontLeg.showModel = true;
-        this.torso.setRotationPoint(0.0F, 16.0F, -6.0F);
-        this.torso.rotateAngleZ = 0.0F;
-        this.rightBackLeg.setRotationPoint(-5.0F, 17.5F, 7.0F);
-        this.leftBackLeg.setRotationPoint(-1.0F, 17.5F, 7.0F);
-        if (foxEntity.isInSneakingPose()) {
-            this.torso.rotateAngleX = 1.6755161F;
-            float i = foxEntity.getBodyRotationHeightOffset(h);
-            this.torso.setRotationPoint(0.0F, 16.0F + foxEntity.getBodyRotationHeightOffset(h), -6.0F);
-            this.head.setRotationPoint(-1.0F, 16.5F + i, -3.0F);
-            this.head.rotateAngleY = 0.0F;
-        } else if (foxEntity.isPlayerSleeping()) {
-            this.torso.rotateAngleZ = -1.5707964F;
-            this.torso.setRotationPoint(0.0F, 21.0F, -6.0F);
-            this.tail.rotateAngleX = -2.6179938F;
-            if (this.isChild) {
-                this.tail.rotateAngleX = -2.1816616F;
-                this.torso.setRotationPoint(0.0F, 21.0F, -2.0F);
-            }
-
-            this.head.setRotationPoint(1.0F, 19.49F, -3.0F);
-            this.head.rotateAngleX = 0.0F;
-            this.head.rotateAngleY = -2.0943952F;
-            this.head.rotateAngleZ = 0.0F;
-            this.rightBackLeg.showModel = false;
-            this.leftBackLeg.showModel = false;
-            this.rightFrontLeg.showModel = false;
-            this.leftFrontLeg.showModel = false;
-        } else if (foxEntity.isSitting()) {
-            this.torso.rotateAngleX = 0.5235988F;
-            this.torso.setRotationPoint(0.0F, 9.0F, -3.0F);
-            this.tail.rotateAngleX = 0.7853982F;
-            this.tail.setRotationPoint(-4.0F, 15.0F, -2.0F);
-            this.head.setRotationPoint(-1.0F, 10.0F, -0.25F);
-            this.head.rotateAngleX = 0.0F;
-            this.head.rotateAngleY = 0.0F;
-            if (this.isChild) {
-                this.head.setRotationPoint(-1.0F, 13.0F, -3.75F);
-            }
-
-            this.rightBackLeg.rotateAngleX = -1.3089969F;
-            this.rightBackLeg.setRotationPoint(-5.0F, 21.5F, 6.75F);
-            this.leftBackLeg.rotateAngleX = -1.3089969F;
-            this.leftBackLeg.setRotationPoint(-1.0F, 21.5F, 6.75F);
-            this.rightFrontLeg.rotateAngleX = -0.2617994F;
-            this.leftFrontLeg.rotateAngleX = -0.2617994F;
+    @Override
+    public void render(Entity entity, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch,
+        float scale) {
+        setRotationAngles(limbSwing, limbSwingAmount, age, headYaw, headPitch, scale, entity);
+        if (!isChild) {
+            head.render(scale);
+            renderBody(scale);
+            return;
         }
 
-        this.partialTicks = h;
+        GL11.glPushMatrix();
+        GL11.glScalef(0.75F, 0.75F, 0.75F);
+        GL11.glTranslatef(0F, 8F * scale, 3.35F * scale);
+        head.render(scale);
+        GL11.glPopMatrix();
+
+        GL11.glPushMatrix();
+        GL11.glScalef(0.5F, 0.5F, 0.5F);
+        GL11.glTranslatef(0F, 24F * scale, 0F);
+        renderBody(scale);
+        GL11.glPopMatrix();
     }
 
-    public void render(Entity p_78088_1_, float p_78088_2_, float p_78088_3_, float p_78088_4_, float p_78088_5_,
-        float p_78088_6_, float p_78088_7_) {
-        this.setRotationAngles(p_78088_2_, p_78088_3_, p_78088_4_, p_78088_5_, p_78088_6_, p_78088_7_, p_78088_1_);
+    private void renderBody(float scale) {
+        body.render(scale);
+        backLegRight.render(scale);
+        backLegLeft.render(scale);
+        frontLegRight.render(scale);
+        frontLegLeft.render(scale);
+    }
 
-        float childHeadYOffset = 8.0F;
-        float childHeadZOffset = 3.35F;
-        float invertedChildHeadScale = 2.0F;
-        float invertedChildBodyScale = 2.0F;
-        float childBodyYOffset = 24.0F;
+    /** Puts everything in place for the pose. */
+    @Override
+    public void setLivingAnimations(EntityLivingBase entity, float limbSwing, float limbSwingAmount,
+        float partialTicks) {
+        EntityFox fox = (EntityFox) entity;
+        float sunk = fox.getBodyRotationHeightOffset(partialTicks);
+        boolean asleep = fox.isPlayerSleeping();
 
-        if (this.isChild) {
-            GL11.glPushMatrix();
-            float g = 1.5F / invertedChildHeadScale;
-            GL11.glScalef(g, g, g);
-            GL11.glTranslatef(0.0F, childHeadYOffset / 16F, childHeadZOffset / 16F);
-            this.head.render(p_78088_7_);
-            GL11.glPopMatrix();
-            GL11.glPushMatrix();
-            g = 1.0F / invertedChildBodyScale;
-            GL11.glScalef(g, g, g);
-            GL11.glTranslatef(0.0F, childBodyYOffset / 16F, 0.0F);
-            this.torso.render(p_78088_7_);
-            this.rightBackLeg.render(p_78088_7_);
-            this.leftBackLeg.render(p_78088_7_);
-            this.rightFrontLeg.render(p_78088_7_);
-            this.leftFrontLeg.render(p_78088_7_);
-            GL11.glPopMatrix();
+        head.setRotationPoint(-1F, 16.5F + sunk, -3F);
+        head.rotateAngleZ = fox.getHeadRoll(partialTicks);
+        body.setRotationPoint(0F, 16.5F + sunk, -6F);
+        setAngles(body, 90F, 0F);
+        tail.setRotationPoint(0F, 15F, 1F);
+        setAngles(tail, -3F, 0F);
+
+        float swing = MathHelper.cos(limbSwing * 0.6662F) * 1.4F * limbSwingAmount;
+        setLeg(backLegRight, -2F, 18F, 7F, swing);
+        setLeg(backLegLeft, 2F, 18F, 7F, -swing);
+        setLeg(frontLegRight, -2F, 18F, 0F, -swing);
+        setLeg(frontLegLeft, 2F, 18F, 0F, swing);
+        backLegRight.showModel = backLegLeft.showModel = !asleep;
+        frontLegRight.showModel = frontLegLeft.showModel = !asleep;
+
+        if (fox.isInSneakingPose()) {
+            setAngles(body, 96F, 0F);
+        } else if (asleep) {
+            head.setRotationPoint(1F, 19.5F, -3F);
+            body.setRotationPoint(0.5F, 21F, isChild ? -2F : -6F);
+            setAngles(body, 90F, -90F);
+            tail.setRotationPoint(0F, 15.75F, -1.8F);
+            setAngles(tail, isChild ? -125F : -150F, 0F);
+        } else if (fox.isSitting()) {
+            if (isChild) {
+                head.setRotationPoint(-1F, 13F, -3.75F);
+            } else {
+                head.setRotationPoint(-1F, 10F, -0.25F);
+            }
+            body.setRotationPoint(0F, 9.2F, -3.4F);
+            setAngles(body, 30F, 0F);
+            tail.setRotationPoint(0F, 14F, -0.5F);
+            setAngles(tail, 45F, 0F);
+            setLeg(backLegRight, -2F, 21.6F, 6.25F, (float) Math.toRadians(-75D));
+            setLeg(backLegLeft, 2F, 21.6F, 6.25F, (float) Math.toRadians(-75D));
+            frontLegRight.rotateAngleX = frontLegLeft.rotateAngleX = (float) Math.toRadians(-15D);
+        }
+    }
+
+    /** Adds the head and the small movements. */
+    @Override
+    public void setRotationAngles(float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch,
+        float scale, Entity entity) {
+        EntityFox fox = (EntityFox) entity;
+        head.rotateAngleX = 0F;
+        head.rotateAngleY = 0F;
+        float wiggle = 0F;
+
+        if (fox.isPlayerSleeping()) {
+            head.rotateAngleY = (float) Math.toRadians(-120D);
+            head.rotateAngleZ = MathHelper.cos(age * 0.05F) * 0.045F; // breathing
+        } else if (fox.isStuckInSnow()) {
+            float paddle = MathHelper.cos(age * 0.6662F) * 0.1F;
+            backLegRight.rotateAngleX = frontLegLeft.rotateAngleX = paddle;
+            backLegLeft.rotateAngleX = frontLegRight.rotateAngleX = -paddle;
+        } else if (fox.isInSneakingPose()) {
+            wiggle = MathHelper.cos(age) * 0.01F;
         } else {
-            this.head.render(p_78088_7_);
-            this.torso.render(p_78088_7_);
-            this.rightBackLeg.render(p_78088_7_);
-            this.leftBackLeg.render(p_78088_7_);
-            this.rightFrontLeg.render(p_78088_7_);
-            this.leftFrontLeg.render(p_78088_7_);
+            head.rotateAngleX = (float) Math.toRadians(headPitch);
+            head.rotateAngleY = (float) Math.toRadians(headYaw);
         }
+
+        body.rotateAngleY = wiggle;
+        backLegRight.rotateAngleZ = backLegLeft.rotateAngleZ = wiggle;
+        frontLegRight.rotateAngleZ = frontLegLeft.rotateAngleZ = wiggle;
     }
 
-    public void setRotationAngles(float p_78087_1_, float p_78087_2_, float h, float i, float j, float p_78087_6_,
-        Entity entity) {
-        EntityFox foxEntity = (EntityFox) entity;
+    private static void setAngles(ModelRenderer part, float x, float z) {
+        part.rotateAngleX = (float) Math.toRadians(x);
+        part.rotateAngleZ = (float) Math.toRadians(z);
+    }
 
-        if (!foxEntity.isPlayerSleeping() && !foxEntity.isWalking() && !foxEntity.isInSneakingPose()) {
-            this.head.rotateAngleX = j * 0.017453292F;
-            this.head.rotateAngleY = i * 0.017453292F;
-        }
-
-        if (foxEntity.isPlayerSleeping()) {
-            this.head.rotateAngleX = 0.0F;
-            this.head.rotateAngleY = -2.0943952F;
-            this.head.rotateAngleZ = MathHelper.cos(h * 0.027F) / 22.0F;
-        }
-
-        float l;
-        if (foxEntity.isInSneakingPose()) {
-            l = MathHelper.cos(h) * 0.01F;
-            this.torso.rotateAngleY = l;
-            this.rightBackLeg.rotateAngleZ = l;
-            this.leftBackLeg.rotateAngleZ = l;
-            this.rightFrontLeg.rotateAngleZ = l / 2.0F;
-            this.leftFrontLeg.rotateAngleZ = l / 2.0F;
-        }
-
-        if (foxEntity.isWalking()) {
-            this.legPitchModifier += 0.67F;
-            this.rightBackLeg.rotateAngleX = MathHelper.cos(this.legPitchModifier * 0.4662F) * 0.1F;
-            this.leftBackLeg.rotateAngleX = MathHelper.cos(this.legPitchModifier * 0.4662F + 3.1415927F) * 0.1F;
-            this.rightFrontLeg.rotateAngleX = MathHelper.cos(this.legPitchModifier * 0.4662F + 3.1415927F) * 0.1F;
-            this.leftFrontLeg.rotateAngleX = MathHelper.cos(this.legPitchModifier * 0.4662F) * 0.1F;
-        }
+    private static void setLeg(ModelRenderer leg, float x, float y, float z, float angle) {
+        leg.setRotationPoint(x, y, z);
+        leg.rotateAngleX = angle;
     }
 }
