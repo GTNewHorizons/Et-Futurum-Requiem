@@ -86,7 +86,7 @@ public class WorldGenRuinedPortal extends WorldGenerator {
         int height = surfaceTop(world, x, z, oceanFloor);
         int placeY = findSuitableY(world, rand, setup.placement, height, size.getY(), minX, maxX, minZ, maxZ);
         if (placeY < 1 || placeY + size.getY() > world.getActualHeight()) return false;
-        if (!hasSuitableTerrain(world, setup.placement, placeY, minX, maxX, minZ, maxZ)) return false;
+        if (!hasGroundSupport(world, placeY, minX, maxX, minZ, maxZ, oceanFloor)) return false;
 
         boolean cold = setup.canBeCold && biome.getFloatTemperature(x, placeY, z) < COLD_TEMPERATURE;
         Build build = new Build(world, rand, setup, airPocket, cold, x, z, minX, placeY, minZ, maxX, placeY + size.getY() - 1, maxZ);
@@ -104,24 +104,13 @@ public class WorldGenRuinedPortal extends WorldGenerator {
         return true;
     }
 
-    private static boolean hasSuitableTerrain(World world, Placement placement, int y, int minX, int maxX, int minZ, int maxZ) {
-        boolean oceanFloor = placement == Placement.ON_OCEAN_FLOOR;
-        boolean surface = placement == Placement.ON_LAND_SURFACE || oceanFloor;
-        int lowest = y;
-        int highest = y;
+    private static boolean hasGroundSupport(World world, int y, int minX, int maxX, int minZ, int maxZ, boolean oceanFloor) {
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
-                if (surface) {
-                    int top = surfaceTop(world, x, z, oceanFloor);
-                    lowest = Math.min(lowest, top);
-                    highest = Math.max(highest, top);
-                    if (highest - lowest > MAX_TERRAIN_DROP) return false;
-                } else {
-                    int ground = y;
-                    while (!isGround(world, x, ground, z, false)) {
-                        if (y - ground >= MAX_TERRAIN_DROP) return false;
-                        ground--;
-                    }
+                int ground = y;
+                while (!isGround(world, x, ground, z, oceanFloor)) {
+                    if (y - ground >= MAX_TERRAIN_DROP || ground == 0) return false;
+                    ground--;
                 }
             }
         }
