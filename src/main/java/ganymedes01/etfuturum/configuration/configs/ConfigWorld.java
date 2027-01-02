@@ -48,7 +48,6 @@ public class ConfigWorld extends ConfigBase {
     public static int tileReplacementMode;
     public static int maxStonesPerCluster;
     public static int smallDebrisMax = 2;
-    public static boolean enableOceanMonuments;
     public static boolean enableShipwrecks;
     public static int shipwreckRarity;
     public static boolean enableRuinedPortals;
@@ -194,11 +193,6 @@ public class ConfigWorld extends ConfigBase {
             -1,
             1,
             "If 0, deepslate replaces all stone below the specified value, with a shattering effect near the top similar to bedrock. If 1, it generates in clusters using the deepslate cluster settings. -1 disables Et Futurum deepslate generation entirely.");
-        enableOceanMonuments = getBoolean(
-            "enableOceanMonuments",
-            catGeneration,
-            true,
-            "Note: Ocean monuments currently do not have guardians");
         enableShipwrecks = getBoolean("enableShipwrecks", catGeneration, true, "Generate shipwrecks in ocean biomes");
         shipwreckRarity = getInt(
             "shipwreckRarity",

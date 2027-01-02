@@ -128,7 +128,6 @@ import ganymedes01.etfuturum.recipes.SmithingTableRecipes;
 import ganymedes01.etfuturum.spectator.SpectatorMode;
 import ganymedes01.etfuturum.world.EtFuturumLateWorldGenerator;
 import ganymedes01.etfuturum.world.EtFuturumWorldGenerator;
-import ganymedes01.etfuturum.world.structure.OceanMonument;
 import makamys.mclib.core.MCLib;
 import makamys.mclib.core.MCLibModules;
 import makamys.mclib.ext.assetdirector.ADConfig;
@@ -299,8 +298,6 @@ public class EtFuturum {
 
         GameRegistry.registerWorldGenerator(EtFuturumWorldGenerator.INSTANCE, 0);
         GameRegistry.registerWorldGenerator(EtFuturumLateWorldGenerator.INSTANCE, Integer.MAX_VALUE);
-
-        OceanMonument.makeMap();
 
         NetworkRegistry.INSTANCE.registerGuiHandler(instance, proxy);
         networkWrapper = NetworkRegistry.INSTANCE.newSimpleChannel(MOD_ID);

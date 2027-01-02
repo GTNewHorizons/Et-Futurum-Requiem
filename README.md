@@ -3,8 +3,7 @@
 **Download: [CurseForge](https://www.curseforge.com/minecraft/mc-mods/et-futurum-requiem/files)
 | [Modrinth](https://modrinth.com/mod/etfuturum/versions)**
 
-This project is licensed under the LGPL-3.0, except for the ocean monument (`OceanMonument.java` and `ocean_monument.txt`),
-which still comes from Minecraft.
+This project is licensed under the LGPL-3.0.
 
 This project is jss2a98aj's fork of KryptonCaptain's Et Futurum build, as well as a merge of my own (Roadhog460's)
 changes I made to Et Futurum and never published anywhere. Thanks to other incredible notable contributors such as

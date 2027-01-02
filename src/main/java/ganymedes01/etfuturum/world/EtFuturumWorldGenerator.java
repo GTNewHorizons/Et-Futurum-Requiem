@@ -52,7 +52,6 @@ import ganymedes01.etfuturum.world.generate.feature.WorldGenGeode;
 import ganymedes01.etfuturum.world.generate.structure.WorldGenRuinedPortal;
 import ganymedes01.etfuturum.world.generate.structure.WorldGenShipwreck;
 import ganymedes01.etfuturum.world.structure.MapGenMesaMineshaft;
-import ganymedes01.etfuturum.world.structure.OceanMonument;
 
 public class EtFuturumWorldGenerator implements IWorldGenerator {
 
@@ -283,38 +282,6 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
             });
         }
 
-        if (isMonumentGenerationEnabled()) {
-            CommandLocate.register(new LocateTarget() {
-
-                @Override
-                public String getId() {
-                    return "monument";
-                }
-
-                @Override
-                public boolean isEnabled() {
-                    return isMonumentGenerationEnabled();
-                }
-
-                @Override
-                public boolean isValidWorld(World world) {
-                    return !(world.provider instanceof WorldProviderEnd)
-                        && !(world.provider instanceof WorldProviderHell);
-                }
-
-                @Override
-                public int[] findInChunk(World world, int chunkX, int chunkZ) {
-                    if (world.getChunkProvider() instanceof ChunkProviderServer serverChunkProvider
-                        && !canGenerateDecorations(world, serverChunkProvider.currentChunkProvider)) {
-                        return null;
-                    }
-                    return OceanMonument.canLocateAt(world, chunkX, chunkZ)
-                        ? new int[] { (chunkX << 4) + 8, (chunkZ << 4) + 8 }
-                        : null;
-                }
-            });
-        }
-
         if (ConfigWorld.enableMesaMineshaft) {
             CommandLocate.register(new LocateTarget() {
 
@@ -527,19 +494,6 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
                     ruinedPortalGen.generate(world, portalRand, x, 0, z);
                 }
             }
-
-            if (isMonumentGenerationEnabled() && !(world.provider instanceof WorldProviderEnd)
-                && !(world.provider instanceof WorldProviderHell)) {
-                if (OceanMonument.canSpawnAt(world, chunkX, chunkZ)) {
-                    x = (chunkX << 4) + rand.nextInt(16) + 8;
-                    z = (chunkZ << 4) + rand.nextInt(16) + 8;
-                    int y;
-                    for (y = world.getActualHeight(); y > 0; y--) if (!world.isAirBlock(x, y, z)) break;
-                    int monumentCeiling = y - (1 + rand.nextInt(3));
-                    OceanMonument.buildTemple(world, x, monumentCeiling - 22, z);
-                    return;
-                }
-            }
         }
 
         if (world.provider instanceof WorldProviderHell) {
@@ -624,11 +578,6 @@ public class EtFuturumWorldGenerator implements IWorldGenerator {
         return chunkProvider instanceof ChunkProviderFlat && !chunkProvider.getClass()
             .getName()
             .equals("com.rwtema.extrautils.worldgen.Underdark.ChunkProviderUnderdark");
-    }
-
-    private static boolean isMonumentGenerationEnabled() {
-        return ConfigWorld.enableOceanMonuments && ModBlocks.PRISMARINE_BLOCK.isEnabled()
-            && ModBlocks.SEA_LANTERN.isEnabled();
     }
 
     public static Random getShipwreckRandom(long worldSeed, int chunkX, int chunkZ) {
