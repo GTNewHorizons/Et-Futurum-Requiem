@@ -190,6 +190,12 @@ public class BlockObserver extends Block implements IBlockObserver {
         timesDisabledMut.setValue(timesDisabledInt);
     }
 
+    /** For changes that are saved in a tile entity, where the block itself stays the same. */
+    public static void notifyObserversOf(World world, int x, int y, int z) {
+        Block block = world.getBlock(x, y, z);
+        world.markAndNotifyBlock(x, y, z, world.getChunkFromBlockCoords(x, z), block, block, 2);
+    }
+
     public static boolean areNotificationsEnabled() {
         return timesDisabled.get()
             .intValue() == 0;

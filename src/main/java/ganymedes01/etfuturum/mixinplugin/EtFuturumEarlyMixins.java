@@ -230,6 +230,8 @@ public class EtFuturumEarlyMixins implements IFMLLoadingPlugin, IEarlyMixinLoade
             mixins.add("observer.MixinWorldServer");
             mixins.add("observer.MixinChunk");
             mixins.add("observer.MixinTileEntityPiston");
+            mixins.add("observer.MixinBlockNote");
+            mixins.add("observer.MixinTileEntityNote");
         }
 
         if (ConfigMixins.arrowFallingFix) {
