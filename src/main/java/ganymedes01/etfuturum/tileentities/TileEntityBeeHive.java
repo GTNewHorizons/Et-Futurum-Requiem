@@ -178,6 +178,8 @@ public class TileEntityBeeHive extends TileEntity {
             EntityBee bee = letOut(guest, false);
             if (bee != null) {
                 out.add(bee);
+            } else {
+                bees.add(guest);
             }
         }
         return out;
@@ -230,8 +232,12 @@ public class TileEntityBeeHive extends TileEntity {
         ForgeDirection front = BlockBeeHive.getFront(getBlockMetadata());
         int x = xCoord + front.offsetX;
         int z = zCoord + front.offsetZ;
-        return worldObj.blockExists(x, yCoord, z) && worldObj.getBlock(x, yCoord, z)
-            .getCollisionBoundingBoxFromPool(worldObj, x, yCoord, z) == null;
+        if (!worldObj.blockExists(x, yCoord, z)) {
+            return false;
+        }
+        Block block = worldObj.getBlock(x, yCoord, z);
+        return !block.getMaterial()
+            .isLiquid() && block.getCollisionBoundingBoxFromPool(worldObj, x, yCoord, z) == null;
     }
 
     /** Unlike markDirty this doesn't look at the blocks around, which may not be there yet in a new chunk. */
@@ -294,7 +300,7 @@ public class TileEntityBeeHive extends TileEntity {
     /**
      * Whether smoke gets up to here.
      *
-     * @param spacing how many blocks below the fire can be
+     * @param spacing how many blocks below the fire can be, one more if something lies right on top of it
      */
     public static boolean isLitCampfireBelow(World world, int x, int y, int z, int spacing) {
         for (int below = y - 1; below >= y - spacing; below--) {

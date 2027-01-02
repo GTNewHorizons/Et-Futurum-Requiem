@@ -149,10 +149,18 @@ public class BeePollinate extends EntityAIBase {
         bee.getLookHelper()
             .setLookPosition(x, y, z, 30, 30);
         if (bee.getDistanceSq(x, y - bee.height / 2, z) > 1) {
-            if (ticks % 20 == 0 && bee.getNavigator()
+            if (bee.getNavigator()
                 .noPath()) {
-                bee.getNavigator()
-                    .setPath(bee.findPathTo(flower, 1), 1.2D);
+                if (ticks % 20 == 0) {
+                    path = bee.findPathTo(flower, 1);
+                    bee.getNavigator()
+                        .setPath(path, 1.2D);
+                }
+                if (path != null && path.arrives && path.isFinished()) {
+                    // The path ends next to the flower, which can still be too far away
+                    bee.getMoveHelper()
+                        .setMoveTo(x, y, z, 0.35D);
+                }
             }
             return;
         }
