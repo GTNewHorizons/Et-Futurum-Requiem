@@ -1,41 +1,32 @@
 package ganymedes01.etfuturum.client.renderer.entity;
 
-import ganymedes01.etfuturum.client.model.ModelVillagerZombie;
-import ganymedes01.etfuturum.entities.EntityZombieVillager;
-import net.minecraft.client.renderer.entity.RenderBiped;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.renderer.entity.RenderZombie;
+import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.util.ResourceLocation;
 
-public class VillagerZombieRenderer extends RenderBiped {
+import ganymedes01.etfuturum.client.model.ModelVillagerZombie;
+import ganymedes01.etfuturum.entities.EntityZombieVillager;
 
-	private static final ResourceLocation BUTCHER = new ResourceLocation("textures/entity/zombie_villager/zombie_butcher.png");
-	private static final ResourceLocation FARMER = new ResourceLocation("textures/entity/zombie_villager/zombie_farmer.png");
-	private static final ResourceLocation LIBRARIAN = new ResourceLocation("textures/entity/zombie_villager/zombie_librarian.png");
-	private static final ResourceLocation PRIEST = new ResourceLocation("textures/entity/zombie_villager/zombie_priest.png");
-	private static final ResourceLocation SMITH = new ResourceLocation("textures/entity/zombie_villager/zombie_smith.png");
-	private static final ResourceLocation VILLAGER = new ResourceLocation("textures/entity/zombie_villager/zombie_villager.png");
+public class VillagerZombieRenderer extends RenderZombie {
 
-	public VillagerZombieRenderer() {
-		super(new ModelVillagerZombie(0), 0.5F);
-	}
+    /** In the order of the saved type numbers. */
+    private static final ResourceLocation[] TEXTURES = { texture("farmer"), texture("librarian"), texture("priest"),
+        texture("smith"), texture("butcher") };
+    private static final ResourceLocation NO_PROFESSION = texture("villager");
 
-	@Override
-	protected ResourceLocation getEntityTexture(Entity entity) {
-		EntityZombieVillager zombie = (EntityZombieVillager) entity;
-		switch (zombie.getType()) {
-			case 0:
-				return FARMER;
-			case 1:
-				return LIBRARIAN;
-			case 2:
-				return PRIEST;
-			case 3:
-				return SMITH;
-			case 4:
-				return BUTCHER;
-			case 5:
-			default:
-				return VILLAGER;
-		}
-	}
+    public VillagerZombieRenderer() {
+        zombieVillagerModel = new ModelVillagerZombie();
+        // Otherwise vanilla thinks the model is outdated and replaces it with its own
+        field_82431_q = zombieVillagerModel.func_82897_a();
+    }
+
+    private static ResourceLocation texture(String name) {
+        return new ResourceLocation("textures/entity/zombie_villager/zombie_" + name + ".png");
+    }
+
+    @Override
+    protected ResourceLocation getEntityTexture(EntityZombie entity) {
+        int type = ((EntityZombieVillager) entity).getType();
+        return type >= 0 && type < TEXTURES.length ? TEXTURES[type] : NO_PROFESSION;
+    }
 }

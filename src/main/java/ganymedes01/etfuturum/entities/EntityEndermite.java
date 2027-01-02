@@ -1,11 +1,8 @@
 package ganymedes01.etfuturum.entities;
 
 import net.minecraft.block.Block;
-import net.minecraft.command.IEntitySelector;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
-
 import net.minecraft.entity.ai.EntityAIAttackOnCollide;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
 import net.minecraft.entity.ai.EntityAILookIdle;
@@ -16,176 +13,156 @@ import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.monster.EntityEnderman;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
-import java.util.List;
-
 public class EntityEndermite extends EntityMob {
 
-	private final EntityAINearestAttackableTarget.Sorter sorter;
+    private static final int MAX_LIFETIME = 2400;
+    private static final double ENDERMAN_RANGE = 64D;
 
-	private int lifetime = 0;
-	private boolean playerSpawned = false;
+    private int lifetime;
 
-	public EntityEndermite(World world) {
-		super(world);
-		sorter = new EntityAINearestAttackableTarget.Sorter(this);
+    public EntityEndermite(World world) {
+        super(world);
+        setSize(0.4F, 0.3F);
+        experienceValue = 3;
 
-		experienceValue = 3;
-		setSize(0.4F, 0.3F);
-		tasks.addTask(0, new EntityAISwimming(this));
-		tasks.addTask(2, new EntityAIAttackOnCollide(this, EntityPlayer.class, 1.0D, false));
-		tasks.addTask(3, new EntityAIWander(this, 1.0D));
-		tasks.addTask(7, new EntityAIWatchClosest(this, EntityPlayer.class, 8.0F));
-		tasks.addTask(8, new EntityAILookIdle(this));
-		targetTasks.addTask(1, new EntityAIHurtByTarget(this, true));
-		targetTasks.addTask(2, new EntityAINearestAttackableTarget(this, EntityPlayer.class, 10, true));
-	}
+        // Lower numbers are more urgent
+        tasks.addTask(1, new EntityAISwimming(this));
+        tasks.addTask(2, new EntityAIAttackOnCollide(this, 1D, false));
+        tasks.addTask(3, new EntityAIWander(this, 1D));
+        tasks.addTask(4, new EntityAIWatchClosest(this, EntityPlayer.class, 8F));
+        tasks.addTask(4, new EntityAILookIdle(this));
+        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false));
+        targetTasks.addTask(2, new EntityAINearestAttackableTarget(this, EntityPlayer.class, 0, true));
+    }
 
-	@Override
-	public float getEyeHeight() {
-		return 0.1F;
-	}
+    @Override
+    protected boolean isAIEnabled() {
+        return true;
+    }
 
-	@Override
-	protected void applyEntityAttributes() {
-		super.applyEntityAttributes();
-		getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(8.0D);
-		getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(0.25D);
-		getEntityAttribute(SharedMonsterAttributes.attackDamage).setBaseValue(2.0D);
-	}
+    @Override
+    protected void applyEntityAttributes() {
+        super.applyEntityAttributes();
+        getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(8D);
+        getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(0.25D);
+        getEntityAttribute(SharedMonsterAttributes.attackDamage).setBaseValue(2D);
+    }
 
-	@Override
-	protected boolean canTriggerWalking() {
-		return false;
-	}
+    @Override
+    public float getEyeHeight() {
+        return 0.13F;
+    }
 
-	@Override
-	protected String getLivingSound() {
-		return "mob.silverfish.say";
-	}
+    @Override
+    public EnumCreatureAttribute getCreatureAttribute() {
+        return EnumCreatureAttribute.ARTHROPOD;
+    }
 
-	@Override
-	protected String getHurtSound() {
-		return "mob.silverfish.hit";
-	}
+    @Override
+    public void onUpdate() {
+        super.onUpdate();
 
-	@Override
-	protected String getDeathSound() {
-		return "mob.silverfish.kill";
-	}
+        // The whole body turns with the head, or the head with the body while it walks
+        if (getNavigator().noPath()) {
+            rotationYaw = rotationYawHead;
+        } else {
+            rotationYawHead = rotationYaw;
+        }
+        renderYawOffset = rotationYaw;
 
-	/**
-	 * MCP name: {@code playStepSound}
-	 */
-	@Override
-	protected void func_145780_a(int x, int y, int z, Block block) {
-		playSound("mob.silverfish.step", 0.15F, 1.0F);
-	}
+        if (worldObj.isRemote) {
+            spawnParticles();
+            return;
+        }
+        if (!hasCustomNameTag() && !isNoDespawnRequired() && ++lifetime >= MAX_LIFETIME) {
+            setDead();
+        } else if (ticksExisted % 20 == 0) {
+            attractEndermen();
+        }
+    }
 
-	@Override
-	protected Item getDropItem() {
-		return null;
-	}
+    private void spawnParticles() {
+        for (int i = 0; i < 2; i++) {
+            worldObj.spawnParticle(
+                "portal",
+                posX + (rand.nextDouble() - 0.5D) * width,
+                posY + rand.nextDouble() * height,
+                posZ + (rand.nextDouble() - 0.5D) * width,
+                (rand.nextDouble() - 0.5D) * 2D,
+                -rand.nextDouble(),
+                (rand.nextDouble() - 0.5D) * 2D);
+        }
+    }
 
-	@Override
-	public void readEntityFromNBT(NBTTagCompound nbt) {
-		super.readEntityFromNBT(nbt);
-		lifetime = nbt.getInteger("Lifetime");
-		playerSpawned = nbt.getBoolean("PlayerSpawned");
-	}
+    /** Done from here because endermen have no AI tasks. */
+    private void attractEndermen() {
+        for (EntityEnderman enderman : worldObj.getEntitiesWithinAABB(
+            EntityEnderman.class,
+            boundingBox.expand(ENDERMAN_RANGE, ENDERMAN_RANGE, ENDERMAN_RANGE))) {
+            if (enderman.getEntityToAttack() == null && getDistanceToEntity(enderman) <= ENDERMAN_RANGE
+                && enderman.canEntityBeSeen(this)) {
+                enderman.setTarget(this);
+                enderman.setScreaming(true);
+            }
+        }
+    }
 
-	@Override
-	public void writeEntityToNBT(NBTTagCompound nbt) {
-		super.writeEntityToNBT(nbt);
-		nbt.setInteger("Lifetime", lifetime);
-		nbt.setBoolean("PlayerSpawned", playerSpawned);
-	}
+    @Override
+    protected boolean isValidLightLevel() {
+        return true;
+    }
 
-	@Override
-	public void onUpdate() {
-		renderYawOffset = rotationYaw;
-		super.onUpdate();
-	}
+    /** Vanilla lets monsters prefer the dark, and not spawn in light. */
+    @Override
+    public float getBlockPathWeight(int x, int y, int z) {
+        return 0F;
+    }
 
-	public boolean isSpawnedByPlayer() {
-		return playerSpawned;
-	}
+    @Override
+    public boolean getCanSpawnHere() {
+        return super.getCanSpawnHere() && worldObj.getClosestPlayerToEntity(this, 5D) == null;
+    }
 
-	public void setSpawnedByPlayer(boolean spawnedByPlayer) {
-		playerSpawned = spawnedByPlayer;
-	}
+    @Override
+    public void writeEntityToNBT(NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        tag.setInteger("Lifetime", lifetime);
+    }
 
-	@Override
-	public void onLivingUpdate() {
-		super.onLivingUpdate();
+    @Override
+    public void readEntityFromNBT(NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        lifetime = tag.getInteger("Lifetime");
+    }
 
-		if (worldObj.isRemote)
-			for (int i = 0; i < 2; i++)
-				worldObj.spawnParticle("portal", posX + (rand.nextDouble() - 0.5D) * width, posY + rand.nextDouble() * height, posZ + (rand.nextDouble() - 0.5D) * width, (rand.nextDouble() - 0.5D) * 2.0D, -rand.nextDouble(), (rand.nextDouble() - 0.5D) * 2.0D);
-		else {
-			if (!isNoDespawnRequired() && !this.hasCustomNameTag())
-				lifetime++;
+    @Override
+    protected String getLivingSound() {
+        return "mob.silverfish.say";
+    }
 
-			if (lifetime >= 2400)
-				setDead();
-		}
+    @Override
+    protected String getHurtSound() {
+        return "mob.silverfish.hit";
+    }
 
-		if (!isDead && isSpawnedByPlayer() && ticksExisted % 20 == 0) {
-			aggroEndermen(64);
-		}
-	}
+    @Override
+    protected String getDeathSound() {
+        return "mob.silverfish.kill";
+    }
 
-	@SuppressWarnings("unchecked")
-	public void aggroEndermen(int range) {
-		double radius = range / 2.0;
-		int tagetChance = 10;
-		if (rand.nextInt(tagetChance) != 0) {
-			List<Entity> list = worldObj.getEntitiesWithinAABBExcludingEntity(this, AxisAlignedBB.getBoundingBox(posX - radius, posY - 4, posZ - radius, posX + radius, posY + 4, posZ + radius), new IEntitySelector() {
-				@Override
-				public boolean isEntityApplicable(Entity entity) {
-					return entity instanceof EntityEnderman && ((EntityEnderman) entity).getEntityToAttack() == null;
-				}
-			});
-			list.sort(sorter);
-			if (!list.isEmpty()) {
-				for (Entity entity : list) {
-					if (entity instanceof EntityEnderman enderman) {
-						enderman.setTarget(this);
-						enderman.setScreaming(true);
-					}
-				}
-			}
-		}
+    /** Step sound */
+    @Override
+    protected void func_145780_a(int x, int y, int z, Block block) {
+        playSound("mob.silverfish.step", 0.15F, 1F);
+    }
 
-	}
-
-	@Override
-	protected boolean isValidLightLevel() {
-		return true;
-	}
-
-	@Override
-	public boolean getCanSpawnHere() {
-		if (super.getCanSpawnHere()) {
-			EntityPlayer entityplayer = worldObj.getClosestPlayerToEntity(this, 5.0D);
-			return entityplayer == null;
-		}
-		return false;
-	}
-
-	@Override
-	public EnumCreatureAttribute getCreatureAttribute() {
-		return EnumCreatureAttribute.ARTHROPOD;
-	}
-
-	@Override
-	public ItemStack getPickedResult(MovingObjectPosition target) {
-		return ModEntityList.getEggFromEntity(this);
-	}
+    @Override
+    public ItemStack getPickedResult(MovingObjectPosition target) {
+        return ModEntityList.getEggFromEntity(this);
+    }
 }

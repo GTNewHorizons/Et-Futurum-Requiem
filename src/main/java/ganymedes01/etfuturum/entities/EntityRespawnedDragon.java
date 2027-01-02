@@ -6,52 +6,31 @@ import net.minecraft.world.World;
 
 public class EntityRespawnedDragon extends EntityDragon {
 
-	public EntityRespawnedDragon(World world) {
-		super(world);
-	}
+    private static final int LAST_DEATH_TICK = 200;
 
-	@Override
-	protected void onDeathUpdate() {
-		deathTicks++;
+    public EntityRespawnedDragon(World world) {
+        super(world);
+    }
 
-		if (deathTicks >= 180 && deathTicks <= 200) {
-			float f = (rand.nextFloat() - 0.5F) * 8.0F;
-			float f1 = (rand.nextFloat() - 0.5F) * 4.0F;
-			float f2 = (rand.nextFloat() - 0.5F) * 8.0F;
-			worldObj.spawnParticle("hugeexplosion", posX + f, posY + 2.0D + f1, posZ + f2, 0.0D, 0.0D, 0.0D);
-		}
+    @Override
+    protected void onDeathUpdate() {
+        if (worldObj.isRemote || deathTicks + 1 < LAST_DEATH_TICK) {
+            super.onDeathUpdate();
+            return;
+        }
 
-		int i;
-		int j;
+        // Vanilla also builds an exit portal on the last tick. The End already has one, so finish without it.
+        deathTicks++;
+        dropExperience(1000);
+        dropExperience(2000);
+        setDead();
+    }
 
-		if (!worldObj.isRemote) {
-			if (deathTicks > 150 && deathTicks % 5 == 0) {
-				i = 1000;
-
-				while (i > 0) {
-					j = EntityXPOrb.getXPSplit(i);
-					i -= j;
-					worldObj.spawnEntityInWorld(new EntityXPOrb(worldObj, posX, posY, posZ, j));
-				}
-			}
-
-			if (deathTicks == 1)
-				worldObj.playBroadcastSound(1018, (int) posX, (int) posY, (int) posZ, 0);
-		}
-
-		moveEntity(0.0D, 0.10000000149011612D, 0.0D);
-		renderYawOffset = rotationYaw += 20.0F;
-
-		if (deathTicks == 200 && !worldObj.isRemote) {
-			i = 2000;
-
-			while (i > 0) {
-				j = EntityXPOrb.getXPSplit(i);
-				i -= j;
-				worldObj.spawnEntityInWorld(new EntityXPOrb(worldObj, posX, posY, posZ, j));
-			}
-
-			setDead();
-		}
-	}
+    private void dropExperience(int amount) {
+        while (amount > 0) {
+            int value = EntityXPOrb.getXPSplit(amount);
+            amount -= value;
+            worldObj.spawnEntityInWorld(new EntityXPOrb(worldObj, posX, posY, posZ, value));
+        }
+    }
 }

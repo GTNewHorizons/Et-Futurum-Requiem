@@ -1,420 +1,368 @@
 package ganymedes01.etfuturum.blocks;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
-import ganymedes01.etfuturum.EtFuturum;
-import ganymedes01.etfuturum.ModItems;
-import ganymedes01.etfuturum.compat.ModsList;
-import ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems;
-import ganymedes01.etfuturum.configuration.configs.ConfigModCompat;
-import ganymedes01.etfuturum.core.utils.Utils;
-import ganymedes01.etfuturum.items.BaseSubtypesItem;
-import ganymedes01.etfuturum.lib.GUIIDs;
-import ganymedes01.etfuturum.spectator.SpectatorMode;
-import ganymedes01.etfuturum.tileentities.TileEntityShulkerBox;
-import ganymedes01.etfuturum.tileentities.TileEntityShulkerBox.ShulkerBoxType;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.BlockRedstoneWire;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.particle.EffectRenderer;
-import net.minecraft.client.particle.EntityDiggingFX;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.boss.EntityDragon;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
+import net.minecraft.inventory.Container;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagByte;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.IIcon;
-import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
-import net.minecraftforge.event.ForgeEventFactory;
-import org.apache.commons.lang3.ArrayUtils;
 
-import java.util.ArrayList;
-import java.util.List;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import ganymedes01.etfuturum.EtFuturum;
+import ganymedes01.etfuturum.compat.ModsList;
+import ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems;
+import ganymedes01.etfuturum.configuration.configs.ConfigModCompat;
+import ganymedes01.etfuturum.core.utils.Utils;
+import ganymedes01.etfuturum.items.ItemShulkerBoxUpgrade;
+import ganymedes01.etfuturum.lib.GUIIDs;
+import ganymedes01.etfuturum.recipes.ModRecipes;
+import ganymedes01.etfuturum.spectator.SpectatorMode;
+import ganymedes01.etfuturum.tileentities.TileEntityShulkerBox;
+import ganymedes01.etfuturum.tileentities.TileEntityShulkerBox.ShulkerBoxType;
 
 public class BlockShulkerBox extends BlockContainer {
 
-	public IIcon[] colorIcons = new IIcon[17];
+    /** Undyed, then the colors. */
+    @SideOnly(Side.CLIENT)
+    public IIcon[] colorIcons;
+    /** Set while particles are made, vanilla asks for their icon without a position. */
+    @SideOnly(Side.CLIENT)
+    private IIcon particleIcon;
 
-	public BlockShulkerBox() {
-		super(Material.rock);
-		this.setStepSound(soundTypeStone);
-		this.setHardness(2.5F);
-		this.setResistance(2.5F);
-		this.setBlockName(Utils.getUnlocalisedName("shulker_box"));
-		this.setBlockTextureName("shulker_box");
-		this.isBlockContainer = true;
-		this.setCreativeTab(EtFuturum.creativeTabBlocks);
-	}
+    /** Server only: the items of the boxes removed at removedTime, null for those that were handed out. */
+    private final Map<List<Integer>, ItemStack> removedBoxes = new HashMap<>();
+    private long removedTime;
 
-	@Override
-	public float getExplosionResistance(Entity par1Entity, World world, int x, int y, int z, double explosionX, double explosionY, double explosionZ) {
-		if (((TileEntityShulkerBox) world.getTileEntity(x, y, z)).type.ordinal() >= 7) return 10000F;
-		return super.getExplosionResistance(par1Entity, world, x, y, z, explosionX, explosionY, explosionZ);
-	}
+    public BlockShulkerBox() {
+        super(Material.rock);
+        setHardness(2F);
+        setStepSound(soundTypeStone);
+        setBlockName(Utils.getUnlocalisedName("shulker_box"));
+        setCreativeTab(EtFuturum.creativeTabBlocks);
+    }
 
-	@Override
-	public int getMobilityFlag() {
-		return 1;
-	}
+    @Override
+    public TileEntity createNewTileEntity(World world, int meta) {
+        return new TileEntityShulkerBox();
+    }
 
-	@Override
-	public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase entity, ItemStack stack) {
-		TileEntityShulkerBox box = (TileEntityShulkerBox) world.getTileEntity(x, y, z);
-		if (stack.hasTagCompound()) {
-			box.type = ShulkerBoxType.VALUES[stack.getTagCompound().getByte("Type")];
-			box.chestContents = new ItemStack[box.getSizeInventory()];
+    private static TileEntityShulkerBox getBox(IBlockAccess world, int x, int y, int z) {
+        return world.getTileEntity(x, y, z) instanceof TileEntityShulkerBox box ? box : null;
+    }
 
-			NBTTagList nbttaglist = stack.getTagCompound().getTagList("Items", 10);
-			Utils.loadItemStacksFromNBT(nbttaglist, box.chestContents);
+    // The box as an item
 
-			box.color = stack.getTagCompound().getByte("Color");
+    /** An empty box. A normal undyed one gets no tag, like a crafted one. */
+    private ItemStack createItem(ShulkerBoxType type, int color) {
+        ItemStack item = new ItemStack(this);
+        if (type != ShulkerBoxType.VANILLA) {
+            item.setTagInfo("Type", new NBTTagByte((byte) type.ordinal()));
+        }
+        if (color > 0) {
+            item.setTagInfo("Color", new NBTTagByte((byte) color));
+        }
+        return item;
+    }
 
-			if (stack.hasDisplayName()) {
-				box.setCustomName(stack.getDisplayName()); // setCustomName
-			}
-		} else {
-			box.chestContents = new ItemStack[ShulkerBoxType.VANILLA.getSize()];
-		}
-	}
+    /** The box with everything in it. Copies the contents, the box keeps its own. */
+    private ItemStack createFullItem(TileEntityShulkerBox box) {
+        ItemStack item = createItem(box.type, box.color);
+        if (!isEmpty(box)) {
+            item.setTagInfo(
+                "Items",
+                Utils.writeItemStacksToNBT(box.chestContents)
+                    .copy());
+        }
+        if (box.hasCustomInventoryName()) {
+            item.setStackDisplayName(box.getInventoryName());
+        }
+        return item;
+    }
 
-	@Override
-	@SideOnly(Side.CLIENT)
-	public void registerBlockIcons(IIconRegister i) {
-		blockIcon = colorIcons[0] = i.registerIcon("shulker_box");
-		colorIcons[1] = i.registerIcon("white_shulker_box");
-		colorIcons[2] = i.registerIcon("orange_shulker_box");
-		colorIcons[3] = i.registerIcon("magenta_shulker_box");
-		colorIcons[4] = i.registerIcon("light_blue_shulker_box");
-		colorIcons[5] = i.registerIcon("yellow_shulker_box");
-		colorIcons[6] = i.registerIcon("lime_shulker_box");
-		colorIcons[7] = i.registerIcon("pink_shulker_box");
-		colorIcons[8] = i.registerIcon("gray_shulker_box");
-		colorIcons[9] = i.registerIcon("light_gray_shulker_box");
-		colorIcons[10] = i.registerIcon("cyan_shulker_box");
-		colorIcons[11] = i.registerIcon("purple_shulker_box");
-		colorIcons[12] = i.registerIcon("blue_shulker_box");
-		colorIcons[13] = i.registerIcon("brown_shulker_box");
-		colorIcons[14] = i.registerIcon("green_shulker_box");
-		colorIcons[15] = i.registerIcon("red_shulker_box");
-		colorIcons[16] = i.registerIcon("black_shulker_box");
-	}
+    private static boolean isEmpty(TileEntityShulkerBox box) {
+        return Arrays.stream(box.chestContents)
+            .allMatch(Objects::isNull);
+    }
 
-	@Override
-	public IIcon getIcon(IBlockAccess world, int x, int y, int z, int side) {
-		int meta = 0;
-		if (world.getTileEntity(x, y, z) instanceof TileEntityShulkerBox && ConfigBlocksItems.enableDyedShulkerBoxes) {
-			meta = ((TileEntityShulkerBox) world.getTileEntity(x, y, z)).color;
-		}
-		return colorIcons[meta];
-	}
+    @Override
+    public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack item) {
+        TileEntityShulkerBox box = getBox(world, x, y, z);
+        if (box == null) return;
 
-	@Override
-	public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float subX, float subY, float subZ) {
-		if (world.isRemote) {
-			return true;
-		}
+        if (item.hasTagCompound()) {
+            // A creative player keeps the item, so the box needs its own copy
+            NBTTagCompound tag = (NBTTagCompound) item.getTagCompound()
+                .copy();
+            box.type = ShulkerBoxType.get(tag.getByte("Type"));
+            box.color = TileEntityShulkerBox.getColor(tag);
+            box.chestContents = new ItemStack[box.getSizeInventory()];
+            Utils.loadItemStacksFromNBT(tag.getTagList("Items", 10), box.chestContents);
+        }
+        if (item.hasDisplayName()) {
+            box.setCustomName(item.getDisplayName());
+        }
+        box.markDirty();
+    }
 
-		if (world.getTileEntity(x, y, z) instanceof TileEntityShulkerBox shulker) {
+    @Override
+    public ItemStack getPickBlock(MovingObjectPosition target, World world, int x, int y, int z, EntityPlayer player) {
+        TileEntityShulkerBox box = getBox(world, x, y, z);
+        return box == null ? new ItemStack(this) : createItem(box.type, box.color);
+    }
 
-			if (!player.isSneaking() && player.getHeldItem() != null && player.getHeldItem().getItem() == ModItems.SHULKER_BOX_UPGRADE.get()) {
-				ItemStack stack = player.getHeldItem();
-				String[] upgrades = ((BaseSubtypesItem) player.getHeldItem().getItem()).types[stack.getItemDamage()].split("_");
-				if (upgrades[0].equals(shulker.type.toString().toLowerCase())) {
-					ItemStack[] tempCopy = shulker.chestContents == null ? new ItemStack[shulker.getSizeInventory()] : ArrayUtils.clone(shulker.chestContents);
-					shulker.type = ShulkerBoxType.valueOf(upgrades[1].toUpperCase());
-					shulker.chestContents = new ItemStack[shulker.getSizeInventory()];
-					System.arraycopy(tempCopy, 0, shulker.chestContents, 0, tempCopy.length);
-					shulker.touch();
-					if (!player.capabilities.isCreativeMode) {
-						stack.stackSize--;
-					}
-					world.markBlockForUpdate(x, y, z);
-					return true;
-				}
-			}
-			ForgeDirection dir = ForgeDirection.getOrientation(shulker.facing);
-			boolean flag;
-			if (shulker.getAnimationStatus() == TileEntityShulkerBox.AnimationStatus.CLOSED) {
-				AxisAlignedBB axisalignedbb = AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1)
-						.addCoord(0.5F * (float) dir.offsetX, 0.5F * (float) dir.offsetY, 0.5F * (float) dir.offsetZ);
-				axisalignedbb.addCoord(-(double) dir.offsetX, -(double) dir.offsetY, -(double) dir.offsetZ);
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void getSubBlocks(Item item, CreativeTabs tab, List<ItemStack> list) {
+        boolean allTypes = ModsList.IRON_CHEST.isLoaded() && ConfigModCompat.shulkerBoxesIronChest;
+        int colors = ConfigBlocksItems.enableDyedShulkerBoxes ? ModRecipes.dye_names.length : 0;
+        for (ShulkerBoxType type : ShulkerBoxType.VALUES) {
+            if (type == ShulkerBoxType.VANILLA || allTypes) {
+                for (int color = 0; color <= colors; color++) {
+                    list.add(createItem(type, color));
+                }
+            }
+        }
+    }
 
-				flag = canOpen(axisalignedbb, world, shulker, player);
-			} else {
-				flag = true;
-			}
+    // Breaking
 
-			if (flag) {
-				player.openGui(EtFuturum.instance, GUIIDs.SHULKER_BOX, world, x, y, z);
-			}
+    private static List<Integer> getPlace(World world, int x, int y, int z) {
+        return Arrays.asList(world.provider.dimensionId, x, y, z);
+    }
 
-			return true;
-		}
-		return false;
-	}
+    /**
+     * Whatever removes the box: the contents are in its item now, so an open window or a pipe must not reach them.
+     * Vanilla and many mods ask for the drops only after this, so the item is kept until the tick is over.
+     */
+    @Override
+    public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
+        TileEntityShulkerBox box = getBox(world, x, y, z);
+        if (box != null && !world.isRemote) {
+            if (removedTime != world.getTotalWorldTime()) {
+                removedTime = world.getTotalWorldTime();
+                removedBoxes.clear();
+            }
+            removedBoxes.put(getPlace(world, x, y, z), createFullItem(box));
+            box.chestContents = new ItemStack[box.getSizeInventory()];
+        }
+        super.breakBlock(world, x, y, z, block, meta);
+    }
 
-	@Override
-	public void onBlockAdded(World worldIn, int x, int y, int z) {
-		TileEntityShulkerBox shulker = (TileEntityShulkerBox) worldIn.getTileEntity(x, y, z);
-		if (shulker.chestContents == null || shulker.chestContents.length != shulker.getSizeInventory()) {
-			shulker.chestContents = new ItemStack[shulker.getSizeInventory()];
-		}
-		super.onBlockAdded(worldIn, x, y, z);
-	}
+    /** Asking changes nothing while the box is there. Once it is removed, only the first one to ask gets it. */
+    @Override
+    public ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int meta, int fortune) {
+        TileEntityShulkerBox box = getBox(world, x, y, z);
+        List<Integer> place = getPlace(world, x, y, z);
+        boolean removed = box == null && !world.isRemote
+            && removedTime == world.getTotalWorldTime()
+            && removedBoxes.containsKey(place);
+        if (box == null && !removed) return super.getDrops(world, x, y, z, meta, fortune);
 
-//  public void setBlockBoundsBasedOnState(IBlockAccess world, int x, int y, int z)
-//  {
-//      TileEntity tileentity = world.getTileEntity(x, y, z);
-//      
-//      this.setBlockBounds(0, 0, 0, 1, 1, 1);
-//       
-//      if(tileentity instanceof TileEntityShulkerBox && ((TileEntityShulkerBox)tileentity).getAnimationStatus() == TileEntityShulkerBox.AnimationStatus.CLOSED) {
-//          AxisAlignedBB bb = ((TileEntityShulkerBox)tileentity).getBoundingBox(((TileEntityShulkerBox)tileentity).facing);
-//          setBlockBounds((float)bb.minX, (float)bb.minY, (float)bb.minZ, (float)bb.maxX, (float)bb.maxY, (float)bb.maxZ);
-//      }
-//  }
+        ArrayList<ItemStack> drops = new ArrayList<>();
+        ItemStack item = removed ? removedBoxes.put(place, null) : createFullItem(box);
+        if (item != null) {
+            drops.add(item);
+        }
+        return drops;
+    }
 
-	@Override
-	public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
-		TileEntity tileentity = world.getTileEntity(x, y, z);
-		return tileentity instanceof TileEntityShulkerBox ? ((TileEntityShulkerBox) tileentity).getBoundingBox(((TileEntityShulkerBox) tileentity).facing).offset(x, y, z) : super.getCollisionBoundingBoxFromPool(world, x, y, z);
-	}
+    /** In creative nothing asks for the drops, but the contents must not be lost. */
+    @Override
+    public boolean removedByPlayer(World world, EntityPlayer player, int x, int y, int z) {
+        TileEntityShulkerBox box = getBox(world, x, y, z);
+        boolean drop = !world.isRemote && player.capabilities.isCreativeMode && box != null && !isEmpty(box);
+        if (!super.removedByPlayer(world, player, x, y, z)) return false;
 
-	@Override
-	public AxisAlignedBB getSelectedBoundingBoxFromPool(World worldIn, int x, int y, int z) {
-		return this.getCollisionBoundingBoxFromPool(worldIn, x, y, z);
-	}
+        if (drop) {
+            for (ItemStack item : getDrops(world, x, y, z, 0, 0)) {
+                world.spawnEntityInWorld(new EntityItem(world, x + 0.5D, y + 0.5D, z + 0.5D, item));
+            }
+        }
+        return true;
+    }
 
-	private boolean canOpen(AxisAlignedBB bb, World world, TileEntity tile, EntityPlayer player) {
-		if(SpectatorMode.isSpectator(player)) {
-			return true;
-		}
-		List<AxisAlignedBB> boxes = new ArrayList<>();
-		int i = MathHelper.floor_double(bb.minX);
-		int j = MathHelper.floor_double(bb.maxX + 1.0D);
-		int k = MathHelper.floor_double(bb.minY);
-		int l = MathHelper.floor_double(bb.maxY + 1.0D);
-		int i1 = MathHelper.floor_double(bb.minZ);
-		int j1 = MathHelper.floor_double(bb.maxZ + 1.0D);
+    /** Explosions drop only some of the blocks, but always a box. */
+    @Override
+    public void dropBlockAsItemWithChance(World world, int x, int y, int z, int meta, float chance, int fortune) {
+        super.dropBlockAsItemWithChance(world, x, y, z, meta, 1F, fortune);
+    }
 
-		for (int k1 = i; k1 < j; ++k1) {
-			for (int l1 = i1; l1 < j1; ++l1) {
-				for (int i2 = k - 1; i2 < l; ++i2) {
-					if (k1 == tile.xCoord && i2 == tile.yCoord && l1 == tile.zCoord) continue;
-					Block block;
+    /** The dragon removes blocks without dropping them. */
+    @Override
+    public boolean canEntityDestroy(IBlockAccess world, int x, int y, int z, Entity entity) {
+        return !(entity instanceof EntityDragon) && super.canEntityDestroy(world, x, y, z, entity);
+    }
 
-					if (k1 >= -30000000 && k1 < 30000000 && l1 >= -30000000 && l1 < 30000000) {
-						block = world.getBlock(k1, i2, l1);
-					} else {
-						block = Blocks.stone;
-					}
+    @Override
+    public float getExplosionResistance(Entity exploder, World world, int x, int y, int z, double explosionX,
+        double explosionY, double explosionZ) {
+        TileEntityShulkerBox box = getBox(world, x, y, z);
+        return box != null && box.type == ShulkerBoxType.OBSIDIAN ? 10000F : getExplosionResistance(exploder);
+    }
 
-					block.addCollisionBoxesToList(world, k1, i2, l1, bb, boxes, null);
-				}
-			}
-		}
-		return boxes.isEmpty();
-	}
+    /** Pistons break it. */
+    @Override
+    public int getMobilityFlag() {
+        return 1;
+    }
 
-	@Override
-	public void onBlockHarvested(World world, int x, int y, int z, int meta, EntityPlayer player) {
-		harvesters.set(player);
-		int fortune = EnchantmentHelper.getFortuneModifier(player);
-		ArrayList<ItemStack> drops = getDrops(world, x, y, z, meta, fortune);
-		if (ForgeEventFactory.fireBlockHarvesting(drops, world, this, x, y, z, meta, fortune, 1.0F, EnchantmentHelper.getSilkTouchModifier(player), player) > 0.0F) {
-			for (ItemStack stack : drops) {
-				if (stack != null) {
-					dropBlockAsItem(world, x, y, z, stack);
-				}
-			}
-		}
-		harvesters.remove();
-	}
+    /** Anything can harvest it, an empty hand too. */
+    @Override
+    public boolean canHarvestBlock(EntityPlayer player, int meta) {
+        return true;
+    }
 
-	@Override
-	public ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int metadata, int fortune) {
-		ArrayList<ItemStack> ret = new ArrayList<>();
-		TileEntityShulkerBox shulker = Utils.getTileEntity(world, x, y, z, TileEntityShulkerBox.class);
-		if (shulker != null) {
-			ret.add(shulker.createItemStack(harvesters.get()));
-		}
-		return ret;
-	}
+    /** Vanilla would take the material into account and be slower without a pickaxe. */
+    @Override
+    public float getPlayerRelativeBlockHardness(EntityPlayer player, World world, int x, int y, int z) {
+        return player.getBreakSpeed(this, false, 0, x, y, z) / getBlockHardness(world, x, y, z) / 30F;
+    }
 
-	@Override
-	public boolean renderAsNormalBlock() {
-		return false;
-	}
+    // Using
 
-	@Override
-	public boolean isOpaqueCube() {
-		return false;
-	}
+    @Override
+    public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX,
+        float hitY, float hitZ) {
+        TileEntityShulkerBox box = getBox(world, x, y, z);
+        if (!world.isRemote && box != null
+            && (SpectatorMode.isSpectator(player) || !upgrade(box, player) && box.canOpen())) {
+            player.openGui(EtFuturum.instance, GUIIDs.SHULKER_BOX, world, x, y, z);
+        }
+        return true;
+    }
 
-	@Override
-	protected boolean canSilkHarvest() {
-		return false;
-	}
+    /** An upgrade is named after the types it goes from and to, like "copper_iron_upgrade". */
+    private static boolean upgrade(TileEntityShulkerBox box, EntityPlayer player) {
+        ItemStack held = player.getHeldItem();
+        if (held == null || !(held.getItem() instanceof ItemShulkerBoxUpgrade upgrade)) return false;
 
-	@Override
-	public int getRenderType() {
-		return 22;
-	}
+        String[] types = upgrade.types[held.getItemDamage() % upgrade.types.length].toUpperCase(Locale.ROOT)
+            .split("_");
+        if (!types[0].equals(box.type.name())) return false;
 
-	@Override
-	public TileEntity createNewTileEntity(World worldIn, int meta) {
-		return new TileEntityShulkerBox();
-	}
+        box.upgrade(ShulkerBoxType.valueOf(types[1]));
+        if (!player.capabilities.isCreativeMode) {
+            held.stackSize--;
+        }
+        return true;
+    }
 
-	@Override
-	public IIcon getIcon(int side, int metadata) {
-		/*
-		 * This icon is a mask (or something) for redstone wire.
-		 * We use it here because it renders an invisible icon.
-		 *
-		 * Using an invisible icon is important because sprint particles are
-		 * hard-coded and will always grab particle icons using this method.
-		 * We'll throw our own sprint particles in ClientEventHandler.class.
-		 *
-		 * Thanks to Mineshopper from Carpenter's Blocks for this trick
-		 * and the references used to get particles from tile entity data.
-		 */
+    @Override
+    public boolean hasComparatorInputOverride() {
+        return true;
+    }
 
-		return BlockRedstoneWire.getRedstoneWireIcon("cross_overlay");
-	}
+    @Override
+    public int getComparatorInputOverride(World world, int x, int y, int z, int side) {
+        return Container.calcRedstoneFromInventory(getBox(world, x, y, z));
+    }
 
-	@Override
-	@SideOnly(Side.CLIENT)
-	public boolean addDestroyEffects(World world, int x, int y, int z, int metadata, EffectRenderer effectRenderer) {
+    // Shape and look
 
-		TileEntityShulkerBox TE = (TileEntityShulkerBox) world.getTileEntity(x, y, z);
+    @Override
+    public void setBlockBoundsBasedOnState(IBlockAccess world, int x, int y, int z) {
+        TileEntityShulkerBox box = getBox(world, x, y, z);
+        float lid = box == null ? 0F : box.getLidHeight();
+        ForgeDirection front = ForgeDirection.getOrientation(box == null ? 1 : box.facing);
+        setBlockBounds(
+            Math.min(0F, front.offsetX * lid),
+            Math.min(0F, front.offsetY * lid),
+            Math.min(0F, front.offsetZ * lid),
+            Math.max(1F, 1F + front.offsetX * lid),
+            Math.max(1F, 1F + front.offsetY * lid),
+            Math.max(1F, 1F + front.offsetZ * lid));
+    }
 
-		if (TE != null) {
+    @Override
+    public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
+        setBlockBoundsBasedOnState(world, x, y, z);
+        return super.getCollisionBoundingBoxFromPool(world, x, y, z);
+    }
 
-			byte b0 = 4;
+    /** Drawn by TileEntityShulkerBoxRenderer. */
+    @Override
+    public int getRenderType() {
+        return -1;
+    }
 
-			for (int i1 = 0; i1 < b0; ++i1) {
-				for (int j1 = 0; j1 < b0; ++j1) {
-					for (int k1 = 0; k1 < b0; ++k1) {
-						double d0 = (double) x + ((double) i1 + 0.5D) / (double) b0;
-						double d1 = (double) y + ((double) j1 + 0.5D) / (double) b0;
-						double d2 = (double) z + ((double) k1 + 0.5D) / (double) b0;
-						EntityDiggingFX dig = new EntityDiggingFX(world, d0, d1, d2, d0 - x - 0.5D, d1 - y - 0.5D, d2 - z - 0.5D, this, 0);
-						dig.setParticleIcon(colorIcons[TE.color]);
-						effectRenderer.addEffect((dig).applyColourMultiplier(x, y, z));
-					}
-				}
-			}
-		}
+    @Override
+    public boolean isOpaqueCube() {
+        return false;
+    }
 
-		return true;
-	}
+    @Override
+    public boolean renderAsNormalBlock() {
+        return false;
+    }
 
-	@Override
-	@SideOnly(Side.CLIENT)
-	public boolean addHitEffects(World world, MovingObjectPosition target, EffectRenderer effectRenderer) {
-		int x = target.blockX;
-		int y = target.blockY;
-		int z = target.blockZ;
-		int side = target.sideHit;
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerBlockIcons(IIconRegister register) {
+        colorIcons = new IIcon[1 + ModRecipes.dye_names.length];
+        colorIcons[0] = register.registerIcon("shulker_box");
+        for (int i = 1; i < colorIcons.length; i++) {
+            colorIcons[i] = register.registerIcon(ModRecipes.dye_names[i - 1] + "_shulker_box");
+        }
+    }
 
-		Block block = world.getBlock(x, y, z);
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(IBlockAccess world, int x, int y, int z, int side) {
+        TileEntityShulkerBox box = getBox(world, x, y, z);
+        return colorIcons[box == null ? 0 : box.color];
+    }
 
-		TileEntityShulkerBox TE = (TileEntityShulkerBox) world.getTileEntity(x, y, z);
+    /** Vanilla's sprinting and landing particles stay invisible, ClientEventHandler adds some of the right color. */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(int side, int meta) {
+        return particleIcon != null ? particleIcon : BlockRedstoneWire.getRedstoneWireIcon("cross_overlay");
+    }
 
-		if (block.getMaterial() != Material.air && TE != null) {
-			float f = 0.1F;
-			double d0 = (double) x + world.rand.nextDouble() * (block.getBlockBoundsMaxX() - block.getBlockBoundsMinX() - (double) (f * 2.0F)) + (double) f + block.getBlockBoundsMinX();
-			double d1 = (double) y + world.rand.nextDouble() * (block.getBlockBoundsMaxY() - block.getBlockBoundsMinY() - (double) (f * 2.0F)) + (double) f + block.getBlockBoundsMinY();
-			double d2 = (double) z + world.rand.nextDouble() * (block.getBlockBoundsMaxZ() - block.getBlockBoundsMinZ() - (double) (f * 2.0F)) + (double) f + block.getBlockBoundsMinZ();
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean addHitEffects(World world, MovingObjectPosition target, EffectRenderer effects) {
+        particleIcon = getIcon(world, target.blockX, target.blockY, target.blockZ, target.sideHit);
+        effects.addBlockHitEffects(target.blockX, target.blockY, target.blockZ, target.sideHit);
+        particleIcon = null;
+        return true;
+    }
 
-			if (side == 0) {
-				d1 = (double) y + block.getBlockBoundsMinY() - (double) f;
-			}
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean addDestroyEffects(World world, int x, int y, int z, int meta, EffectRenderer effects) {
+        if (particleIcon != null) return false; // called by the method below
 
-			if (side == 1) {
-				d1 = (double) y + block.getBlockBoundsMaxY() + (double) f;
-			}
-
-			if (side == 2) {
-				d2 = (double) z + block.getBlockBoundsMinZ() - (double) f;
-			}
-
-			if (side == 3) {
-				d2 = (double) z + block.getBlockBoundsMaxZ() + (double) f;
-			}
-
-			if (side == 4) {
-				d0 = (double) x + block.getBlockBoundsMinX() - (double) f;
-			}
-
-			if (side == 5) {
-				d0 = (double) x + block.getBlockBoundsMaxX() + (double) f;
-			}
-
-			EntityDiggingFX dig = new EntityDiggingFX(world, d0, d1, d2, 0.0D, 0.0D, 0.0D, this, 0);
-			dig.setParticleIcon(colorIcons[TE.color]);
-			effectRenderer.addEffect((dig).applyColourMultiplier(x, y, z).multiplyVelocity(0.2F).multipleParticleScaleBy(0.6F));
-		}
-
-		return true;
-	}
-
-	@Override
-	public void getSubBlocks(Item item, CreativeTabs tab, List<ItemStack> subItems) {
-		for (byte i = 0; i <= (ModsList.IRON_CHEST.isLoaded() && ConfigModCompat.shulkerBoxesIronChest ? 7 : 0); i++) {
-			for (byte j = 0; j <= (ConfigBlocksItems.enableDyedShulkerBoxes ? 16 : 0); j++) {
-
-				NBTTagCompound tag = new NBTTagCompound();
-				ItemStack stack = new ItemStack(item, 1);
-
-				if (i > 0) {
-					tag.setByte("Type", i);
-				}
-
-				if (j > 0) {
-					tag.setByte("Color", j);
-				}
-
-				if (j > 0 || i > 0) {
-					stack.setTagCompound(tag);
-				}
-
-				subItems.add(stack);
-			}
-		}
-	}
-
-	@Override
-	public ItemStack getPickBlock(MovingObjectPosition target, World world, int x, int y, int z, EntityPlayer player) {
-		ItemStack stack = new ItemStack(this);
-		TileEntityShulkerBox box = (TileEntityShulkerBox) world.getTileEntity(x, y, z);
-
-		if (box != null) {
-			if (box.color > 0 || box.type.ordinal() > 0) {
-				stack.setTagCompound(new NBTTagCompound());
-			}
-			if (box.color > 0 && ConfigBlocksItems.enableDyedShulkerBoxes) {
-				stack.getTagCompound().setByte("Color", box.color);
-			}
-			if (box.type.ordinal() > 0 && ConfigModCompat.shulkerBoxesIronChest && ModsList.IRON_CHEST.isLoaded()) {
-				stack.getTagCompound().setByte("Type", (byte) box.type.ordinal());
-			}
-		}
-
-		return stack;
-	}
+        particleIcon = getIcon(world, x, y, z, 0);
+        effects.addBlockDestroyEffects(x, y, z, this, meta);
+        particleIcon = null;
+        return true;
+    }
 }

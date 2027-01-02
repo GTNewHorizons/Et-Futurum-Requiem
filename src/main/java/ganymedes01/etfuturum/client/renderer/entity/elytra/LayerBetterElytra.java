@@ -1,99 +1,79 @@
-/**
- * This class was created by <Vazkii>. It's distributed as
- * part of the Quark Mod. Get the Source Code in github:
- * https://github.com/Vazkii/Quark
- * <p>
- * Quark is Open Source and distributed under the
- * [ADD-LICENSE-HERE]
- * <p>
- * File Created @ [21/03/2016, 00:14:23 (GMT)]
- */
 package ganymedes01.etfuturum.client.renderer.entity.elytra;
 
-import ganymedes01.etfuturum.items.equipment.ItemArmorElytra;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+
 import org.lwjgl.opengl.GL11;
 
+import ganymedes01.etfuturum.client.model.ModelElytraWings;
+import ganymedes01.etfuturum.elytra.ElytraFlight;
+import ganymedes01.etfuturum.elytra.IElytraPlayer;
+import ganymedes01.etfuturum.items.equipment.ItemArmorElytra;
+
+/** Draws the wings a player wears. */
 public class LayerBetterElytra {
 
-	private static final ResourceLocation TEXTURE_ELYTRA = new ResourceLocation("textures/entity/elytra.png");
-	private static final ModelElytra modelElytra = new ModelElytra();
-	protected static final ResourceLocation ENCHANTED_ITEM_GLINT_RES = new ResourceLocation("textures/misc/enchanted_item_glint.png");
-	public static float netHeadYaw = 0.0F;
-	public static float headPitch = 0.0F;
+    private static final ResourceLocation TEXTURE = new ResourceLocation("textures/entity/elytra.png");
+    private static final ResourceLocation GLINT = new ResourceLocation("textures/misc/enchanted_item_glint.png");
+    private static final ModelElytraWings MODEL = new ModelElytraWings();
 
-	public static void doRenderLayer(EntityLivingBase entityIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float scale) {
-		ItemStack itemstack = ItemArmorElytra.getElytra(entityIn);
-		if (entityIn instanceof AbstractClientPlayer player && itemstack != null) {
-			GL11.glPushAttrib(-1);
-			/*
-			int colorIndex =
-					itemstack.hasTagCompound() && itemstack.getTagCompound().hasKey("backlytra:elytraDye", NBT.TAG_ANY_NUMERIC)
-					? itemstack.getTagCompound().getInteger("backlytra:elytraDye")
-					: -1;
+    /**
+     * GuideNH calls this too, with the matrix of the player model set up. Angelica injects before glPushMatrix and
+     * after glPopAttrib, so both have to stay in this method.
+     */
+    public static void doRenderLayer(EntityLivingBase entity, float limbSwing, float limbSwingAmount,
+        float partialTicks, float ageInTicks, float scale) {
+        ItemStack wings = ItemArmorElytra.getElytra(entity);
+        if (wings == null || !(entity instanceof AbstractClientPlayer player)) return;
 
+        TextureManager textures = Minecraft.getMinecraft()
+            .getTextureManager();
+        boolean showCape = player.func_152122_n() && !player.getHideCape();
 
-			if (colorIndex < 0 || colorIndex == 15)
-				GL11.glColor3f(1, 1, 1);
-			else {
-				Color color = new Color(ItemDye.dyeColors[colorIndex]);
-				float r = color.getRed() / 255F;
-				float g = color.getGreen() / 255F;
-				float b = color.getBlue() / 255F;
-				GL11.glColor3f(r, g, b);
-			}
-			 */
-//          GL11.glColor3f(1, 1, 1);
+        GL11.glPushAttrib(
+            GL11.GL_ENABLE_BIT | GL11.GL_CURRENT_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        GL11.glColor4f(1, 1, 1, 1);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        textures.bindTexture(showCape ? player.getLocationCape() : TEXTURE);
 
-			Minecraft.getMinecraft().renderEngine.bindTexture(player.func_152122_n()/*hasCape*/ ? player.getLocationCape() : TEXTURE_ELYTRA);
+        GL11.glPushMatrix();
+        GL11.glTranslatef(0, 0, 2 * scale);
+        MODEL.setAngles(
+            ((IElytraPlayer) player).etfu$getElytraWings()
+                .getAngles(partialTicks),
+            player.isSneaking() && !ElytraFlight.isGliding(player));
+        MODEL.render(scale);
+        if (wings.isItemEnchanted()) {
+            textures.bindTexture(GLINT);
+            renderGlint(ageInTicks, scale);
+        }
+        GL11.glPopMatrix();
+        GL11.glPopAttrib();
+    }
 
-			GL11.glPushMatrix();
-			GL11.glTranslatef(0.0F, 0.0F, 0.125F);
-			modelElytra.setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale, entityIn);
-			modelElytra.render(entityIn, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale);
-
-			if (itemstack.isItemEnchanted())
-				renderGlint(entityIn, modelElytra, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale);
-
-			GL11.glPopMatrix();
-			GL11.glPopAttrib();
-		}
-	}
-
-	private static void renderGlint(EntityLivingBase entitylivingbaseIn, ModelElytra modelbaseIn, float p_177183_3_, float p_177183_4_, float partialTicks, float p_177183_6_, float p_177183_7_, float p_177183_8_, float scale) {
-		float f = entitylivingbaseIn.ticksExisted + partialTicks;
-		Minecraft.getMinecraft().renderEngine.bindTexture(ENCHANTED_ITEM_GLINT_RES);
-		GL11.glEnable(GL11.GL_BLEND);
-		GL11.glDepthFunc(GL11.GL_EQUAL);
-		GL11.glDepthMask(false);
-		float f1 = 0.5F;
-		GL11.glColor4f(f1, f1, f1, 1.0F);
-
-		for (int i = 0; i < 2; ++i) {
-			GL11.glDisable(GL11.GL_LIGHTING);
-			GL11.glBlendFunc(GL11.GL_SRC_COLOR, GL11.GL_ONE);
-			float f2 = 0.76F;
-			GL11.glColor4f(0.5F * f2, 0.25F * f2, 0.8F * f2, 1.0F);
-			GL11.glMatrixMode(GL11.GL_TEXTURE);
-			GL11.glLoadIdentity();
-			float f3 = 0.33333334F;
-			GL11.glScalef(f3, f3, f3);
-			GL11.glRotatef(30.0F - i * 60.0F, 0.0F, 0.0F, 1.0F);
-			GL11.glTranslatef(0.0F, f * (0.001F + i * 0.003F) * 20.0F, 0.0F);
-			GL11.glMatrixMode(GL11.GL_MODELVIEW);
-			modelbaseIn.render(entitylivingbaseIn, p_177183_3_, p_177183_4_, p_177183_6_, p_177183_7_, p_177183_8_, scale);
-		}
-
-		GL11.glMatrixMode(GL11.GL_TEXTURE);
-		GL11.glLoadIdentity();
-		GL11.glMatrixMode(GL11.GL_MODELVIEW);
-		GL11.glEnable(GL11.GL_LIGHTING);
-		GL11.glDepthMask(true);
-		GL11.glDepthFunc(GL11.GL_LEQUAL);
-		GL11.glDisable(GL11.GL_BLEND);
-	}
+    /** Same as on vanilla armor. */
+    private static void renderGlint(float ageInTicks, float scale) {
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_COLOR, GL11.GL_ONE);
+        GL11.glDepthFunc(GL11.GL_EQUAL);
+        GL11.glDepthMask(false);
+        GL11.glColor4f(0.38F, 0.19F, 0.608F, 1);
+        for (int layer = 0; layer < 2; layer++) {
+            GL11.glMatrixMode(GL11.GL_TEXTURE);
+            GL11.glLoadIdentity();
+            GL11.glScalef(1 / 3F, 1 / 3F, 1 / 3F);
+            GL11.glRotatef(30 - layer * 60, 0, 0, 1);
+            GL11.glTranslatef(0, ageInTicks * (0.02F + layer * 0.06F), 0);
+            GL11.glMatrixMode(GL11.GL_MODELVIEW);
+            MODEL.render(scale);
+        }
+        GL11.glMatrixMode(GL11.GL_TEXTURE);
+        GL11.glLoadIdentity();
+        GL11.glMatrixMode(GL11.GL_MODELVIEW);
+    }
 }

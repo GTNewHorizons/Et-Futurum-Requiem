@@ -1,102 +1,82 @@
 package ganymedes01.etfuturum.client.particle;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.particle.EntityFlameFX;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.util.IIcon;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 
-public class SoulFlameFX extends EtFuturumFXParticle {
-	/**
-	 * the scale of the flame FX
-	 */
-	private final float flameScale;
+import org.lwjgl.opengl.GL11;
 
-	public SoulFlameFX(World world, double x, double y, double z, double mX, double mY, double mZ) {
-		super(world, x, y, z, mX, mY, mZ, (int) (8.0D / (Math.random() * 0.8D + 0.2D)) + 4, (particleRand.nextFloat() * 0.5F + 0.5F) * 2.0F, 0xFFFFFFFF,
-				"textures/particle/soul_fire_flame.png", 1);
-		this.motionX = this.motionX * 0.009999999776482582D + mX;
-		this.motionY = this.motionY * 0.009999999776482582D + mY;
-		this.motionZ = this.motionZ * 0.009999999776482582D + mZ;
-		this.flameScale = this.particleScale;
-		this.particleRed = this.particleGreen = this.particleBlue = 1.0F;
-		this.particleMaxAge = (int) (8.0D / (Math.random() * 0.8D + 0.2D)) + 4;
-		this.noClip = true;
-	}
+import ganymedes01.etfuturum.client.OpenGLHelper;
 
-	public SoulFlameFX(World world, double x, double y, double z) {
-		this(world, x, y, z, 0, 0, 0);
-	}
+/**
+ * The vanilla flame with its own texture.
+ */
+public class SoulFlameFX extends EntityFlameFX {
 
-	@Override
-	public void renderParticle(Tessellator tessellator, float partialTicks, float rx, float rxz, float rz,
-							   float ryz, float rxy) {
-		float f6 = ((float) this.particleAge + partialTicks) / (float) this.particleMaxAge;
-		this.particleScale = this.flameScale * (1.0F - f6 * f6 * 0.5F);
-		super.renderParticle(tessellator, partialTicks, rx, rxz, rz, ryz, rxy);
-	}
+    private static final ResourceLocation TEXTURE = new ResourceLocation("textures/particle/soul_fire_flame.png");
 
-	@Override
-	public int getBrightnessForRender(float p_70070_1_) {
-		float f1 = ((float) this.particleAge + p_70070_1_) / (float) this.particleMaxAge;
+    private static final IIcon WHOLE_TEXTURE = new TextureAtlasSprite("soul_fire_flame") {
 
-		if (f1 < 0.0F) {
-			f1 = 0.0F;
-		}
+        @Override
+        public float getMinU() {
+            return 0.0F;
+        }
 
-		if (f1 > 1.0F) {
-			f1 = 1.0F;
-		}
+        @Override
+        public float getMaxU() {
+            return 1.0F;
+        }
 
-		int i = super.getBrightnessForRender(p_70070_1_);
-		int j = i & 255;
-		int k = i >> 16 & 255;
-		j += (int) (f1 * 15.0F * 16.0F);
+        @Override
+        public float getMinV() {
+            return 0.0F;
+        }
 
-		if (j > 240) {
-			j = 240;
-		}
+        @Override
+        public float getMaxV() {
+            return 1.0F;
+        }
+    };
 
-		return j | k << 16;
-	}
+    public SoulFlameFX(World world, double x, double y, double z, double mX, double mY, double mZ) {
+        super(world, x, y, z, mX, mY, mZ);
+        this.particleIcon = WHOLE_TEXTURE;
+    }
 
-	/**
-	 * Gets how bright this entity is.
-	 */
-	@Override
-	public float getBrightness(float p_70013_1_) {
-		float f1 = ((float) this.particleAge + p_70013_1_) / (float) this.particleMaxAge;
+    public SoulFlameFX(World world, double x, double y, double z) {
+        this(world, x, y, z, 0, 0, 0);
+    }
 
-		if (f1 < 0.0F) {
-			f1 = 0.0F;
-		}
+    @Override
+    public int getFXLayer() {
+        return 3; // The only layer where a particle binds its own texture
+    }
 
-		if (f1 > 1.0F) {
-			f1 = 1.0F;
-		}
+    @Override
+    public void setParticleTextureIndex(int index) {
+        // Called by the vanilla constructor, but throws outside of layer 0
+    }
 
-		float f2 = super.getBrightness(p_70013_1_);
-		return f2 * f1 + (1.0F - f1);
-	}
+    @Override
+    public void renderParticle(Tessellator tessellator, float partialTicks, float rx, float rxz, float rz, float ryz,
+        float rxy) {
+        int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        Minecraft.getMinecraft()
+            .getTextureManager()
+            .bindTexture(TEXTURE);
+        OpenGLHelper.enableBlend();
+        OpenGLHelper.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
-	/**
-	 * Called to update the entity's position/logic.
-	 */
-	@Override
-	public void onUpdate() {
-		this.prevPosX = this.posX;
-		this.prevPosY = this.posY;
-		this.prevPosZ = this.posZ;
+        tessellator.startDrawingQuads();
+        tessellator.setBrightness(getBrightnessForRender(partialTicks));
+        super.renderParticle(tessellator, partialTicks, rx, rxz, rz, ryz, rxy);
+        tessellator.draw();
 
-		if (this.particleAge++ >= this.particleMaxAge) {
-			this.setDead();
-		}
-
-		this.moveEntity(this.motionX, this.motionY, this.motionZ);
-		this.motionX *= 0.9599999785423279D;
-		this.motionY *= 0.9599999785423279D;
-		this.motionZ *= 0.9599999785423279D;
-
-		if (this.onGround) {
-			this.motionX *= 0.699999988079071D;
-			this.motionZ *= 0.699999988079071D;
-		}
-	}
+        OpenGLHelper.disableBlend();
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex);
+    }
 }

@@ -4,6 +4,7 @@ import net.minecraft.block.BlockLiquid;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -12,9 +13,11 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class MixinBlockLiquid {
 
     @ModifyVariable(method = "velocityToAddToEntity", at = @At("STORE"), ordinal = 1, name = "vec31")
-    public Vec3 changeEntitySpeedByFluidLevel(Vec3 liquidVelocityChange, World worldIn, int x, int y, int z, Entity entityIn, Vec3 velocity) {
+    public Vec3 changeEntitySpeedByFluidLevel(Vec3 liquidVelocityChange, World worldIn, int x, int y, int z,
+        Entity entityIn, Vec3 velocity) {
         double power = worldIn.getBlockMetadata(x, y, z);
-        /* (Normal) Liquid levels go from 0 to 8, where 8 is flowing down
+        /*
+         * (Normal) Liquid levels go from 0 to 8, where 8 is flowing down
          * This changes nothing for liquids flowing down, but for levels between 0 and 7 it does:
          * Inverse linear mapping from [0,7] to [minSpeed,maxSpeed]
          */

@@ -1,45 +1,46 @@
 package ganymedes01.etfuturum.client.particle;
 
 import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
+/** Dust that trickles from under sand and other falling blocks. */
 public class FallingDustFX extends EtFuturumFXParticle {
-	float oSize;
-	final float rotSpeed;
 
-	public FallingDustFX(World world, double x, double y, double z, int color) {
-		super(world, x, y, z, 0, 0, 0, 60 + CustomParticles.rand.nextInt(12), 1, color, "textures/particle/particles.png", 8);
-		this.particleScale *= 0.75F;
-		this.particleScale *= 0.9F;
-		this.oSize = this.particleScale;
-		this.particleMaxAge = (int) (32.0D / (Math.random() * 0.8D + 0.2D));
-		this.particleMaxAge = (int) ((float) this.particleMaxAge * 0.9F);
-		this.rotSpeed = ((float) Math.random() - 0.5F) * 0.1F;
-		this.particleAngle = (float) Math.random() * ((float) Math.PI * 2F);
-		noClip = false;
-	}
+    private static final int FRAMES = 8;
 
-	@Override
-	public void onUpdate() {
-		super.onUpdate();
-		this.setParticleTextureIndex(7 - this.particleAge * 8 / this.particleMaxAge);
+    /** Radians per tick. */
+    private final float spin;
 
-		this.particleAngle += (float) Math.PI * this.rotSpeed * 2.0F;
+    public FallingDustFX(World world, double x, double y, double z, int color) {
+        super(world, x, y, z, 0, 0, 0, randomAge(), 0.675F, color, "textures/particle/particles.png", FRAMES);
+        noClip = false;
+        spin = (rand.nextFloat() - 0.5F) * 0.1F * (float) (2 * Math.PI);
+        particleAngle = prevParticleAngle = rand.nextFloat() * (float) (2 * Math.PI);
+        setParticleTextureIndex(FRAMES - 1);
+    }
 
-		if (this.isCollided) {
-			this.prevParticleAngle = this.particleAngle = 0.0F;
-		}
-		this.motionY -= 0.003000000026077032D;
-		this.motionY = Math.max(this.motionY, -0.14000000059604645D);
-	}
+    private static int randomAge() {
+        return (int) (32 / (0.2 + particleRand.nextDouble() * 0.8) * 0.9);
+    }
 
-	@Override
-	public void renderParticle(Tessellator tessellator, float partialTicks, float rx, float rxz, float rz,
-							   float ryz, float rxy) {
-		float f = ((float) this.particleAge + partialTicks) / (float) this.particleMaxAge * 32.0F;
-		f = MathHelper.clamp_float(f, 0.0F, 1.0F);
-		this.particleScale = this.oSize * f;
-		super.renderParticle(tessellator, partialTicks, rx, rxz, rz, ryz, rxy);
-	}
+    @Override
+    public void onUpdate() {
+        double motionBefore = motionY;
+        super.onUpdate();
+        // Without the drag that vanilla adds
+        motionY = Math.max(motionBefore - 0.003, -0.14);
+
+        particleAngle += spin;
+        if (onGround) particleAngle = prevParticleAngle = 0;
+        setParticleTextureIndex(FRAMES - 1 - FRAMES * particleAge / (particleMaxAge + 1));
+    }
+
+    @Override
+    public void renderParticle(Tessellator tessellator, float partialTicks, float rx, float rxz, float rz, float ryz,
+        float rxy) {
+        float fullScale = particleScale;
+        particleScale *= Math.min((particleAge + partialTicks) / particleMaxAge * 32, 1);
+        super.renderParticle(tessellator, partialTicks, rx, rxz, rz, ryz, rxy);
+        particleScale = fullScale;
+    }
 }

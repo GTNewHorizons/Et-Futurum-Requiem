@@ -1,93 +1,113 @@
 package ganymedes01.etfuturum.items;
 
-import ganymedes01.etfuturum.lib.Reference;
-import net.minecraft.block.Block;
-import net.minecraft.entity.EntityLivingBase;
+import java.util.Random;
+
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.EnderTeleportEvent;
 
+import ganymedes01.etfuturum.lib.Reference;
+
 public class ItemChorusFruit extends BaseFood {
 
-	public ItemChorusFruit() {
-		super(4, 0.3F, false);
-		setAlwaysEdible();
-		setNames("chorus_fruit");
-	}
+    /** Minecraft has 8. */
+    private static final int RANGE = 32;
+    private static final int TRIES = 16;
+    private static final int PARTICLES = 128;
 
-	@Override
-	public ItemStack onEaten(ItemStack stack, World world, EntityPlayer player) {
-		ItemStack result = super.onEaten(stack, world, player);
-		for (int i = 0; i < 16; i++) {
-			double xx = player.posX + (player.getRNG().nextDouble() - 0.5D) * 64.0D;
-			double yy = player.posY + (player.getRNG().nextInt(64) - 32);
-			double zz = player.posZ + (player.getRNG().nextDouble() - 0.5D) * 64.0D;
-			if (teleportTo(player, xx, yy, zz)) {
-				player.fallDistance = 0;
-				break;
-			}
-		}
-		return result;
-	}
+    public ItemChorusFruit() {
+        super(4, 0.3F, false);
+        setAlwaysEdible();
+        setNames("chorus_fruit");
+    }
 
-	// copied from EntityEnderman.teleportTo
-	private static boolean teleportTo(EntityLivingBase entity, double xx, double yy, double zz) {
-		EnderTeleportEvent event = new EnderTeleportEvent(entity, xx, yy, zz, 0);
-		if (MinecraftForge.EVENT_BUS.post(event))
-			return false;
+    @Override
+    public ItemStack onEaten(ItemStack stack, World world, EntityPlayer player) {
+        ItemStack result = super.onEaten(stack, world, player);
+        // Machines that eat as a fake player have no connection, which moving a player needs
+        if (world instanceof WorldServer server && player instanceof EntityPlayerMP eater
+            && eater.playerNetServerHandler != null) {
+            teleport(server, eater);
+        }
+        return result;
+    }
 
-		double d3 = entity.posX;
-		double d4 = entity.posY;
-		double d5 = entity.posZ;
-		entity.posX = event.targetX;
-		entity.posY = event.targetY;
-		entity.posZ = event.targetZ;
-		boolean flag = false;
-		int i = MathHelper.floor_double(entity.posX);
-		int j = MathHelper.floor_double(entity.posY);
-		int k = MathHelper.floor_double(entity.posZ);
+    private static void teleport(WorldServer world, EntityPlayer player) {
+        for (int i = 0; i < TRIES; i++) {
+            EnderTeleportEvent event = new EnderTeleportEvent(
+                player,
+                player.posX + randomOffset(world.rand),
+                player.posY + randomOffset(world.rand),
+                player.posZ + randomOffset(world.rand),
+                0);
+            if (MinecraftForge.EVENT_BUS.post(event)) continue;
 
-		if (entity.worldObj.blockExists(i, j, k)) {
-			boolean flag1 = false;
-			while (!flag1 && j > 0) {
-				Block block = entity.worldObj.getBlock(i, j - 1, k);
-				if (block.getMaterial().blocksMovement())
-					flag1 = true;
-				else {
-					entity.posY--;
-					j--;
-				}
-			}
+            int y = findGround(world, event.targetX, event.targetY, event.targetZ) + 1;
+            if (y > 0 && hasRoom(world, player, event.targetX, y, event.targetZ)) {
+                moveTo(world, player, event.targetX, y, event.targetZ);
+                return;
+            }
+        }
+    }
 
-			if (flag1) {
-				entity.setPositionAndUpdate(entity.posX, entity.posY, entity.posZ);
-				if (entity.worldObj.getCollidingBoundingBoxes(entity, entity.boundingBox).isEmpty() && !entity.worldObj.isAnyLiquid(entity.boundingBox))
-					flag = true;
-			}
-		}
+    private static double randomOffset(Random random) {
+        return (random.nextDouble() * 2 - 1) * RANGE;
+    }
 
-		if (!flag) {
-			entity.setPosition(d3, d4, d5);
-			return false;
-		}
-		short short1 = 128;
+    /** The first block from there down that blocks movement, -1 if there is none or the chunk is not loaded. */
+    private static int findGround(World world, double targetX, double targetY, double targetZ) {
+        int x = MathHelper.floor_double(targetX);
+        int y = MathHelper.floor_double(targetY);
+        int z = MathHelper.floor_double(targetZ);
+        // The player can stick out into the next chunk
+        if (!world.checkChunksExist(x - 2, 0, z - 2, x + 2, 0, z + 2)) return -1;
 
-		for (int l = 0; l < short1; l++) {
-			double d6 = l / (short1 - 1.0D);
-			float f = (entity.getRNG().nextFloat() - 0.5F) * 0.2F;
-			float f1 = (entity.getRNG().nextFloat() - 0.5F) * 0.2F;
-			float f2 = (entity.getRNG().nextFloat() - 0.5F) * 0.2F;
-			double d7 = d3 + (entity.posX - d3) * d6 + (entity.getRNG().nextDouble() - 0.5D) * entity.width * 2.0D;
-			double d8 = d4 + (entity.posY - d4) * d6 + entity.getRNG().nextDouble() * entity.height;
-			double d9 = d5 + (entity.posZ - d5) * d6 + (entity.getRNG().nextDouble() - 0.5D) * entity.width * 2.0D;
-			entity.worldObj.spawnParticle("portal", d7, d8, d9, f, f1, f2);
-		}
+        while (y >= 0 && !world.getBlock(x, y, z)
+            .getMaterial()
+            .blocksMovement()) {
+            y--;
+        }
+        return y;
+    }
 
-		entity.worldObj.playSoundEffect(d3, d4, d5, Reference.MCAssetVer + ":item.chorus_fruit.teleport", 1.0F, 1.0F);
-		entity.playSound(Reference.MCAssetVer + ":item.chorus_fruit.teleport", 1.0F, 1.0F);
-		return true;
-	}
+    private static boolean hasRoom(World world, EntityPlayer player, double x, double y, double z) {
+        AxisAlignedBB box = player.boundingBox
+            .getOffsetBoundingBox(x - player.posX, y - player.boundingBox.minY, z - player.posZ);
+        return world.getCollidingBoundingBoxes(player, box)
+            .isEmpty() && !world.isAnyLiquid(box);
+    }
+
+    private static void moveTo(WorldServer world, EntityPlayer player, double x, double y, double z) {
+        double oldX = player.posX;
+        double oldY = player.boundingBox.minY;
+        double oldZ = player.posZ;
+        if (player.isRiding()) player.mountEntity(null);
+        player.setPositionAndUpdate(x, y, z);
+        player.fallDistance = 0;
+
+        String sound = Reference.MCAssetVer + ":item.chorus_fruit.teleport";
+        world.playSoundEffect(oldX, oldY, oldZ, sound, 1, 1);
+        world.playSoundEffect(x, y, z, sound, 1, 1);
+
+        for (int i = 0; i < PARTICLES; i++) {
+            double way = i / (PARTICLES - 1D);
+            // An amount of 0 is a single particle at exactly this place
+            world.func_147487_a(
+                "portal",
+                oldX + (x - oldX) * way + (world.rand.nextDouble() - 0.5) * player.width,
+                oldY + (y - oldY) * way + world.rand.nextDouble() * player.height,
+                oldZ + (z - oldZ) * way + (world.rand.nextDouble() - 0.5) * player.width,
+                0,
+                0,
+                0,
+                0,
+                0);
+        }
+    }
 }

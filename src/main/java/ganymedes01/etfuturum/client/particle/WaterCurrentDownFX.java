@@ -4,42 +4,38 @@ import net.minecraft.block.material.Material;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
+/** A bubble that sinks in a circle around the middle of a bubble column. */
 public class WaterCurrentDownFX extends DeferredBubbleFX {
 
-	private float angle;
+    private static final double RADIUS = 0.47;
 
-	public WaterCurrentDownFX(World world, double x, double y, double z) {
-		super(world, x, y, z, 0, 0, 0);
-		this.particleMaxAge = (int) (world.rand.nextDouble() * 60.0D) + 30;
-		this.noClip = true;
-		this.motionX = 0;
-		this.motionY = -0.05;
-		this.motionZ = 0;
-		this.angle = rand.nextFloat() * (float) Math.PI * 2F;
-	}
+    private final double middleX;
+    private final double middleZ;
+    private double angle = rand.nextDouble() * 2 * Math.PI;
 
-	@Override
-	public void onUpdate() {
-		this.prevPosX = this.posX;
-		this.prevPosY = this.posY;
-		this.prevPosZ = this.posZ;
+    public WaterCurrentDownFX(World world, double x, double y, double z) {
+        super(world, x, y, z, 0, 0, 0);
+        middleX = x;
+        middleZ = z;
+        particleMaxAge = 30 + rand.nextInt(60);
+        moveOnCircle(y);
+    }
 
-		if (this.particleAge++ >= this.particleMaxAge) {
-			this.setDead();
-			return;
-		}
+    private void moveOnCircle(double y) {
+        setPosition(middleX + RADIUS * Math.cos(angle), y, middleZ + RADIUS * Math.sin(angle));
+    }
 
-		this.motionX += 0.25D * MathHelper.cos(this.angle);
-		this.motionZ += 0.25D * MathHelper.sin(this.angle);
-		this.motionX *= 0.07D;
-		this.motionZ *= 0.07D;
-		this.moveEntity(this.motionX, this.motionY, this.motionZ);
+    @Override
+    public void onUpdate() {
+        prevPosX = posX;
+        prevPosY = posY;
+        prevPosZ = posZ;
+        angle += 0.08;
+        moveOnCircle(posY - 0.05);
 
-		if (this.worldObj.getBlock(MathHelper.floor_double(this.posX), MathHelper.floor_double(this.posY), MathHelper.floor_double(this.posZ)).getMaterial() != Material.water
-			|| this.isCollided) {
-			this.setDead();
-		}
-
-		this.angle += 0.08F;
-	}
+        boolean inWater = worldObj
+            .getBlock(MathHelper.floor_double(posX), MathHelper.floor_double(posY), MathHelper.floor_double(posZ))
+            .getMaterial() == Material.water;
+        if (particleAge++ >= particleMaxAge || !inWater) setDead();
+    }
 }

@@ -1,10 +1,8 @@
 package ganymedes01.etfuturum.blocks;
 
-import ganymedes01.etfuturum.EtFuturum;
-import ganymedes01.etfuturum.ModBlocks;
-import ganymedes01.etfuturum.client.sound.ModSounds;
+import java.util.Random;
+
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockBush;
 import net.minecraft.block.IGrowable;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
@@ -13,131 +11,106 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.IPlantable;
 import net.minecraftforge.common.util.ForgeDirection;
 
-import java.util.Random;
+import ganymedes01.etfuturum.EtFuturum;
+import ganymedes01.etfuturum.ModBlocks;
+import ganymedes01.etfuturum.client.sound.ModSounds;
 
 public class BlockMoss extends BaseBlock implements IGrowable {
 
-	public BlockMoss() {
-		super(Material.grass);
-		setHardness(0.1F);
-		setResistance(0.1F);
-		setNames("moss_block");
-		setHarvestLevel("hoe", 0);
-		setBlockSound(ModSounds.soundMoss);
-		setCreativeTab(EtFuturum.creativeTabBlocks);
-	}
+    public BlockMoss() {
+        super(Material.grass);
+        setHardness(0.1F);
+        setNames("moss_block");
+        setHarvestLevel("hoe", 0);
+        setBlockSound(ModSounds.soundMoss);
+        setCreativeTab(EtFuturum.creativeTabBlocks);
+    }
 
-	/**
-	 * MCP name: {@code canFertilize}
-	 */
-	@Override
-	public boolean func_149851_a(World world, int x, int y, int z, boolean isClient) {
-		// Implement your logic for whether the block can grow here.
-		// For example, return true if growth conditions are met.
-		return true;
-	}
+    /**
+     * MCP name: {@code canFertilize}
+     */
+    @Override
+    public boolean func_149851_a(World world, int x, int y, int z, boolean isClient) {
+        return world.isAirBlock(x, y + 1, z);
+    }
 
-	/**
-	 * MCP name: {@code shouldFertilize}
-	 */
-	@Override
-	public boolean func_149852_a(World world, Random rand, int x, int y, int z) {
-		// Implement your logic for the random chance of growth here.
-		// For example, return true based on a random chance.
-		return true;
-	}
+    /**
+     * MCP name: {@code shouldFertilize}
+     */
+    @Override
+    public boolean func_149852_a(World world, Random rand, int x, int y, int z) {
+        return true;
+    }
 
-	// Adjust the weights as needed
-	private static final int AZALEA_BUSH_WEIGHT = 2;
-	private static final int FLOWERING_AZALEA_WEIGHT = 1;
-	private static final int DOUBLE_TALL_GRASS_WEIGHT = 1;
-	private static final int MOSS_CARPET_WEIGHT = 10;
-	private static final int TALL_GRASS_WEIGHT = 7;
-	private static final int AIR_WEIGHT = 79;
+    /**
+     * MCP name: {@code fertilize}
+     */
+    @Override
+    public void func_149853_b(World world, Random rand, int xCoord, int yCoord, int zCoord) {
+        int sizeX = 2 + rand.nextInt(2);
+        int sizeZ = 2 + rand.nextInt(2);
+        for (int x = xCoord - sizeX; x <= xCoord + sizeX; x++) {
+            for (int z = zCoord - sizeZ; z <= zCoord + sizeZ; z++) {
+                boolean edgeX = Math.abs(x - xCoord) == sizeX;
+                boolean edgeZ = Math.abs(z - zCoord) == sizeZ;
+                boolean corner = edgeX && edgeZ;
+                if (corner || (edgeX || edgeZ) && rand.nextFloat() >= 0.75F) continue;
 
-	/**
-	 * MCP name: {@code fertilize}
-	 */
-	@Override
-	public void func_149853_b(World world, Random rand, int xCoord, int yCoord, int zCoord) {
-		int l = 0;
-		int maxHeight = world.getHeight();
+                int y = findSurface(world, x, yCoord, z);
+                if (y >= 0 && canBecomeMoss(world, x, y, z)) {
+                    world.setBlock(x, y, z, this);
+                    if (rand.nextFloat() < 0.6F) placePlant(world, rand, x, y + 1, z);
+                }
+            }
+        }
+    }
 
-		while (l < 128) {
-			int i1 = xCoord;
-			int j1 = yCoord - 1; // Decrease Y to check below the current block
-			int k1 = zCoord;
-			int l1 = 0;
+    /** Height of the nearest block with a solid top and air above it, or -1. */
+    private static int findSurface(World world, int x, int y, int z) {
+        for (int distance = 0; distance <= 5; distance++) {
+            if (isSurface(world, x, y - distance, z)) return y - distance;
+            if (isSurface(world, x, y + distance, z)) return y + distance;
+        }
+        return -1;
+    }
 
-			while (true) {
-				if (l1 < l / 16) {
-					i1 += rand.nextInt(3) - 1;
-					j1 += (rand.nextInt(3) - 1) * rand.nextInt(3) / 2;
-					k1 += rand.nextInt(3) - 1;
+    private static boolean isSurface(World world, int x, int y, int z) {
+        return world.isAirBlock(x, y + 1, z) && world.isSideSolid(x, y, z, ForgeDirection.UP);
+    }
 
-					if (j1 >= maxHeight) {
-						// Ensure we're not above the world height
-						break;
-					}
+    private boolean canBecomeMoss(World world, int x, int y, int z) {
+        Block block = world.getBlock(x, y, z);
+        return block == Blocks.grass || block == Blocks.dirt
+            || block == Blocks.mycelium
+            || block == ModBlocks.COARSE_DIRT.get()
+            || block == ModBlocks.MUD.get()
+            || block == this
+            || block.isReplaceableOreGen(world, x, y, z, Blocks.stone);
+    }
 
-					Block blockBelow = world.getBlock(i1, j1, k1);
-					Block blockAtPos = world.getBlock(i1, j1 + 1, k1); // Check the block above
+    private static void placePlant(World world, Random rand, int x, int y, int z) {
+        int roll = rand.nextInt(96);
+        if (roll < 50) {
+            placeIfItStays(world, x, y, z, Blocks.tallgrass, 1);
+        } else if (roll < 75) {
+            placeIfItStays(world, x, y, z, ModBlocks.MOSS_CARPET.get(), 0);
+        } else if (roll < 82) {
+            placeIfItStays(world, x, y, z, ModBlocks.AZALEA.get(), 0);
+        } else if (roll < 86) {
+            placeIfItStays(world, x, y, z, ModBlocks.AZALEA.get(), 1);
+        } else if (world.isAirBlock(x, y + 1, z) && Blocks.double_plant.canBlockStay(world, x, y, z)) {
+            // Places both halves of tall grass
+            Blocks.double_plant.func_149889_c(world, x, y, z, 2, 3);
+        }
+    }
 
-					if ((blockBelow != Blocks.grass && blockBelow != Blocks.stone && blockBelow != Blocks.dirt && blockBelow != ModBlocks.MOSS_BLOCK.get()) &&
-							!blockAtPos.isNormalCube()) {
-						++l1;
-						continue;
-					} else {
-						if (blockAtPos instanceof BlockBush || blockAtPos == Blocks.air) {
-							// Check if the block above is a plant block (e.g., flowers) or air
-							// Replace the block below with the full moss block
-							world.setBlock(i1, j1, k1, ModBlocks.MOSS_BLOCK.get(), 0, 2);
-						}
+    private static void placeIfItStays(World world, int x, int y, int z, Block plant, int meta) {
+        if (plant.canBlockStay(world, x, y, z)) world.setBlock(x, y, z, plant, meta, 3);
+    }
 
-						if (blockAtPos == Blocks.air) {
-							// Randomly choose what to place on top based on weighting percentages
-							int randomOption = rand.nextInt(
-									AZALEA_BUSH_WEIGHT + FLOWERING_AZALEA_WEIGHT + DOUBLE_TALL_GRASS_WEIGHT +
-											MOSS_CARPET_WEIGHT + TALL_GRASS_WEIGHT + AIR_WEIGHT
-							);
-
-							if (randomOption < AZALEA_BUSH_WEIGHT) {
-								if (ModBlocks.AZALEA.get().canBlockStay(world, i1, j1 + 1, k1)) {
-									world.setBlock(i1, j1 + 1, k1, ModBlocks.AZALEA.get(), 0, 2);
-								}
-							} else if (randomOption < AZALEA_BUSH_WEIGHT + FLOWERING_AZALEA_WEIGHT) {
-								if (ModBlocks.AZALEA.get().canBlockStay(world, i1, j1 + 1, k1)) {
-									world.setBlock(i1, j1 + 1, k1, ModBlocks.AZALEA.get(), 1, 2);
-								}
-							} else if (randomOption < AZALEA_BUSH_WEIGHT + FLOWERING_AZALEA_WEIGHT + DOUBLE_TALL_GRASS_WEIGHT) {
-								// Double Tall Grass
-								if (Blocks.double_plant.canBlockStay(world, i1, j1 + 1, k1)) {
-									Blocks.double_plant.func_149889_c(world, i1, j1 + 1, k1, 2, 2);
-								}
-							} else if (randomOption < AZALEA_BUSH_WEIGHT + FLOWERING_AZALEA_WEIGHT + DOUBLE_TALL_GRASS_WEIGHT + MOSS_CARPET_WEIGHT) {
-								// Place Moss Carpet
-								if (ModBlocks.MOSS_CARPET.get().canBlockStay(world, i1, j1 + 1, k1)) {
-									world.setBlock(i1, j1 + 1, k1, ModBlocks.MOSS_CARPET.get(), 0, 2);
-								}
-							} else if (randomOption < AZALEA_BUSH_WEIGHT + FLOWERING_AZALEA_WEIGHT + DOUBLE_TALL_GRASS_WEIGHT + MOSS_CARPET_WEIGHT + TALL_GRASS_WEIGHT) {
-								// Place Tall Grass
-								if (Blocks.tallgrass.canBlockStay(world, i1, j1 + 1, k1)) {
-									world.setBlock(i1, j1 + 1, k1, Blocks.tallgrass, 1, 3);
-								}
-							}
-						}
-					}
-					++l1;
-				} else {
-					++l;
-					break;
-				}
-			}
-		}
-	}
-
-	@Override
-	public boolean canSustainPlant(IBlockAccess world, int x, int y, int z, ForgeDirection direction, IPlantable plant) {
-		return Blocks.dirt.canSustainPlant(world, x, y, z, direction, plant);
-	}
+    @Override
+    public boolean canSustainPlant(IBlockAccess world, int x, int y, int z, ForgeDirection direction,
+        IPlantable plant) {
+        return Blocks.dirt.canSustainPlant(world, x, y, z, direction, plant);
+    }
 }

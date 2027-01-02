@@ -66,6 +66,9 @@ container.etfuturum.smoker=Smoker
 container.etfuturum.barrel=Barrel
 container.etfuturum.shulker_box=Shulker Box
 container.etfuturum.chest_boat=Boat with Chest
+sign.edit.back=Edit sign message (back)
+etfuturum.waila.sign.waxed=Waxed
+etfuturum.waila.sign.dyed=Dyed: %s
 
 item.record.pigstep.desc=Lena Raine - Pigstep
 item.record.otherside.desc=Lena Raine - otherside
@@ -75,8 +78,12 @@ item.record.creator.desc=Lena Raine - Creator
 item.record.tears.desc=Amos Roddy - Tears
 item.record.lava_chicken.desc=Hyper Potions - Lava Chicken
 item.record.5.desc=Samuel Åberg - 5
+item.record.bounce.desc=fingerspit - Bounce
+item.record.flurry.desc=Hyper Potions - Flurry
+item.record.relic.desc=Aaron Cherof - Relic
 
 gui.smithing.upgrade=Upgrade Gear
+etfuturum.gui.language_search=Search...
 gui.warn.continue=Continue...
 gui.warn.dismiss=Don't show me this again.
 gui.warn.notice=NOTICE:
@@ -129,6 +136,10 @@ subtitle.entity.player.hurt_sweet_berry_bush=Sweet Berry Bush hurts player
 subtitle.entity.fishing_bobber.throw=Casting out fishing line
 subtitle.entity.fishing_bobber.retrieve=Reeling in fishing line
 
+subtitle.entity.armor_stand.break=Block broken
+subtitle.entity.armor_stand.fall=Something falls
+subtitle.entity.armor_stand.hit=Block breaking
+subtitle.entity.armor_stand.place=Block placed
 subtitle.entity.item_frame.add_item=Item Frame filled
 subtitle.entity.item_frame.remove_item=Emptied Item Frame
 subtitle.entity.item_frame.rotate_item=Rotated framed item
@@ -176,6 +187,8 @@ subtitle.entity.fox.eat=Fox eats
 subtitle.entity.fox.hurt=Fox hurts
 subtitle.entity.fox.sniff=Fox sniffs
 subtitle.entity.fox.spit=Fox spits
+subtitle.entity.mooshroom.convert=Mooshroom transforms
+subtitle.entity.mooshroom.eat=Mooshroom eats
 
 subtitle.entity.boat.paddle_water=Paddles smack the water
 subtitle.entity.boat.paddle_land=Paddles hit the ground
@@ -283,6 +296,7 @@ subtitle.block.composter.empty=Composter emptied
 subtitle.block.enchantment_table.use=Enchanting Table used
 subtitle.block.smithing_table.use=Smithing Table used
 subtitle.block.sweet_berry_bush.pick_berries=Sweet Berries picked
+subtitle.block.cave_vines.pick_berries=Glow Berries picked
 subtitle.block.sponge.absorb=Sponge sucks up water
 
 subtitle.mob.hurt=%s takes damage

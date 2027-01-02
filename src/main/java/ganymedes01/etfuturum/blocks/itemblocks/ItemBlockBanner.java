@@ -1,14 +1,10 @@
 package ganymedes01.etfuturum.blocks.itemblocks;
 
-import ganymedes01.etfuturum.lib.EnumColor;
-import ganymedes01.etfuturum.recipes.ModRecipes;
-import ganymedes01.etfuturum.tileentities.TileEntityBanner;
-import ganymedes01.etfuturum.tileentities.TileEntityBanner.EnumBannerPattern;
+import java.util.List;
+
 import net.minecraft.block.Block;
-import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -17,140 +13,125 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 
-import java.util.List;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import ganymedes01.etfuturum.recipes.ModRecipes;
+import ganymedes01.etfuturum.tileentities.TileEntityBanner;
+import ganymedes01.etfuturum.tileentities.TileEntityBanner.EnumBannerPattern;
 
 public class ItemBlockBanner extends ItemBlock {
 
-	public ItemBlockBanner(Block block) {
-		super(block);
-		setMaxDamage(0);
-		setMaxStackSize(16);
-		setHasSubtypes(true);
-	}
+    public ItemBlockBanner(Block block) {
+        super(block);
+        setMaxStackSize(16);
+        setHasSubtypes(true);
+    }
 
-	@Override
-	public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
-		final Block block = world.getBlock(x, y, z);
-		if (block == Blocks.cauldron) {
-			final int meta = world.getBlockMetadata(x, y, z);
-			if (meta > 0) {
-				stack.setTagCompound(null);
-				world.setBlockMetadataWithNotify(x, y, z, meta - 1, 3);
-				return true;
-			}
-		}
+    /** Null if the stack has no such compound and should not get one. */
+    public static NBTTagCompound getSubTag(ItemStack stack, String key, boolean create) {
+        if (stack.hasTagCompound() && stack.getTagCompound()
+            .hasKey(key, 10)) {
+            return stack.getTagCompound()
+                .getCompoundTag(key);
+        }
+        if (!create) return null;
+        NBTTagCompound tag = new NBTTagCompound();
+        stack.setTagInfo(key, tag);
+        return tag;
+    }
 
-		if (side == 0) {
-			return false;
-		} else if (!block.getMaterial().isSolid()) {
-			return false;
-		} else {
-			switch (side) {
-				case 1:
-					y++;
-					break;
-				case 2:
-					z--;
-					break;
-				case 3:
-					z++;
-					break;
-				case 4:
-					x--;
-					break;
-				case 5:
-					x++;
-					break;
-			}
+    /** One banner like the given one, but with these patterns, and without data it does not need. */
+    public static ItemStack withPatterns(ItemStack banner, NBTTagList patterns) {
+        ItemStack result = banner.copy();
+        result.stackSize = 1;
+        result.setItemDamage(TileEntityBanner.getBaseColor(banner));
+        if (result.hasTagCompound()) {
+            result.getTagCompound()
+                .removeTag("BlockEntityTag");
+            if (result.getTagCompound()
+                .hasNoTags()) result.setTagCompound(null);
+        }
+        if (patterns.tagCount() > 0) getSubTag(result, "BlockEntityTag", true).setTag("Patterns", patterns);
+        return result;
+    }
 
-			if (!player.canPlayerEdit(x, y, z, side, stack)) {
-				return false;
-			} else if (!field_150939_a/*blockInstance*/.canPlaceBlockAt(world, x, y, z)) {
-				return false;
-			} else {
-				if (side == 1) {
-					int meta = MathHelper.floor_double((player.rotationYaw + 180.0F) * 16.0F / 360.0F + 0.5D) & 15;
-					world.setBlock(x, y, z, field_150939_a/*blockInstance*/, meta, 3);
-				} else {
-					world.setBlock(x, y, z, field_150939_a/*blockInstance*/, side, 3);
-				}
+    @Override
+    public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side,
+        float hitX, float hitY, float hitZ) {
+        int water = world.getBlockMetadata(x, y, z);
+        if (world.getBlock(x, y, z) == Blocks.cauldron && water > 0
+            && !player.isSneaking()
+            && TileEntityBanner.getPatterns(stack) > 0) {
+            if (!world.isRemote) {
+                wash(stack, player);
+                Blocks.cauldron.func_150024_a(world, x, y, z, water - 1);
+            }
+            return true;
+        }
+        side = getPlacingSide(world, x, y, z, side);
+        return super.onItemUse(stack, player, world, x, y, z, side, hitX, hitY, hitZ);
+    }
 
-				world.playSoundEffect((float) x + 0.5F, (float) y + 0.5F, (float) z + 0.5F, field_150939_a/*blockInstance*/.stepSound.func_150496_b()/*getPlaceSound*/, (field_150939_a/*blockInstance*/.stepSound.getVolume() + 1.0F) / 2.0F, field_150939_a/*blockInstance*/.stepSound.getPitch() * 0.8F);
-				stack.stackSize--;
+    /** Takes the last pattern off one banner of the stack. */
+    private static void wash(ItemStack stack, EntityPlayer player) {
+        NBTTagList patterns = (NBTTagList) TileEntityBanner.getPatternList(stack)
+            .copy();
+        patterns.removeTag(patterns.tagCount() - 1);
+        ItemStack washed = withPatterns(stack, patterns);
 
-				TileEntityBanner banner = (TileEntityBanner) world.getTileEntity(x, y, z);
-				if (banner != null) {
-					banner.isStanding = side == 1;
-					banner.setItemValues(stack);
-				}
-				return true;
-			}
-		}
-	}
+        if (!player.capabilities.isCreativeMode) stack.stackSize--;
+        if (stack.stackSize == 0) {
+            player.inventory.setInventorySlotContents(player.inventory.currentItem, washed);
+        } else if (!player.inventory.addItemStackToInventory(washed)) {
+            player.dropPlayerItemWithRandomChoice(washed, false);
+        }
+        // After a right click the server only updates the slot in hand by itself
+        player.inventoryContainer.detectAndSendChanges();
+    }
 
-	@Override
-	public String getItemStackDisplayName(ItemStack stack) {
-		return StatCollector.translateToLocal("item.banner." + ModRecipes.dye_names[getBaseColor(stack).getDamage()] + ".name");
-	}
+    /** A banner that takes the place of the clicked block, like grass, stands, no matter which side was clicked. */
+    private static int getPlacingSide(World world, int x, int y, int z, int side) {
+        return world.getBlock(x, y, z)
+            .isReplaceable(world, x, y, z) ? 1 : side;
+    }
 
-	@Override
-	public void addInformation(ItemStack stack, EntityPlayer playerIn, List<String> tooltip, boolean advanced) {
-		NBTTagCompound nbttagcompound = getSubTag(stack, "BlockEntityTag", false);
+    /** Asked by the client before it sends the click to the server. */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean func_150936_a(World world, int x, int y, int z, int side, EntityPlayer player, ItemStack stack) {
+        return super.func_150936_a(world, x, y, z, getPlacingSide(world, x, y, z, side), player, stack);
+    }
 
-		if (nbttagcompound != null && nbttagcompound.hasKey("Patterns")) {
-			NBTTagList nbttaglist = nbttagcompound.getTagList("Patterns", 10);
+    @Override
+    public boolean placeBlockAt(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side,
+        float hitX, float hitY, float hitZ, int meta) {
+        boolean standing = side == 1;
+        // Like a sign, facing the player in 16 steps or away from the wall
+        meta = standing ? MathHelper.floor_double((player.rotationYaw + 180) * 16 / 360 + 0.5) & 15 : side;
+        if (!super.placeBlockAt(stack, player, world, x, y, z, side, hitX, hitY, hitZ, meta)) return false;
 
-			for (int i = 0; i < nbttaglist.tagCount() && i < 6; i++) {
-				NBTTagCompound nbt = nbttaglist.getCompoundTagAt(i);
-				EnumColor color = EnumColor.fromDamage(nbt.getInteger("Color"));
-				EnumBannerPattern pattern = EnumBannerPattern.getPatternByID(nbt.getString("Pattern"));
+        if (world.getTileEntity(x, y, z) instanceof TileEntityBanner banner) {
+            banner.isStanding = standing;
+            banner.setItemValues(stack.copy());
+        }
+        return true;
+    }
 
-				if (pattern != null) {
-					tooltip.add(StatCollector.translateToLocal("item.banner." + pattern.getPatternName() + "." + ModRecipes.dye_names[color.getDamage()]));
-				}
-			}
-		}
-	}
+    @Override
+    public String getUnlocalizedName(ItemStack stack) {
+        return "item.banner." + ModRecipes.dye_names[TileEntityBanner.getBaseColor(stack)];
+    }
 
-	@Override
-	public int getColorFromItemStack(ItemStack stack, int renderPass) {
-		if (renderPass == 0) {
-			return 0xFFFFFF;
-		}
-		EnumColor EnumColour = getBaseColor(stack);
-		return EnumColour.getRGB();
-	}
-
-	@Override
-	public void getSubItems(Item item, CreativeTabs tab, List<ItemStack> subItems) {
-		for (int i = 0; i < 16; i++) {
-			subItems.add(new ItemStack(item, 1, i));
-		}
-	}
-
-	private EnumColor getBaseColor(ItemStack stack) {
-		NBTTagCompound nbttagcompound = getSubTag(stack, "BlockEntityTag", false);
-		EnumColor color;
-
-		if (nbttagcompound != null && nbttagcompound.hasKey("Base")) {
-			color = EnumColor.fromDamage(nbttagcompound.getInteger("Base"));
-		} else {
-			color = EnumColor.fromDamage(stack.getItemDamage());
-		}
-
-		return color;
-	}
-
-	public static NBTTagCompound getSubTag(ItemStack stack, String key, boolean create) {
-		if (stack.stackTagCompound != null && stack.stackTagCompound.hasKey(key, 10)) {
-			return stack.stackTagCompound.getCompoundTag(key);
-		} else if (create) {
-			NBTTagCompound nbttagcompound = new NBTTagCompound();
-			stack.setTagInfo(key, nbttagcompound);
-			return nbttagcompound;
-		} else {
-			return null;
-		}
-	}
-
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void addInformation(ItemStack stack, EntityPlayer player, List<String> tooltip, boolean advanced) {
+        NBTTagList patterns = TileEntityBanner.getPatternList(stack);
+        for (int i = 0; i < Math.min(patterns.tagCount(), TileEntityBanner.MAX_PATTERNS); i++) {
+            NBTTagCompound layer = patterns.getCompoundTagAt(i);
+            EnumBannerPattern pattern = EnumBannerPattern.getPatternByID(layer.getString("Pattern"));
+            if (pattern == null) continue;
+            String color = ModRecipes.dye_names[layer.getInteger("Color") & 15];
+            tooltip.add(StatCollector.translateToLocal("item.banner." + pattern.getPatternName() + "." + color));
+        }
+    }
 }

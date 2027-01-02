@@ -1,51 +1,58 @@
 package ganymedes01.etfuturum.client.particle;
 
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 
+/** A petal that falls from cherry leaves, drifts to one side and turns. */
 public class CherryLeafFX extends EtFuturumFXParticle {
 
-	private final float randomFloat;
-	private float rotSpeed;
-	private final float spinAcceleration;
-	protected float roll;
-	protected float oRoll;
+    private static final int LIFETIME = 300;
 
-	public CherryLeafFX(World world, double x, double y, double z) {
-		super(world, x, y, z, 0, 0, 0, 300, particleRand.nextBoolean() ? 0.5F : 0.75F, 0xFFFFFFFF,
-				"textures/particle/cherry_" + particleRand.nextInt(12) + ".png", 1);
-		randomFloat = rand.nextFloat();
-		this.rotSpeed = (float) Math.toRadians(this.rand.nextBoolean() ? -30.0D : 30.0D);
-		this.spinAcceleration = (float) Math.toRadians(this.rand.nextBoolean() ? -5.0D : 5.0D);
-		this.particleGravity = 7.5E-4F;
-//		this.friction = 1.0F;
-		noClip = false;
-	}
+    /** Radians from +x towards +z. */
+    private final double driftDirection = Math.toRadians(particleRand.nextDouble() * 60);
+    private double driftSpeed;
+    private double fallSpeed;
+    /** Radians per tick. */
+    private double spin = randomSign() * Math.toRadians(1.5);
+    private final double spinChange = randomSign() * Math.toRadians(0.0125);
 
-	@Override
-	protected ResourceLocation[] loadTextures(World world, double x, double y, double z, ResourceLocation texture) {
-		return new ResourceLocation[]{texture};
-	}
+    public CherryLeafFX(World world, double x, double y, double z) {
+        super(
+            world,
+            x,
+            y,
+            z,
+            0,
+            0,
+            0,
+            LIFETIME,
+            particleRand.nextBoolean() ? 0.5F : 0.75F,
+            0xFFFFFFFF,
+            "textures/particle/cherry_" + particleRand.nextInt(12) + ".png",
+            1);
+        noClip = false;
+        setSize(particleScale * 0.1F, particleScale * 0.1F);
+        yOffset = height / 2;
+        // setSize only moves two sides of the box, so put it around the petal again
+        setPosition(x, y, z);
+    }
 
-	@Override
-	public void onUpdate() {
+    private static int randomSign() {
+        return particleRand.nextBoolean() ? 1 : -1;
+    }
 
-		float f = (float) (300 - this.particleMaxAge);
-		float f1 = Math.min(f / 300.0F, 1.0F);
-		double d0 = Math.cos(Math.toRadians(randomFloat * 60.0F)) * 2.0D * Math.pow(f1, 1.25D);
-		double d1 = Math.sin(Math.toRadians(randomFloat * 60.0F)) * 2.0D * Math.pow(f1, 1.25D);
-		this.motionX += d0 * (double) 0.0025F;
-		this.motionZ += d1 * (double) 0.0025F;
-		this.motionY -= this.particleGravity;
-//		this.moveEntity(motionX, motionY, motionZ);
-		this.rotSpeed += this.spinAcceleration / 20.0F;
-		this.oRoll = this.roll;
-		this.roll += this.rotSpeed / 20.0F;
-		particleAngle = roll;
+    @Override
+    public void onUpdate() {
+        // The speed is set again every tick, so the drag that vanilla adds has no effect
+        driftSpeed += 0.005 * Math.pow((particleAge + 1D) / LIFETIME, 1.25);
+        fallSpeed += 0.00075;
+        motionX = driftSpeed * Math.cos(driftDirection);
+        motionY = -fallSpeed;
+        motionZ = driftSpeed * Math.sin(driftDirection);
+        super.onUpdate();
 
-		if (this.onGround || this.particleAge > 299 && (motionX == 0.0D || motionZ == 0.0D)) {
-			this.setDead();
-		}
-		super.onUpdate();
-	}
+        particleAngle += spin;
+        spin += spinChange;
+
+        if (onGround || isCollidedHorizontally) setDead();
+    }
 }

@@ -2,187 +2,99 @@ package ganymedes01.etfuturum.client.renderer.item;
 
 import net.minecraft.block.BlockBed;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.IconFlipped;
+import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.Direction;
 import net.minecraft.util.IIcon;
-import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.IItemRenderer;
+
 import org.lwjgl.opengl.GL11;
 
-/**
- * @author TheMasterCaver
- * Ported by Roadhgo360 and Venn
- * Thanks to Venn for helping me fix this bed model to work as an IItemRenderer
- */
+/** Draws a bed item as the whole bed, two blocks long with the head to the north. */
 public class Item3DBedRenderer implements IItemRenderer {
 
-	private final BlockBed bed;
+    private static final int HEAD_META = 10;
+    private static final int FOOT_META = 2;
 
-	public Item3DBedRenderer(BlockBed block) {
-		bed = block;
-	}
+    private final BlockBed bed;
+    private final RenderBlocks renderer = new RenderBlocks();
 
-	@Override
-	public boolean handleRenderType(ItemStack item, ItemRenderType type) {
-		return type != ItemRenderType.FIRST_PERSON_MAP;
-	}
+    public Item3DBedRenderer(BlockBed bed) {
+        this.bed = bed;
+        renderer.uvRotateTop = 1;
+    }
 
-	@Override
-	public boolean shouldUseRenderHelper(ItemRenderType type, ItemStack item, ItemRendererHelper helper) {
-		return helper != ItemRendererHelper.BLOCK_3D || type == ItemRenderType.EQUIPPED;
-	}
+    @Override
+    public boolean handleRenderType(ItemStack item, ItemRenderType type) {
+        return type != ItemRenderType.FIRST_PERSON_MAP;
+    }
 
-	@Override
-	public void renderItem(ItemRenderType type, ItemStack item, Object... data) {
-		if (type == ItemRenderType.INVENTORY) {
-			GL11.glEnable(GL11.GL_ALPHA_TEST);
-		}
-		renderBed(type);
-		if (type == ItemRenderType.INVENTORY) {
-			GL11.glDisable(GL11.GL_ALPHA_TEST);
-		}
-	}
+    @Override
+    public boolean shouldUseRenderHelper(ItemRenderType type, ItemStack item, ItemRendererHelper helper) {
+        return helper != ItemRendererHelper.BLOCK_3D || type == ItemRenderType.EQUIPPED;
+    }
 
-	private void renderBed(ItemRenderType type) {
-		TextureManager tm = Minecraft.getMinecraft().getTextureManager();
-		ResourceLocation rl = tm.getResourceLocation(0);
-		tm.bindTexture(rl);
+    @Override
+    public void renderItem(ItemRenderType type, ItemStack item, Object... data) {
+        GL11.glPushMatrix();
+        switch (type) {
+            case INVENTORY:
+                GL11.glRotatef(20, 0, 1, 0);
+                GL11.glEnable(GL11.GL_ALPHA_TEST);
+                drawBed(0.8F, -0.02F, 0.24F, 0.05F);
+                GL11.glDisable(GL11.GL_ALPHA_TEST);
+                break;
+            case ENTITY:
+                GL11.glScalef(0.5F, 0.5F, 0.5F);
+                drawBed(0.7F, -0.35F, 0, -0.7F);
+                break;
+            case EQUIPPED:
+                drawBed(0.7F, 0, 0, -0.5F);
+                break;
+            default:
+                drawBed(0.7F, 0, 0.5F, 0);
+                break;
+        }
+        GL11.glPopMatrix();
+    }
 
-		Tessellator tessellator = Tessellator.instance;
-//      boolean useInventoryTint = renderer.useInventoryTint;
-		tessellator.startDrawingQuads();
+    private void drawBed(float blockSize, float x, float y, float z) {
+        GL11.glTranslatef(x, y, z);
+        GL11.glScalef(blockSize, blockSize, blockSize);
+        Minecraft.getMinecraft()
+            .getTextureManager()
+            .bindTexture(TextureMap.locationBlocksTexture);
 
-		int meta = 10;   // head facing north, foot is to the south
-		float xOffset;
-		float yOffset;
-		float zOffset;
-		float scale;
+        Tessellator tessellator = Tessellator.instance;
+        tessellator.startDrawingQuads();
+        tessellator.setColorOpaque_F(1, 1, 1);
+        drawHalf(tessellator, HEAD_META, 0);
+        tessellator.setNormal(0, 0, -1);
+        renderer.renderFaceZNeg(bed, 0, 0, 0, bed.getIcon(2, HEAD_META));
+        drawHalf(tessellator, FOOT_META, 1);
+        tessellator.setNormal(0, 0, 1);
+        renderer.renderFaceZPos(bed, 0, 0, 1, bed.getIcon(3, FOOT_META));
+        tessellator.draw();
+    }
 
-		switch (type) {
-			case ENTITY:
-				// Rendered as a dropped item
-				GL11.glScalef(0.5F, 0.5F, 0.5F);
-				xOffset = -0.35F;
-				yOffset = 0F;
-				zOffset = -0.7F;
-				scale = 0.7F;
-				break;
-			case EQUIPPED:
-				// Rendered in 3rd person
-				xOffset = 0.0F;
-				yOffset = 0.0F;
-				zOffset = -0.5F;
-				scale = 0.7F;
-				break;
-			case EQUIPPED_FIRST_PERSON:
-				// Rendered in first person
-				xOffset = 0F;
-				yOffset = .5F;
-				zOffset = 0F;
-				scale = 0.7F;
-				break;
-			default:
-			case INVENTORY:
-				GL11.glRotatef(20.0F, 0.0F, 1.0F, 0.0F);
-				xOffset = -0.02F;
-				yOffset = 0.24F;
-				zOffset = 0.05F;
-				scale = 0.8F;
-				break;
-		}
+    /** Everything but the short end. */
+    private void drawHalf(Tessellator tessellator, int meta, int z) {
+        renderer.setRenderBounds(0, 3 / 16D, 0, 1, 9 / 16D, 1);
+        tessellator.setNormal(0, -1, 0);
+        renderer.renderFaceYNeg(bed, 0, 0, z, bed.getIcon(0, meta));
+        tessellator.setNormal(0, 1, 0);
+        renderer.renderFaceYPos(bed, 0, 0, z, mirror(bed.getIcon(1, meta)));
 
-		float minX = xOffset;
-		float minZ = zOffset;
-		float maxX = minX + scale;
-		float maxZ = minZ + scale;
+        renderer.setRenderBounds(0, 0, 0, 1, 1, 1);
+        tessellator.setNormal(-1, 0, 0);
+        renderer.renderFaceXNeg(bed, 0, 0, z, mirror(bed.getIcon(4, meta)));
+        tessellator.setNormal(1, 0, 0);
+        renderer.renderFaceXPos(bed, 0, 0, z, bed.getIcon(5, meta));
+    }
 
-		// Renders head first, then foot
-		for (int i = 0; i < 2; ++i) {
-			float minY = yOffset + 0.1875F * scale;
-			float maxY = yOffset + 0.5625F * scale;
-			IIcon icon = bed.getIcon(0, meta);
-			float minU = icon.getMinU();
-			float maxU = icon.getMaxU();
-			float minV = icon.getMinV();
-			float maxV = icon.getMaxV();
-			tessellator.setNormal(0.0F, -1.0F, 0.0F);
-			tessellator.addVertexWithUV(minX, minY, maxZ, minU, maxV);
-			tessellator.addVertexWithUV(minX, minY, minZ, minU, minV);
-			tessellator.addVertexWithUV(maxX, minY, minZ, maxU, minV);
-			tessellator.addVertexWithUV(maxX, minY, maxZ, maxU, maxV);
-			icon = bed.getIcon(1, meta);
-			minU = icon.getMinU();
-			maxU = icon.getMaxU();
-			minV = icon.getMinV();
-			maxV = icon.getMaxV();
-			tessellator.setNormal(0.0F, 1.0F, 0.0F);
-			tessellator.addVertexWithUV(maxX, maxY, maxZ, minU, minV);
-			tessellator.addVertexWithUV(maxX, maxY, minZ, maxU, minV);
-			tessellator.addVertexWithUV(minX, maxY, minZ, maxU, maxV);
-			tessellator.addVertexWithUV(minX, maxY, maxZ, minU, maxV);
-			int var49 = (i == 0 ? Direction.directionToFacing[Direction.rotateOpposite[2]] : Direction.directionToFacing[2]);
-			minY = yOffset;
-			maxY = yOffset + scale;
-
-			if (var49 != 2) {
-				icon = bed.getIcon(2, meta);
-				minU = icon.getMinU();
-				maxU = icon.getMaxU();
-				minV = icon.getMinV();
-				maxV = icon.getMaxV();
-				tessellator.setNormal(0.0F, 0.0F, -1.0F);
-				tessellator.addVertexWithUV(minX, maxY, minZ, maxU, minV);
-				tessellator.addVertexWithUV(maxX, maxY, minZ, minU, minV);
-				tessellator.addVertexWithUV(maxX, minY, minZ, minU, maxV);
-				tessellator.addVertexWithUV(minX, minY, minZ, maxU, maxV);
-			}
-
-			if (var49 != 3) {
-				icon = bed.getIcon(3, meta);
-				minU = icon.getMinU();
-				maxU = icon.getMaxU();
-				minV = icon.getMinV();
-				maxV = icon.getMaxV();
-				tessellator.setNormal(0.0F, 0.0F, 1.0F);
-				tessellator.addVertexWithUV(minX, maxY, maxZ, minU, minV);
-				tessellator.addVertexWithUV(minX, minY, maxZ, minU, maxV);
-				tessellator.addVertexWithUV(maxX, minY, maxZ, maxU, maxV);
-				tessellator.addVertexWithUV(maxX, maxY, maxZ, maxU, minV);
-			}
-
-			if (var49 != 4) {
-				icon = bed.getIcon(4, meta);
-				minU = icon.getMaxU();
-				maxU = icon.getMinU();
-				minV = icon.getMinV();
-				maxV = icon.getMaxV();
-				tessellator.setNormal(-1.0F, 0.0F, 0.0F);
-				tessellator.addVertexWithUV(minX, maxY, maxZ, maxU, minV);
-				tessellator.addVertexWithUV(minX, maxY, minZ, minU, minV);
-				tessellator.addVertexWithUV(minX, minY, minZ, minU, maxV);
-				tessellator.addVertexWithUV(minX, minY, maxZ, maxU, maxV);
-			}
-
-			if (var49 != 5) {
-				icon = bed.getIcon(5, meta);
-				minU = icon.getMinU();
-				maxU = icon.getMaxU();
-				minV = icon.getMinV();
-				maxV = icon.getMaxV();
-				tessellator.setNormal(1.0F, 0.0F, 0.0F);
-				tessellator.addVertexWithUV(maxX, minY, maxZ, minU, maxV);
-				tessellator.addVertexWithUV(maxX, minY, minZ, maxU, maxV);
-				tessellator.addVertexWithUV(maxX, maxY, minZ, maxU, minV);
-				tessellator.addVertexWithUV(maxX, maxY, maxZ, minU, minV);
-			}
-
-			meta -= 8;
-			minZ += scale;
-			maxZ += scale;
-		}
-
-		tessellator.draw();
-	}
+    private static IIcon mirror(IIcon icon) {
+        return new IconFlipped(icon, true, false);
+    }
 }

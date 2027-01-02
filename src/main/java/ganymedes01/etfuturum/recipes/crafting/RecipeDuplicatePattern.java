@@ -1,81 +1,54 @@
 package ganymedes01.etfuturum.recipes.crafting;
 
-import ganymedes01.etfuturum.ModBlocks;
-import ganymedes01.etfuturum.tileentities.TileEntityBanner;
 import net.minecraft.inventory.InventoryCrafting;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.world.World;
 
+import ganymedes01.etfuturum.blocks.itemblocks.ItemBlockBanner;
+import ganymedes01.etfuturum.tileentities.TileEntityBanner;
+
+/** A banner with patterns and a plain one of the same color make two with patterns. */
 public class RecipeDuplicatePattern implements IRecipe {
 
-	@Override
-	public boolean matches(InventoryCrafting grid, World world) {
-		ItemStack itemstack = null;
-		ItemStack itemstack1 = null;
+    @Override
+    public boolean matches(InventoryCrafting grid, World world) {
+        return getCraftingResult(grid) != null;
+    }
 
-		for (int i = 0; i < grid.getSizeInventory(); i++) {
-			ItemStack slot = grid.getStackInSlot(i);
+    @Override
+    public ItemStack getCraftingResult(InventoryCrafting grid) {
+        ItemStack patterned = null;
+        ItemStack plain = null;
+        for (int i = 0; i < grid.getSizeInventory(); i++) {
+            ItemStack stack = grid.getStackInSlot(i);
+            if (stack == null) continue;
+            if (!(stack.getItem() instanceof ItemBlockBanner)) return null;
+            if (TileEntityBanner.getPatterns(stack) > 0) {
+                if (patterned != null) return null;
+                patterned = stack;
+            } else {
+                if (plain != null) return null;
+                plain = stack;
+            }
+        }
+        if (patterned == null || plain == null
+            || TileEntityBanner.getPatterns(patterned) > TileEntityBanner.MAX_PATTERNS
+            || TileEntityBanner.getBaseColor(patterned) != TileEntityBanner.getBaseColor(plain)) return null;
 
-			if (slot != null) {
-				if (slot.getItem() != Item.getItemFromBlock(ModBlocks.BANNER.get()))
-					return false;
+        ItemStack result = patterned.copy();
+        result.stackSize = 2;
+        return result;
+    }
 
-				if (itemstack != null && itemstack1 != null)
-					return false;
+    @Override
+    public int getRecipeSize() {
+        return 2;
+    }
 
-				int colour = TileEntityBanner.getBaseColor(slot);
-				boolean flag = TileEntityBanner.getPatterns(slot) > 0;
-
-				if (itemstack != null) {
-					if (flag)
-						return false;
-
-					if (colour != TileEntityBanner.getBaseColor(itemstack))
-						return false;
-
-					itemstack1 = slot;
-				} else if (itemstack1 != null) {
-					if (!flag)
-						return false;
-
-					if (colour != TileEntityBanner.getBaseColor(itemstack1))
-						return false;
-
-					itemstack = slot;
-				} else if (flag)
-					itemstack = slot;
-				else
-					itemstack1 = slot;
-			}
-		}
-
-		return itemstack != null && itemstack1 != null;
-	}
-
-	@Override
-	public ItemStack getCraftingResult(InventoryCrafting grid) {
-		for (int i = 0; i < grid.getSizeInventory(); i++) {
-			ItemStack slot = grid.getStackInSlot(i);
-
-			if (slot != null && TileEntityBanner.getPatterns(slot) > 0) {
-				ItemStack copy = slot.copy();
-				copy.stackSize = 2;
-				return copy;
-			}
-		}
-
-		return null;
-	}
-
-	@Override
-	public int getRecipeSize() {
-		return 2;
-	}
-
-	@Override
-	public ItemStack getRecipeOutput() {
-		return null;
-	}
+    /** Depends on the grid. */
+    @Override
+    public ItemStack getRecipeOutput() {
+        return null;
+    }
 }

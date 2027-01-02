@@ -9,7 +9,7 @@ public class LoadingScreenSnapshot {
     private final LoadingScreenChunkSnapshot chunkSnapshot;
 
     public LoadingScreenSnapshot(String title, String subtitle, float progress, boolean done,
-                                 LoadingScreenChunkSnapshot chunkSnapshot) {
+        LoadingScreenChunkSnapshot chunkSnapshot) {
         this.title = title;
         this.subtitle = subtitle;
         this.progress = progress;

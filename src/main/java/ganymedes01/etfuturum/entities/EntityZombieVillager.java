@@ -1,111 +1,104 @@
 package ganymedes01.etfuturum.entities;
 
-import ganymedes01.etfuturum.lib.Reference;
 import net.minecraft.block.Block;
-import net.minecraft.entity.IEntityLivingData;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.potion.Potion;
-import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
+import ganymedes01.etfuturum.lib.Reference;
+
 public class EntityZombieVillager extends EntityZombie {
 
-	public EntityZombieVillager(World world) {
-		super(world);
-	}
+    private static final String SOUND = Reference.MCAssetVer + ":entity.zombie_villager.";
+    private static final int WATCHER_TYPE = 15;
+    /** Vanilla's five professions, and 5 for none. Mods add higher ones. */
+    private static final int TYPES = 6;
 
-	public int getType() {
-		return getDataWatcher().getWatchableObjectInt(15);
-	}
+    public EntityZombieVillager(World world) {
+        super(world);
+    }
 
-	public void setType(int type) {
-		getDataWatcher().updateObject(15, type);
-	}
+    /** One that rises when a zombie kills this villager. Vanilla does the rest, see MixinEntityZombie. */
+    public EntityZombieVillager(EntityVillager villager) {
+        this(villager.worldObj);
+        setType(villager.getProfession());
+        copyNameAndPersistence(villager, this);
+    }
 
-	@Override
-	protected void entityInit() {
-		super.entityInit();
-		getDataWatcher().addObject(15, 0);
-	}
+    @Override
+    protected void entityInit() {
+        super.entityInit();
+        dataWatcher.addObject(WATCHER_TYPE, rand.nextInt(TYPES));
+    }
 
-	@Override
-	public boolean isVillager() {
-		return true;
-	}
+    /** The number of its profession. */
+    public int getType() {
+        return dataWatcher.getWatchableObjectInt(WATCHER_TYPE);
+    }
 
-	@Override
-	public void setChild(boolean isChild) {
-	}
+    public void setType(int type) {
+        dataWatcher.updateObject(WATCHER_TYPE, type);
+    }
 
-	@Override
-	public boolean isChild() {
-		return false;
-	}
+    @Override
+    public boolean isVillager() {
+        return true;
+    }
 
-	@Override
-	protected void convertToVillager() {
-		EntityVillager villager = new EntityVillager(worldObj);
-		villager.copyLocationAndAnglesFrom(this);
-		villager.onSpawnWithEgg(null);
-		villager.setLookingForHome();
-		villager.setProfession(getType());
+    /** Called just before the cured villager joins the world. */
+    public void onCured(EntityVillager villager) {
+        villager.setProfession(getType());
+        copyNameAndPersistence(this, villager);
+        // Without a killer this only drops what it had picked up
+        dropEquipment(false, 0);
+    }
 
-		if (isChild())
-			villager.setGrowingAge(-24000);
+    private static void copyNameAndPersistence(EntityLiving from, EntityLiving to) {
+        to.setCustomNameTag(from.getCustomNameTag());
+        to.setAlwaysRenderNameTag(from.getAlwaysRenderNameTag());
+        to.persistenceRequired = from.persistenceRequired;
+    }
 
-		worldObj.removeEntity(this);
-		worldObj.spawnEntityInWorld(villager);
-		villager.addPotionEffect(new PotionEffect(Potion.confusion.id, 200, 0));
-		worldObj.playAuxSFXAtEntity(null, 1017, (int) posX, (int) posY, (int) posZ, 0);
-	}
+    @Override
+    public void writeEntityToNBT(NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        tag.setInteger("VillagerType", getType());
+    }
 
-	@Override
-	public void writeEntityToNBT(NBTTagCompound nbt) {
-		super.writeEntityToNBT(nbt);
-		nbt.setInteger("VillagerType", getType());
-	}
+    @Override
+    public void readEntityFromNBT(NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        // Vanilla's zombie villagers have none, they keep the random one
+        if (tag.hasKey("VillagerType", 99)) setType(tag.getInteger("VillagerType"));
+    }
 
-	@Override
-	public void readEntityFromNBT(NBTTagCompound nbt) {
-		super.readEntityFromNBT(nbt);
-		setType(nbt.getInteger("VillagerType"));
-	}
+    @Override
+    protected String getLivingSound() {
+        return SOUND + "ambient";
+    }
 
-	@Override
-	public IEntityLivingData onSpawnWithEgg(IEntityLivingData data) {
-		setType(worldObj.rand.nextInt(6));
-		return super.onSpawnWithEgg(data);
-	}
+    @Override
+    protected String getHurtSound() {
+        return SOUND + "hurt";
+    }
 
-	@Override
-	protected String getLivingSound() {
-		return Reference.MCAssetVer + ":entity.zombie_villager.ambient";
-	}
+    @Override
+    protected String getDeathSound() {
+        return SOUND + "death";
+    }
 
-	@Override
-	protected String getHurtSound() {
-		return Reference.MCAssetVer + ":entity.zombie_villager.hurt";
-	}
+    /** Step sound */
+    @Override
+    protected void func_145780_a(int x, int y, int z, Block block) {
+        playSound(SOUND + "step", 0.15F, 1F);
+    }
 
-	@Override
-	protected String getDeathSound() {
-		return Reference.MCAssetVer + ":entity.zombie_villager.death";
-	}
-
-	/**
-	 * MCP name: {@code playStepSound}
-	 */
-	@Override
-	protected void func_145780_a(int x, int y, int z, Block blockIn) {
-		this.playSound(Reference.MCAssetVer + ":entity.zombie_villager.step", 0.15F, 1.0F);
-	}
-
-	@Override
-	public ItemStack getPickedResult(MovingObjectPosition target) {
-		return ModEntityList.getEggFromEntity(this);
-	}
+    @Override
+    public ItemStack getPickedResult(MovingObjectPosition target) {
+        return ModEntityList.getEggFromEntity(this);
+    }
 }

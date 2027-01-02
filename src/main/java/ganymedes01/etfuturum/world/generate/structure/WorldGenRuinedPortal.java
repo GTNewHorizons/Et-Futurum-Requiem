@@ -1,12 +1,9 @@
 package ganymedes01.etfuturum.world.generate.structure;
 
-import ganymedes01.etfuturum.ModBlocks;
-import ganymedes01.etfuturum.blocks.BlockBubbleColumn;
-import ganymedes01.etfuturum.core.utils.helpers.BlockPos;
-import ganymedes01.etfuturum.core.utils.structurenbt.BlockStateContainer;
-import ganymedes01.etfuturum.core.utils.structurenbt.EFRBlockStateConverter;
-import ganymedes01.etfuturum.core.utils.structurenbt.NBTStructure;
-import ganymedes01.etfuturum.world.EtFuturumWorldListener;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
@@ -19,9 +16,13 @@ import net.minecraftforge.common.BiomeDictionary.Type;
 import net.minecraftforge.common.ChestGenHooks;
 import net.minecraftforge.common.util.ForgeDirection;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
+import ganymedes01.etfuturum.ModBlocks;
+import ganymedes01.etfuturum.blocks.BlockBubbleColumn;
+import ganymedes01.etfuturum.core.utils.helpers.BlockPos;
+import ganymedes01.etfuturum.core.utils.structurenbt.BlockStateContainer;
+import ganymedes01.etfuturum.core.utils.structurenbt.EFRBlockStateConverter;
+import ganymedes01.etfuturum.core.utils.structurenbt.NBTStructure;
+import ganymedes01.etfuturum.world.EtFuturumWorldListener;
 
 /**
  * Overworld ruined portals. Setups, probabilities and structures come from the 1.21.1 data pack
@@ -39,7 +40,8 @@ public class WorldGenRuinedPortal extends WorldGenerator {
     private static final int MAX_TERRAIN_DROP = 3;
     private static final float COLD_TEMPERATURE = 0.15F;
     // Chance to place netherrack by distance (Manhattan) from the portal center
-    private static final float[] SPREAD_PROBABILITY = {1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 0.9F, 0.9F, 0.8F, 0.7F, 0.6F, 0.4F, 0.2F};
+    private static final float[] SPREAD_PROBABILITY = { 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 0.9F, 0.9F, 0.8F,
+        0.7F, 0.6F, 0.4F, 0.2F };
 
     private final List<PortalStructure> portals = new ArrayList<>();
     private final List<PortalStructure> giantPortals = new ArrayList<>();
@@ -89,7 +91,20 @@ public class WorldGenRuinedPortal extends WorldGenerator {
         if (!hasGroundSupport(world, placeY, minX, maxX, minZ, maxZ, oceanFloor)) return false;
 
         boolean cold = setup.canBeCold && biome.getFloatTemperature(x, placeY, z) < COLD_TEMPERATURE;
-        Build build = new Build(world, rand, setup, airPocket, cold, x, z, minX, placeY, minZ, maxX, placeY + size.getY() - 1, maxZ);
+        Build build = new Build(
+            world,
+            rand,
+            setup,
+            airPocket,
+            cold,
+            x,
+            z,
+            minX,
+            placeY,
+            minZ,
+            maxX,
+            placeY + size.getY() - 1,
+            maxZ);
 
         structure.build = build;
         try {
@@ -131,7 +146,8 @@ public class WorldGenRuinedPortal extends WorldGenerator {
      * Picks the Y of the portal's bottom layer. Starts from the placement-specific height and moves down
      * until at least three of the four footprint corners rest on the ground.
      */
-    private static int findSuitableY(World world, Random rand, Placement placement, int height, int ySpan, int minX, int maxX, int minZ, int maxZ) {
+    private static int findSuitableY(World world, Random rand, Placement placement, int height, int ySpan, int minX,
+        int maxX, int minZ, int maxZ) {
         int y;
         switch (placement) {
             case IN_MOUNTAIN:
@@ -167,8 +183,12 @@ public class WorldGenRuinedPortal extends WorldGenerator {
     private static boolean isGround(World world, int x, int y, int z, boolean oceanFloor) {
         Block block = world.getBlock(x, y, z);
         if (block.isAir(world, x, y, z) || block.isLeaves(world, x, y, z) || block.isWood(world, x, y, z)) return false;
-        if (block.getMaterial().isLiquid()) return !oceanFloor;
-        return block.getMaterial().blocksMovement() && !block.getMaterial().isReplaceable();
+        if (block.getMaterial()
+            .isLiquid()) return !oceanFloor;
+        return block.getMaterial()
+            .blocksMovement()
+            && !block.getMaterial()
+                .isReplaceable();
     }
 
     private static int surfaceTop(World world, int x, int z, boolean oceanFloor) {
@@ -179,7 +199,9 @@ public class WorldGenRuinedPortal extends WorldGenerator {
     }
 
     private static boolean isProtected(Block block) {
-        return block == Blocks.bedrock || block == Blocks.mob_spawner || block == Blocks.chest || block == Blocks.end_portal_frame;
+        return block == Blocks.bedrock || block == Blocks.mob_spawner
+            || block == Blocks.chest
+            || block == Blocks.end_portal_frame;
     }
 
     private static boolean isLava(Block block) {
@@ -191,10 +213,15 @@ public class WorldGenRuinedPortal extends WorldGenerator {
     }
 
     private enum Placement {
-        ON_LAND_SURFACE, PARTLY_BURIED, ON_OCEAN_FLOOR, IN_MOUNTAIN, UNDERGROUND
+        ON_LAND_SURFACE,
+        PARTLY_BURIED,
+        ON_OCEAN_FLOOR,
+        IN_MOUNTAIN,
+        UNDERGROUND
     }
 
     private static final class Setup {
+
         final Placement placement;
         final float weight;
         final float airPocketProbability;
@@ -203,7 +230,8 @@ public class WorldGenRuinedPortal extends WorldGenerator {
         final boolean overgrown;
         final boolean vines;
 
-        Setup(Placement placement, float weight, float airPocketProbability, float mossiness, boolean canBeCold, boolean overgrown, boolean vines) {
+        Setup(Placement placement, float weight, float airPocketProbability, float mossiness, boolean canBeCold,
+            boolean overgrown, boolean vines) {
             this.placement = placement;
             this.weight = weight;
             this.airPocketProbability = airPocketProbability;
@@ -218,6 +246,7 @@ public class WorldGenRuinedPortal extends WorldGenerator {
      * The overworld structure variants of the 1.21 structure set, minus the nether one.
      */
     private enum Variant {
+
         STANDARD(new Setup(Placement.UNDERGROUND, 0.5F, 1.0F, 0.2F, true, false, false),
             new Setup(Placement.ON_LAND_SURFACE, 0.5F, 0.5F, 0.2F, true, false, false)),
         DESERT(new Setup(Placement.PARTLY_BURIED, 1.0F, 0.0F, 0.0F, false, false, false)),
@@ -248,7 +277,8 @@ public class WorldGenRuinedPortal extends WorldGenerator {
         }
 
         /**
-         * Maps a 1.7.10 biome to the variant whose 1.21 biome tag it corresponds to. Null if portals do not generate there.
+         * Maps a 1.7.10 biome to the variant whose 1.21 biome tag it corresponds to. Null if portals do not generate
+         * there.
          */
         static Variant of(BiomeGenBase biome) {
             if (biome == null) return null;
@@ -258,10 +288,18 @@ public class WorldGenRuinedPortal extends WorldGenerator {
             if (is(biome, Type.JUNGLE)) return JUNGLE;
             if (biome == BiomeGenBase.desert) return DESERT;
             // is_mountain, is_hill (windswept), is_badlands, savanna plateau, windswept savanna, stony shore
-            if (is(biome, Type.MOUNTAIN) || is(biome, Type.MESA) || biome == BiomeGenBase.savannaPlateau
-                || biome == BiomeGenBase.stoneBeach || biome.biomeID == 163 || biome.biomeID == 164) return MOUNTAIN;
-            if (is(biome, Type.BEACH) || is(biome, Type.RIVER) || is(biome, Type.CONIFEROUS) || is(biome, Type.FOREST)
-                || is(biome, Type.MUSHROOM) || is(biome, Type.SAVANNA) || is(biome, Type.PLAINS) || is(biome, Type.SNOWY)) return STANDARD;
+            if (is(biome, Type.MOUNTAIN) || is(biome, Type.MESA)
+                || biome == BiomeGenBase.savannaPlateau
+                || biome == BiomeGenBase.stoneBeach
+                || biome.biomeID == 163
+                || biome.biomeID == 164) return MOUNTAIN;
+            if (is(biome, Type.BEACH) || is(biome, Type.RIVER)
+                || is(biome, Type.CONIFEROUS)
+                || is(biome, Type.FOREST)
+                || is(biome, Type.MUSHROOM)
+                || is(biome, Type.SAVANNA)
+                || is(biome, Type.PLAINS)
+                || is(biome, Type.SNOWY)) return STANDARD;
             return null;
         }
 
@@ -271,9 +309,11 @@ public class WorldGenRuinedPortal extends WorldGenerator {
     }
 
     /**
-     * State of a single portal placement: block replacement while the template is placed, and the post-processing around it.
+     * State of a single portal placement: block replacement while the template is placed, and the post-processing
+     * around it.
      */
     private static final class Build {
+
         final World world;
         final Random rand;
         final Setup setup;
@@ -288,7 +328,7 @@ public class WorldGenRuinedPortal extends WorldGenerator {
         final List<int[]> magmaBlocks = new ArrayList<>();
 
         Build(World world, Random rand, Setup setup, boolean airPocket, boolean cold, int centerX, int centerZ,
-              int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+            int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
             this.world = world;
             this.rand = rand;
             this.setup = setup;
@@ -341,10 +381,11 @@ public class WorldGenRuinedPortal extends WorldGenerator {
 
             if (isProtected(world.getBlock(x, y, z))) return null;
             // Lava keeps flowing into spaces that a non-full block leaves open
-            if (isLava(world.getBlock(x, y, z)) && !result.getBlock().isOpaqueCube()) {
+            if (isLava(world.getBlock(x, y, z)) && !result.getBlock()
+                .isOpaqueCube()) {
                 return new BlockStateContainer(Blocks.lava);
             }
-            if (isMagma(result.getBlock())) magmaBlocks.add(new int[]{x, y, z});
+            if (isMagma(result.getBlock())) magmaBlocks.add(new int[] { x, y, z });
             return result;
         }
 
@@ -359,12 +400,15 @@ public class WorldGenRuinedPortal extends WorldGenerator {
                 if (rand.nextInt(2) == 0) {
                     return new BlockStateContainer(Blocks.stonebrick, mossy ? 1 : 2);
                 }
-                return new BlockStateContainer(mossy ? mossyStairs() : Blocks.stone_brick_stairs, rand.nextInt(4) + (rand.nextBoolean() ? 4 : 0));
+                return new BlockStateContainer(
+                    mossy ? mossyStairs() : Blocks.stone_brick_stairs,
+                    rand.nextInt(4) + (rand.nextBoolean() ? 4 : 0));
             }
             if (block == Blocks.stone_brick_stairs) {
                 if (rand.nextFloat() >= 0.5F) return null;
                 if (rand.nextFloat() < setup.mossiness) {
-                    return rand.nextInt(2) == 0 ? new BlockStateContainer(mossyStairs(), meta) : new BlockStateContainer(Blocks.stone_slab, 5);
+                    return rand.nextInt(2) == 0 ? new BlockStateContainer(mossyStairs(), meta)
+                        : new BlockStateContainer(Blocks.stone_slab, 5);
                 }
                 return new BlockStateContainer(Blocks.stone_slab, rand.nextInt(2) == 0 ? 0 : 5);
             }
@@ -372,13 +416,16 @@ public class WorldGenRuinedPortal extends WorldGenerator {
                 return rand.nextFloat() < setup.mossiness ? new BlockStateContainer(block, 1) : null;
             }
             if (block == Blocks.obsidian) {
-                return rand.nextFloat() < 0.15F && ModBlocks.CRYING_OBSIDIAN.isEnabled() ? new BlockStateContainer(ModBlocks.CRYING_OBSIDIAN.get()) : null;
+                return rand.nextFloat() < 0.15F && ModBlocks.CRYING_OBSIDIAN.isEnabled()
+                    ? new BlockStateContainer(ModBlocks.CRYING_OBSIDIAN.get())
+                    : null;
             }
             return null;
         }
 
         private static Block mossyStairs() {
-            return ModBlocks.MOSSY_STONE_BRICK_STAIRS.isEnabled() ? ModBlocks.MOSSY_STONE_BRICK_STAIRS.get() : Blocks.stone_brick_stairs;
+            return ModBlocks.MOSSY_STONE_BRICK_STAIRS.isEnabled() ? ModBlocks.MOSSY_STONE_BRICK_STAIRS.get()
+                : Blocks.stone_brick_stairs;
         }
 
         /**
@@ -416,7 +463,7 @@ public class WorldGenRuinedPortal extends WorldGenerator {
             if (y < 1 || y >= world.getActualHeight() || !inArea(x, z)) return;
             Block block = !cold && rand.nextFloat() < 0.07F ? magmaOrNetherrack() : Blocks.netherrack;
             world.setBlock(x, y, z, block, 0, 2);
-            if (isMagma(block)) magmaBlocks.add(new int[]{x, y, z});
+            if (isMagma(block)) magmaBlocks.add(new int[] { x, y, z });
         }
 
         /**
@@ -427,8 +474,11 @@ public class WorldGenRuinedPortal extends WorldGenerator {
             if (!ModBlocks.BUBBLE_COLUMN.isEnabled()) return;
             for (int[] pos : magmaBlocks) {
                 Integer meta = EtFuturumWorldListener.bubbleColumnMap.get(world.getBlock(pos[0], pos[1], pos[2]));
-                if (meta != null && inArea(pos[0] - 1, pos[2] - 1) && inArea(pos[0] + 1, pos[2] + 1)
-                    && BlockBubbleColumn.isFullVanillaWater(world.getBlock(pos[0], pos[1] + 1, pos[2]), world.getBlockMetadata(pos[0], pos[1] + 1, pos[2]))) {
+                if (meta != null && inArea(pos[0] - 1, pos[2] - 1)
+                    && inArea(pos[0] + 1, pos[2] + 1)
+                    && BlockBubbleColumn.isFullVanillaWater(
+                        world.getBlock(pos[0], pos[1] + 1, pos[2]),
+                        world.getBlockMetadata(pos[0], pos[1] + 1, pos[2]))) {
                     world.setBlock(pos[0], pos[1] + 1, pos[2], ModBlocks.BUBBLE_COLUMN.get(), meta, 2);
                 }
             }
@@ -473,7 +523,8 @@ public class WorldGenRuinedPortal extends WorldGenerator {
             ForgeDirection dir = ForgeDirection.getOrientation(rand.nextInt(4) + 2);
             int vineX = x + dir.offsetX;
             int vineZ = z + dir.offsetZ;
-            if (!inArea(vineX, vineZ) || !world.isAirBlock(vineX, y, vineZ) || !block.isSideSolid(world, x, y, z, dir)) return;
+            if (!inArea(vineX, vineZ) || !world.isAirBlock(vineX, y, vineZ) || !block.isSideSolid(world, x, y, z, dir))
+                return;
             // The vine's meta bit names the side of the block it hangs on
             int bit;
             switch (dir.getOpposite()) {
@@ -494,7 +545,8 @@ public class WorldGenRuinedPortal extends WorldGenerator {
         }
 
         private void maybeAddLeavesAbove(int x, int y, int z) {
-            if (rand.nextFloat() < 0.5F && world.getBlock(x, y, z) == Blocks.netherrack && world.isAirBlock(x, y + 1, z)) {
+            if (rand.nextFloat() < 0.5F && world.getBlock(x, y, z) == Blocks.netherrack
+                && world.isAirBlock(x, y + 1, z)) {
                 // Jungle leaves that do not decay
                 world.setBlock(x, y + 1, z, Blocks.leaves, 3 | 4, 2);
             }
@@ -509,15 +561,24 @@ public class WorldGenRuinedPortal extends WorldGenerator {
             super(loc, EFRBlockStateConverter.INSTANCE);
         }
 
-        // Jigsaw blocks in the templates only mark a base block; swap them for their final_state before the maps are built
+        // Jigsaw blocks in the templates only mark a base block; swap them for their final_state before the maps are
+        // built
         @Override
         public void init() {
             NBTTagList palette = getCompound().getTagList("palette", 10);
             NBTTagList blocks = getCompound().getTagList("blocks", 10);
             for (int i = 0; i < blocks.tagCount(); i++) {
                 NBTTagCompound block = blocks.getCompoundTagAt(i);
-                if (!block.hasKey("nbt", 10) || !"minecraft:jigsaw".equals(block.getCompoundTag("nbt").getString("id"))) continue;
-                block.setInteger("state", paletteIndex(palette, block.getCompoundTag("nbt").getString("final_state")));
+                if (!block.hasKey("nbt", 10) || !"minecraft:jigsaw".equals(
+                    block.getCompoundTag("nbt")
+                        .getString("id")))
+                    continue;
+                block.setInteger(
+                    "state",
+                    paletteIndex(
+                        palette,
+                        block.getCompoundTag("nbt")
+                            .getString("final_state")));
                 block.removeTag("nbt");
             }
         }
@@ -525,7 +586,8 @@ public class WorldGenRuinedPortal extends WorldGenerator {
         private static int paletteIndex(NBTTagList palette, String name) {
             for (int i = 0; i < palette.tagCount(); i++) {
                 NBTTagCompound entry = palette.getCompoundTagAt(i);
-                if (entry.getString("Name").equals(name) && !entry.hasKey("Properties")) return i;
+                if (entry.getString("Name")
+                    .equals(name) && !entry.hasKey("Properties")) return i;
             }
             NBTTagCompound entry = new NBTTagCompound();
             entry.setString("Name", name);
@@ -534,14 +596,16 @@ public class WorldGenRuinedPortal extends WorldGenerator {
         }
 
         @Override
-        public void getNBTAction(BlockPos pos, BlockStateContainer state, NBTTagCompound modernCompound, ForgeDirection facing) {
+        public void getNBTAction(BlockPos pos, BlockStateContainer state, NBTTagCompound modernCompound,
+            ForgeDirection facing) {
             if (LOOT_TABLE_ID.equals(modernCompound.getString("LootTable"))) {
                 state.setLootTable(ChestGenHooks.getInfo(RUINED_PORTAL_LOOT));
             }
         }
 
         @Override
-        protected void setBlockState(World world, Random rand, int x, int y, int z, BlockStateContainer state, float integrity) {
+        protected void setBlockState(World world, Random rand, int x, int y, int z, BlockStateContainer state,
+            float integrity) {
             BlockStateContainer processed = build.process(state, x, y, z);
             if (processed != null) {
                 super.setBlockState(world, rand, x, y, z, processed, integrity);
