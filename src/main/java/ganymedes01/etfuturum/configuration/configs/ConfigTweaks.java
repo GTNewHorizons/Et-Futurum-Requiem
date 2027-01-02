@@ -17,6 +17,7 @@ public class ConfigTweaks extends ConfigBase {
     public static boolean stonecutterSawHurts;
     public static boolean squidsBlindPlayers;
     public static boolean stopBoatRotationLock;
+    public static float newBoatsFallBreakDistance;
     public static boolean heldLanternPose;
     public static float creativeFlightVerticalModifier;
 
@@ -77,6 +78,13 @@ public class ConfigTweaks extends ConfigBase {
             catCustomTweaks,
             false,
             "Stops the boat view rotation lock, body rotates with camera.");
+        newBoatsFallBreakDistance = getFloat(
+            "newBoatsFallBreakDistance",
+            catCustomTweaks,
+            0,
+            0,
+            256,
+            "New boats break when they land on ground after falling more than this many blocks. 0 = never.");
         heldLanternPose = getBoolean(
             "heldLanternPose",
             catCustomTweaks,

@@ -82,6 +82,8 @@ public class EntityNewBoat extends Entity {
     private float slipperiness;
     private float turnSpeed;
     private int underWaterTicks;
+    /** The highest point since the boat last stood or floated, only known on the server. */
+    private double fallStart;
     /** For the left and the right paddle, how many ticks it has been moving. */
     private final int[] strokeTicks = new int[2];
     private EntityNewBoatSeat seat;
@@ -162,7 +164,12 @@ public class EntityNewBoat extends Entity {
             return;
         }
 
+        boolean wasFalling = place == Place.AIR;
         findPlace();
+        if (!worldObj.isRemote && breaksFromFall(wasFalling)) {
+            breakBoat();
+            return;
+        }
         if (isMovedHere()) {
             slowDownAndFall();
             steer();
@@ -417,7 +424,16 @@ public class EntityNewBoat extends Entity {
         }
     }
 
-    /** No fall hurts the boat or its riders. */
+    private boolean breaksFromFall(boolean wasFalling) {
+        float limit = ConfigTweaks.newBoatsFallBreakDistance;
+        if (limit > 0F && wasFalling && place == Place.LAND && fallStart - posY > limit) {
+            return true;
+        }
+        fallStart = place == Place.AIR && wasFalling ? Math.max(fallStart, posY) : posY;
+        return false;
+    }
+
+    /** No fall hurts the riders, and the boat only in {@link #breaksFromFall}. */
     @Override
     protected void fall(float distance) {}
 
@@ -762,13 +778,21 @@ public class EntityNewBoat extends Entity {
         boolean isCreative = source.getEntity() instanceof EntityPlayer
             && ((EntityPlayer) source.getEntity()).capabilities.isCreativeMode;
         if (isCreative || damage > MAX_DAMAGE) {
-            if (!isCreative && worldObj.getGameRules()
-                .getGameRuleBooleanValue("doMobLoot")) {
-                dropBoat();
+            if (isCreative) {
+                setDead();
+            } else {
+                breakBoat();
             }
-            setDead();
         }
         return true;
+    }
+
+    private void breakBoat() {
+        if (worldObj.getGameRules()
+            .getGameRuleBooleanValue("doMobLoot")) {
+            dropBoat();
+        }
+        setDead();
     }
 
     protected void dropBoat() {
