@@ -16,6 +16,7 @@ public class ConfigTweaks extends ConfigBase {
     public static boolean deepslateReplacesCobblestone;
     public static boolean stonecutterSawHurts;
     public static boolean squidsBlindPlayers;
+    public static boolean legacyNewBoatBuoyancy;
     public static boolean stopBoatRotationLock;
     public static boolean heldLanternPose;
     public static float creativeFlightVerticalModifier;
@@ -72,6 +73,11 @@ public class ConfigTweaks extends ConfigBase {
             catCustomTweaks,
             false,
             "Squids will blind players when they take damage.");
+        legacyNewBoatBuoyancy = getBoolean(
+            "legacyNewBoatBuoyancy",
+            catCustomTweaks,
+            false,
+            "New boats rise back to the surface when pushed under water and keep their riders, like old boats. Needed on both sides.");
         stopBoatRotationLock = getBoolean(
             "stopBoatRotationLock",
             catCustomTweaks,
