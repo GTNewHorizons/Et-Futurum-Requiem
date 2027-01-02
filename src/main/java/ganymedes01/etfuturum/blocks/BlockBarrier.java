@@ -1,5 +1,6 @@
 package ganymedes01.etfuturum.blocks;
 
+import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -23,13 +24,14 @@ import cpw.mods.fml.client.FMLClientHandler;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import ganymedes01.etfuturum.client.particle.CustomParticles;
+import ganymedes01.etfuturum.client.particle.InnerBlockParticleFX;
 
 public class BlockBarrier extends BaseBlock implements IFloatingParticleBlock {
 
     /**
-     * Caches barrier particles spawned, so we don't just spam barrier particles
+     * Caches barrier particles spawned, so we don't just spam barrier particles. Weak, or they would keep an old world.
      */
-    protected static final Map<BlockPos, EntityFX> INVISIBLE_BLOCK_FX_MAP = new HashMap<>();
+    protected static final Map<BlockPos, WeakReference<EntityFX>> INVISIBLE_BLOCK_FX_MAP = new HashMap<>();
 
     public BlockBarrier() {
         super(Material.rock);
@@ -56,24 +58,25 @@ public class BlockBarrier extends BaseBlock implements IFloatingParticleBlock {
         if (player.capabilities.isCreativeMode && heldItem != null
             && heldItem.getItem() == Item.getItemFromBlock(this)) {
             BlockPos pos = new BlockPos(x, y, z);
-            EntityFX shown = INVISIBLE_BLOCK_FX_MAP.get(pos);
+            WeakReference<EntityFX> shown = INVISIBLE_BLOCK_FX_MAP.get(pos);
             if (shown == null || isGone(shown, world)) {
                 forgetGoneParticles(world);
-                INVISIBLE_BLOCK_FX_MAP
-                    .put(pos, CustomParticles.spawnInvisibleBlockParticle(world, x + .5F, y + .5F, z + .5F));
+                INVISIBLE_BLOCK_FX_MAP.put(
+                    pos,
+                    new WeakReference<>(CustomParticles.spawnInvisibleBlockParticle(world, x + .5F, y + .5F, z + .5F)));
             }
         }
     }
 
     @SideOnly(Side.CLIENT)
-    private static boolean isGone(EntityFX particle, World world) {
-        return particle.isDead || particle.worldObj != world;
+    private static boolean isGone(WeakReference<EntityFX> shown, World world) {
+        return !(shown.get() instanceof InnerBlockParticleFX particle) || particle.isGone(world);
     }
 
     @SideOnly(Side.CLIENT)
     private static void forgetGoneParticles(World world) {
         // No lambda here, it would not be stripped from the server
-        Iterator<EntityFX> particles = INVISIBLE_BLOCK_FX_MAP.values()
+        Iterator<WeakReference<EntityFX>> particles = INVISIBLE_BLOCK_FX_MAP.values()
             .iterator();
         while (particles.hasNext()) {
             if (isGone(particles.next(), world)) particles.remove();
