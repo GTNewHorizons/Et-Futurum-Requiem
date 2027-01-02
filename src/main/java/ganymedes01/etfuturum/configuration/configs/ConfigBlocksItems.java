@@ -155,9 +155,6 @@ public class ConfigBlocksItems extends ConfigBase {
     public static String[] newBoatEntityBlacklist;
     public static boolean newBoatEntityBlacklistAsWhitelist;
 
-    public static int endGatewaySpawnColor = 2;
-    public static int endGatewayEntryColor = 2;
-
     public static boolean woodVariants;
 
     public static final String catBlockNatural = "natural blocks";
@@ -771,11 +768,6 @@ public class ConfigBlocksItems extends ConfigBase {
             catItemEntity,
             false,
             "Treat the entity blacklist as a whitelist, ONLY entities matching that criteria will be allowed.");
-
-        // endGatewaySpawnColor = getInt("endGatewaySpawnColor", catAbandoned, 2, 0, 15, "The color of the end gateway
-        // beam when the gateway first appears.");
-        // endGatewayEntryColor = getInt("endGatewayEntryColor", catAbandoned, 2, 0, 15, "The color of the end gateway
-        // beam when an entity enters it. Originally, this value was 4 (yellow) before version 1.11.");
     }
 
     @Override

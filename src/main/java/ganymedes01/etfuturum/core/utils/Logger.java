@@ -1,51 +1,34 @@
 package ganymedes01.etfuturum.core.utils;
 
-import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
 
-import cpw.mods.fml.common.FMLLog;
 import ganymedes01.etfuturum.lib.Reference;
 
+/** EFR's lines in the game log. */
 public class Logger {
 
-    /*
-     * Taken from Village Names with permission from AstroTibs
-     */
-    public static void log(Level logLevel, Object object) {
-        FMLLog.log(Reference.MOD_NAME, logLevel, String.valueOf(object));
+    private static final org.apache.logging.log4j.Logger LOG = LogManager.getLogger(Reference.MOD_NAME);
+
+    public static void error(Object message) {
+        LOG.error(message);
     }
 
-    public static void all(Object object) {
-        log(Level.ALL, object);
+    public static void warn(Object message) {
+        LOG.warn(message);
     }
 
-    public static void debug(Object object) {
+    public static void info(Object message) {
+        LOG.info(message);
+    }
+
+    /** Only written in the dev environment and in snapshot builds. */
+    public static void debug(Object message) {
         if (Reference.DEV_ENVIRONMENT || Reference.SNAPSHOT_BUILD) {
-            log(Level.DEBUG, object);
+            LOG.debug(message);
         }
     }
 
-    public static void error(Object object) {
-        log(Level.ERROR, object);
+    public static void trace(Object message) {
+        LOG.trace(message);
     }
-
-    public static void fatal(Object object) {
-        log(Level.FATAL, object);
-    }
-
-    public static void info(Object object) {
-        log(Level.INFO, object);
-    }
-
-    public static void off(Object object) {
-        log(Level.OFF, object);
-    }
-
-    public static void trace(Object object) {
-        log(Level.TRACE, object);
-    }
-
-    public static void warn(Object object) {
-        log(Level.WARN, object);
-    }
-
 }

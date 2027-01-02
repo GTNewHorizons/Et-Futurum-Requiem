@@ -4,174 +4,132 @@ import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.util.MathHelper;
 
-import ganymedes01.etfuturum.client.OpenGLHelper;
 import ganymedes01.etfuturum.entities.EntityBee;
 
+/** Adults and babies have the same parts, but in other shapes and places. */
 public class ModelBee extends ModelBase {
 
-    private final ModelRenderer body;
-    private final ModelRenderer torso;
-    private final ModelRenderer rightWing;
-    private final ModelRenderer leftWing;
-    private final ModelRenderer frontLegs;
-    private final ModelRenderer middleLegs;
-    private final ModelRenderer backLegs;
+    private static final float FULL_TURN = (float) Math.PI * 2;
+    /** Ticks for one bob up and down. */
+    private static final float BOB = 35;
+    private static final float WING_BEATS_PER_TICK = 6.7F / 20;
+    /** How far the antennae are in front of the face, or both would flicker. */
+    private static final float GAP = 0.01F;
+
+    private final boolean baby;
+    /** Everything hangs on this point in the middle of the bee, so that it can turn over. */
+    private final ModelRenderer middle;
+    private final float middleY;
     private final ModelRenderer stinger;
-    private final ModelRenderer leftAntenna;
-    private final ModelRenderer rightAntenna;
-    private float bodyPitch;
+    private final ModelRenderer[] antennae;
+    private final ModelRenderer leftWing;
+    private final ModelRenderer rightWing;
+    private final ModelRenderer[] legs = new ModelRenderer[3];
+    private float roll;
 
-    public ModelBee() {
-        // super(false, 24.0F, 0.0F);
-        this.textureWidth = 64;
-        this.textureHeight = 64;
-        this.body = new ModelRenderer(this);
-        this.body.setRotationPoint(0.0F, 19.0F, 0.0F);
-        this.torso = new ModelRenderer(this, 0, 0);
-        this.torso.setRotationPoint(0.0F, 0.0F, 0.0F);
-        this.body.addChild(this.torso);
-        this.torso.addBox(-3.5F, -4.0F, -5.0F, 7, 7, 10, 0.0F);
-        this.stinger = new ModelRenderer(this, 26, 7);
-        this.stinger.addBox(0.0F, -1.0F, 5.0F, 0, 1, 2, 0.0F);
-        this.torso.addChild(this.stinger);
-        this.leftAntenna = new ModelRenderer(this, 2, 0);
-        this.leftAntenna.setRotationPoint(0.0F, -2.0F, -5.0F);
-        this.leftAntenna.addBox(1.5F, -2.0F, -3.0F, 1, 2, 3, 0.0F);
-        this.rightAntenna = new ModelRenderer(this, 2, 3);
-        this.rightAntenna.setRotationPoint(0.0F, -2.0F, -5.0F);
-        this.rightAntenna.addBox(-2.5F, -2.0F, -3.0F, 1, 2, 3, 0.0F);
-        this.torso.addChild(this.leftAntenna);
-        this.torso.addChild(this.rightAntenna);
-        this.rightWing = new ModelRenderer(this, 0, 18);
-        this.rightWing.setRotationPoint(-1.5F, -4.0F, -3.0F);
-        this.rightWing.rotateAngleX = 0.0F;
-        this.rightWing.rotateAngleY = -0.2618F;
-        this.rightWing.rotateAngleZ = 0.0F;
-        this.body.addChild(this.rightWing);
-        this.rightWing.addBox(-9.0F, 0.0F, 0.0F, 9, 0, 6, 0.001F);
-        this.leftWing = new ModelRenderer(this, 0, 18);
-        this.leftWing.setRotationPoint(1.5F, -4.0F, -3.0F);
-        this.leftWing.rotateAngleX = 0.0F;
-        this.leftWing.rotateAngleY = 0.2618F;
-        this.leftWing.rotateAngleZ = 0.0F;
-        this.leftWing.mirror = true;
-        this.body.addChild(this.leftWing);
-        this.leftWing.addBox(0.0F, 0.0F, 0.0F, 9, 0, 6, 0.001F);
-        this.frontLegs = new ModelRenderer(this, 26, 1);
-        this.frontLegs.setRotationPoint(1.5F, 3.0F, -2.0F);
-        this.body.addChild(this.frontLegs);
-        this.frontLegs.addBox(/* "frontLegBox", */-5.0F, 0.0F, 0.0F, 7, 2, 0/* , 0.0F, 26, 1 */);
-        this.middleLegs = new ModelRenderer(this, 26, 3);
-        this.middleLegs.setRotationPoint(1.5F, 3.0F, 0.0F);
-        this.body.addChild(this.middleLegs);
-        this.middleLegs.addBox(/* "midLegBox", */-5.0F, 0.0F, 0.0F, 7, 2, 0/* , 0.0F, 26, 3 */);
-        this.backLegs = new ModelRenderer(this, 26, 5);
-        this.backLegs.setRotationPoint(1.5F, 3.0F, 2.0F);
-        this.body.addChild(this.backLegs);
-        this.backLegs.addBox(/* "backLegBox", */-5.0F, 0.0F, 0.0F, 7, 2, 0/* , 0.0F, 26, 5 */);
-    }
-
-    @Override
-    public void setLivingAnimations(EntityLivingBase entityIn, float limbSwing, float limbSwingAmount,
-        float partialTick) {
-        setBeeLivingAnimations((EntityBee) entityIn, limbSwing, limbSwingAmount, partialTick);
-    }
-
-    public void setBeeLivingAnimations(EntityBee entityIn, float limbSwing, float limbSwingAmount, float partialTick) {
-        super.setLivingAnimations(entityIn, limbSwing, limbSwingAmount, partialTick);
-        this.bodyPitch = entityIn.getBodyPitch(partialTick);
-        this.stinger.showModel = !entityIn.hasStung();
-    }
-
-    @Override
-    public void setRotationAngles(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
-        float headPitch, float p_78087_6_, Entity entityIn) {
-        setBeeRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, (EntityBee) entityIn);
-    }
-
-    private void setBeeRotationAngles(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
-        float headPitch, EntityBee entityIn) {
-        this.rightWing.rotateAngleX = 0.0F;
-        this.leftAntenna.rotateAngleX = 0.0F;
-        this.rightAntenna.rotateAngleX = 0.0F;
-        this.body.rotateAngleX = 0.0F;
-        this.body.rotationPointY = 19.0F;
-        boolean flag = entityIn.onGround && Math.abs(getMovementLengthSquared(entityIn)) < 0.05D;
-        if (flag) {
-            this.rightWing.rotateAngleY = -0.2618F;
-            this.rightWing.rotateAngleZ = 0.0F;
-            this.leftWing.rotateAngleX = 0.0F;
-            this.leftWing.rotateAngleY = 0.2618F;
-            this.leftWing.rotateAngleZ = 0.0F;
-            this.frontLegs.rotateAngleX = 0.0F;
-            this.middleLegs.rotateAngleX = 0.0F;
-            this.backLegs.rotateAngleX = 0.0F;
+    public ModelBee(boolean baby) {
+        this.baby = baby;
+        textureWidth = textureHeight = baby ? 32 : 64;
+        if (baby) {
+            middleY = 19.7F;
+            middle = new ModelRenderer(this, 0, 0);
+            middle.setRotationPoint(0, middleY, -1.9F);
+            middle.addBox(-2, -0.7F, -0.1F, 4, 4, 5);
+            stinger = part(13, 2, 0, 1.3F, 4.9F);
+            stinger.addBox(0, 0, 0, 0, 1, 1);
+            antennae = new ModelRenderer[] { part(6, 12, 1, 0.3F, -0.1F - GAP), part(0, 12, -2, 0.3F, -0.1F - GAP) };
+            for (ModelRenderer antenna : antennae) {
+                antenna.addBox(0, -2, -2, 1, 2, 2);
+            }
+            leftWing = part(-3, 9, 1, -0.7F, 0.9F);
+            leftWing.mirror = true;
+            leftWing.addBox(0, 0, 0, 3, 0, 3);
+            rightWing = part(3, 9, -1, -0.7F, 0.9F);
+            rightWing.addBox(-3, 0, 0, 3, 0, 3);
+            for (int i = 0; i < 3; i++) {
+                legs[i] = part(13, i, 0, 3.3F, 1.9F + i);
+                legs[i].addBox(-1.5F, 0, 0, 3, 1, 0);
+            }
         } else {
-            float f = ageInTicks * 2.1F;
-            this.rightWing.rotateAngleY = 0.0F;
-            this.rightWing.rotateAngleZ = MathHelper.cos(f) * (float) Math.PI * 0.15F;
-            this.leftWing.rotateAngleX = this.rightWing.rotateAngleX;
-            this.leftWing.rotateAngleY = this.rightWing.rotateAngleY;
-            this.leftWing.rotateAngleZ = -this.rightWing.rotateAngleZ;
-            this.frontLegs.rotateAngleX = ((float) Math.PI / 4F);
-            this.middleLegs.rotateAngleX = ((float) Math.PI / 4F);
-            this.backLegs.rotateAngleX = ((float) Math.PI / 4F);
-            this.body.rotateAngleX = 0.0F;
-            this.body.rotateAngleY = 0.0F;
-            this.body.rotateAngleZ = 0.0F;
-        }
-
-        if (!entityIn.isAngry()) {
-            this.body.rotateAngleX = 0.0F;
-            this.body.rotateAngleY = 0.0F;
-            this.body.rotateAngleZ = 0.0F;
-            if (!flag) {
-                float f1 = MathHelper.cos(ageInTicks * 0.18F);
-                this.body.rotateAngleX = 0.1F + f1 * (float) Math.PI * 0.025F;
-                this.leftAntenna.rotateAngleX = f1 * (float) Math.PI * 0.03F;
-                this.rightAntenna.rotateAngleX = f1 * (float) Math.PI * 0.03F;
-                this.frontLegs.rotateAngleX = -f1 * (float) Math.PI * 0.1F + ((float) Math.PI / 8F);
-                this.backLegs.rotateAngleX = -f1 * (float) Math.PI * 0.05F + ((float) Math.PI / 4F);
-                this.body.rotationPointY = 19.0F - MathHelper.cos(ageInTicks * 0.18F) * 0.9F;
+            middleY = 19;
+            middle = new ModelRenderer(this, 0, 0);
+            middle.setRotationPoint(0, middleY, 0);
+            middle.addBox(-3.5F, -4, -5, 7, 7, 10);
+            stinger = part(26, 7, 0, -1, 5);
+            stinger.addBox(0, 0, 0, 0, 1, 2);
+            antennae = new ModelRenderer[] { part(2, 0, 1.5F, -2, -5 - GAP), part(2, 3, -2.5F, -2, -5 - GAP) };
+            for (ModelRenderer antenna : antennae) {
+                antenna.addBox(0, -2, -3, 1, 2, 3);
+            }
+            leftWing = part(0, 18, 1.5F, -4, -3);
+            leftWing.mirror = true;
+            leftWing.addBox(0, 0, 0, 9, 0, 6);
+            rightWing = part(0, 18, -1.5F, -4, -3);
+            rightWing.addBox(-9, 0, 0, 9, 0, 6);
+            for (int i = 0; i < 3; i++) {
+                legs[i] = part(26, 1 + 2 * i, 0, 3, 2 * i - 2);
+                legs[i].addBox(-3.5F, 0, 0, 7, 2, 0);
             }
         }
-
-        if (this.bodyPitch > 0.0F) {
-            this.body.rotateAngleX = func_228283_a_(this.body.rotateAngleX, 3.0915928F, this.bodyPitch);
-        }
     }
 
-    public static float func_228283_a_(float p_228283_0_, float p_228283_1_, float p_228283_2_) {
-        float f = p_228283_1_ - p_228283_0_;
-        while (f < -(float) Math.PI) {
-            f += ((float) Math.PI * 2F);
-        }
-
-        while (f >= (float) Math.PI) {
-            f -= ((float) Math.PI * 2F);
-        }
-
-        return p_228283_0_ + p_228283_2_ * f;
-    }
-
-    public double getMovementLengthSquared(EntityBee entity) {
-        return entity.motionX * entity.motionX + entity.motionY * entity.motionY + entity.motionZ * entity.motionZ;
+    /** A part whose joint is at this place, seen from the middle of the bee. */
+    private ModelRenderer part(int textureX, int textureY, float x, float y, float z) {
+        ModelRenderer part = new ModelRenderer(this, textureX, textureY);
+        part.setRotationPoint(x, y, z);
+        middle.addChild(part);
+        return part;
     }
 
     @Override
-    public void render(Entity entityIn, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
-        float headPitch, float scale) {
-        setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale, entityIn);
-        if (isChild) {
-            OpenGLHelper.scale(0.5f, 0.5f, 0.5f);
-            OpenGLHelper.translate(0.0f, 1.5f, 0.0f);
+    public void setLivingAnimations(EntityLivingBase entity, float limbSwing, float limbSwingAmount,
+        float partialTicks) {
+        roll = ((EntityBee) entity).getRoll(partialTicks);
+    }
+
+    @Override
+    public void render(Entity entity, float limbSwing, float limbSwingAmount, float age, float yaw, float pitch,
+        float scale) {
+        setRotationAngles(limbSwing, limbSwingAmount, age, yaw, pitch, scale, entity);
+        middle.render(scale);
+    }
+
+    @Override
+    public void setRotationAngles(float limbSwing, float limbSwingAmount, float age, float yaw, float pitch,
+        float scale, Entity entity) {
+        EntityBee bee = (EntityBee) entity;
+        boolean sitting = bee.onGround && bee.posX == bee.prevPosX && bee.posZ == bee.prevPosZ;
+        stinger.showModel = !bee.hasStung();
+
+        // Flat on the body the wings would flicker, so they never lie down all the way
+        float beat = degrees(sitting ? 1 : 27 * wave(age * WING_BEATS_PER_TICK));
+        float turn = !sitting ? 0 : degrees(baby ? 20 : -15);
+        rightWing.rotateAngleX = leftWing.rotateAngleX = baby ? degrees(12.5F) : 0;
+        rightWing.rotateAngleY = turn;
+        leftWing.rotateAngleY = -turn;
+        rightWing.rotateAngleZ = beat;
+        leftWing.rotateAngleZ = -beat;
+
+        boolean bobbing = !sitting && !bee.isAngry();
+        float bob = bobbing ? wave(age / BOB) : 0;
+        middle.rotationPointY = middleY - 0.9F * bob;
+        float tilt = bobbing ? degrees(5.5F + 4.5F * bob) : 0;
+        middle.rotateAngleX = tilt + (degrees(180) - tilt) * roll;
+        for (ModelRenderer antenna : antennae) {
+            antenna.rotateAngleX = baby ? 0 : degrees(5) * bob;
         }
-        this.body.render(scale);
-        if (isChild) {
-            OpenGLHelper.scale(1.0F, 1.0F, 1.0F);
-            OpenGLHelper.translate(1.0F, 1.0F, 1.0F);
-        }
+        legs[0].rotateAngleX = sitting ? 0 : bobbing ? degrees(22 - 18 * bob) : degrees(45);
+        legs[1].rotateAngleX = sitting ? 0 : degrees(45);
+        legs[2].rotateAngleX = sitting ? 0 : degrees(45 - 9 * bob);
+    }
+
+    /** From -1 to 1 and back once in every turn. */
+    private static float wave(float turns) {
+        return (float) Math.cos(turns * FULL_TURN);
+    }
+
+    private static float degrees(float degrees) {
+        return (float) Math.toRadians(degrees);
     }
 }

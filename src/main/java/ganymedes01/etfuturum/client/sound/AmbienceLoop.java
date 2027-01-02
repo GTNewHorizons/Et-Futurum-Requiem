@@ -17,7 +17,6 @@ public class AmbienceLoop extends MovingSound {
     private final Random rand = new RandomXoshiro256StarStar();
     private final String name;
 
-    public boolean isStopping;
     private final int minAmbienceDelay;
     private final int maxAmbienceDelay;
     private int ambienceDelay;
@@ -88,13 +87,7 @@ public class AmbienceLoop extends MovingSound {
 
     @Override
     public void update() {
-        if (isStopping) {
-            volume -= 0.0175F;
-            if (volume < 0) {
-                donePlaying = true;
-                return;
-            }
-        } else if (!muteMainTrack && volume != 1 && (volume += 0.0175F) > 1) {
+        if (!muteMainTrack && volume != 1 && (volume += 0.0175F) > 1) {
             volume = 1;
         }
         if (volume == 1) {
@@ -108,9 +101,5 @@ public class AmbienceLoop extends MovingSound {
 
     public void skipFadeIn() {
         volume = 1;
-    }
-
-    public void fadeOut() {
-        isStopping = true;
     }
 }

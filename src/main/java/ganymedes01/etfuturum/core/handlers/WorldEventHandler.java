@@ -3,6 +3,7 @@ package ganymedes01.etfuturum.core.handlers;
 import java.lang.reflect.Constructor;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.Function;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
@@ -20,8 +21,6 @@ import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.event.terraingen.InitMapGenEvent;
 import net.minecraftforge.event.terraingen.SaplingGrowTreeEvent;
 
-import org.apache.commons.lang3.ArrayUtils;
-
 import com.google.common.collect.Maps;
 
 import cpw.mods.fml.common.eventhandler.Event;
@@ -37,7 +36,6 @@ import ganymedes01.etfuturum.configuration.configs.ConfigWorld;
 import ganymedes01.etfuturum.core.proxy.CommonProxy;
 import ganymedes01.etfuturum.core.utils.Logger;
 import ganymedes01.etfuturum.core.utils.Utils;
-import ganymedes01.etfuturum.core.utils.WeightedRandomList;
 import ganymedes01.etfuturum.entities.EntityBee;
 import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 import ganymedes01.etfuturum.world.structure.MapGenMesaMineshaft;
@@ -48,46 +46,35 @@ public class WorldEventHandler {
     public static final WorldEventHandler INSTANCE = new WorldEventHandler();
 
     private WorldEventHandler() {
-        WeightedRandomList<WorldGenerator> oakSaplingTrees = new WeightedRandomList<>();
-        oakSaplingTrees.addEntry(new WorldGenTrees(false), 0.9D);
-        oakSaplingTrees.addEntry(new WorldGenBigTree(false), 0.1D);
-        BEE_NEST_SAPLINGS.put(new RegistryMapping<>(Blocks.sapling, 0), oakSaplingTrees);
-
-        WeightedRandomList<WorldGenerator> birchSaplingTrees = new WeightedRandomList<>();
-        birchSaplingTrees.addEntry(new WorldGenForest(true, false), 0.0D); // It's the only entry in the list, it does
-                                                                           // not need a weight.
-        BEE_NEST_SAPLINGS.put(new RegistryMapping<>(Blocks.sapling, 2), birchSaplingTrees); // Also yes that is really
-                                                                                            // the name of the birch
-                                                                                            // tree gen class lol
+        WorldGenerator oak = new WorldGenTrees(false);
+        WorldGenerator bigOak = new WorldGenBigTree(false);
+        BEE_NEST_SAPLINGS.put(new RegistryMapping<>(Blocks.sapling, 0), rand -> rand.nextInt(10) == 0 ? bigOak : oak);
+        WorldGenerator birch = new WorldGenForest(true, false);
+        BEE_NEST_SAPLINGS.put(new RegistryMapping<>(Blocks.sapling, 2), rand -> birch);
 
         if (ModsList.NATURA.isLoaded()) {
             try {
                 Constructor<? super Object> constructor;
-                WeightedRandomList<WorldGenerator> sakuraSaplingTrees = new WeightedRandomList<>();
                 constructor = ReflectionHelper
                     .getClass(CommonProxy.class.getClassLoader(), "mods.natura.worldgen.SakuraTreeGen")
                     .getConstructor(boolean.class, int.class, int.class);
-                sakuraSaplingTrees.addEntry((WorldGenerator) constructor.newInstance(true, 1, 0), 0.0D);
-                BEE_NEST_SAPLINGS.put(
-                    new RegistryMapping<>(GameRegistry.findBlock("Natura", "florasapling"), 3),
-                    sakuraSaplingTrees);
+                WorldGenerator sakura = (WorldGenerator) constructor.newInstance(true, 1, 0);
+                BEE_NEST_SAPLINGS
+                    .put(new RegistryMapping<>(GameRegistry.findBlock("Natura", "florasapling"), 3), rand -> sakura);
 
-                WeightedRandomList<WorldGenerator> mapleSaplingTrees = new WeightedRandomList<>();
                 constructor = ReflectionHelper
                     .getClass(CommonProxy.class.getClassLoader(), "mods.natura.worldgen.RareTreeGen")
                     .getConstructor(boolean.class, int.class, int.class, int.class, int.class);
-                mapleSaplingTrees.addEntry((WorldGenerator) constructor.newInstance(true, 4, 2, 0, 0), 0.0D);
+                WorldGenerator maple = (WorldGenerator) constructor.newInstance(true, 4, 2, 0, 0);
                 BEE_NEST_SAPLINGS
-                    .put(new RegistryMapping<>(GameRegistry.findBlock("Natura", "Rare Sapling"), 0), mapleSaplingTrees);
+                    .put(new RegistryMapping<>(GameRegistry.findBlock("Natura", "Rare Sapling"), 0), rand -> maple);
 
-                WeightedRandomList<WorldGenerator> willowSaplingTrees = new WeightedRandomList<>();
                 constructor = ReflectionHelper
                     .getClass(CommonProxy.class.getClassLoader(), "mods.natura.worldgen.WillowGen")
                     .getConstructor(boolean.class);
-                willowSaplingTrees.addEntry((WorldGenerator) constructor.newInstance(true), 0.0D);
-                BEE_NEST_SAPLINGS.put(
-                    new RegistryMapping<>(GameRegistry.findBlock("Natura", "Rare Sapling"), 4),
-                    willowSaplingTrees);
+                WorldGenerator willow = (WorldGenerator) constructor.newInstance(true);
+                BEE_NEST_SAPLINGS
+                    .put(new RegistryMapping<>(GameRegistry.findBlock("Natura", "Rare Sapling"), 4), rand -> willow);
             } catch (Exception e) {
                 Logger.error("Could not add Natura saplings to the beehive grow list!");
                 e.printStackTrace();
@@ -133,7 +120,7 @@ public class WorldEventHandler {
     }
 
     private final Map<BiomeGenBase, Float> BEE_NEST_BIOMES = Maps.newHashMap();
-    private final Map<RegistryMapping<Block>, WeightedRandomList<WorldGenerator>> BEE_NEST_SAPLINGS = Maps.newHashMap();
+    private final Map<RegistryMapping<Block>, Function<Random, WorldGenerator>> BEE_NEST_SAPLINGS = Maps.newHashMap();
 
     @SubscribeEvent
     public void onSaplingGrow(SaplingGrowTreeEvent event) {// 5% chance to run this logic.
@@ -142,11 +129,11 @@ public class WorldEventHandler {
             // TODO: Mangrove and cherry trees should be here when they are added. Maybe support modded saplings too
             Block sapling = event.world.getBlock(event.x, event.y, event.z);
             int saplingMeta = event.world.getBlockMetadata(event.x, event.y, event.z);
-            WeightedRandomList<WorldGenerator> treesForSapling = BEE_NEST_SAPLINGS
+            Function<Random, WorldGenerator> treesForSapling = BEE_NEST_SAPLINGS
                 .get(RegistryMapping.getKeyFor(sapling, saplingMeta % 8));
             if (treesForSapling != null) {
                 event.world.setBlockToAir(event.x, event.y, event.z);
-                if (treesForSapling.getRandom(event.rand)
+                if (treesForSapling.apply(event.rand)
                     .generate(event.world, event.rand, event.x, event.y, event.z)) {
                     event.setResult(Event.Result.DENY);
                     tryPlaceBeeNest(event.world, event.x, event.y, event.z, event.rand, 1);
@@ -193,8 +180,8 @@ public class WorldEventHandler {
 
     // Hives should always face south so we never want to generate them on the north face of a log, since the log would
     // block the hive opening.
-    private static final ForgeDirection[] VALID_HIVE_DIRS = ArrayUtils
-        .removeElements(Utils.FORGE_DIRECTIONS, ForgeDirection.NORTH);
+    private static final ForgeDirection[] VALID_HIVE_DIRS = { ForgeDirection.SOUTH, ForgeDirection.EAST,
+        ForgeDirection.WEST };
 
     /**
      * Tries to place a bee nest at the tree at this location. Basically "walks" up the tree we started at until there's
@@ -209,8 +196,10 @@ public class WorldEventHandler {
             int hiveZ = z + hiveDir.offsetZ;
             if (world.getBlock(hiveX, y, hiveZ) == targetLog
                 && world.getBlockMetadata(hiveX, y, hiveZ) == targetLogMeta) {
-                x += hiveDir.offsetX;
-                z += hiveDir.offsetZ;
+                x = hiveX;
+                z = hiveZ;
+                hiveX += hiveDir.offsetX;
+                hiveZ += hiveDir.offsetZ;
             } // If the block next to the log we started at is the same log, move the x or z we look for since this is
               // probably a 2x2 tree. Or could just be an adjacent tree of the same species. That's fine too.
             while (y < world.getHeight() - 2) { // Keep following the same log until there's a leaf block above the
@@ -220,7 +209,7 @@ public class WorldEventHandler {
                     // If the beehive location is below leaves or the same species of log, we've found the spot for our
                     // buzzy friends to call home.
                     Block hiveHangingBlock = world.getBlock(hiveX, y + 1, hiveZ);
-                    if (hiveHangingBlock.isLeaves(world, x, y + 1, z) || (hiveHangingBlock == targetLog
+                    if (hiveHangingBlock.isLeaves(world, hiveX, y + 1, hiveZ) || (hiveHangingBlock == targetLog
                         && world.getBlockMetadata(hiveX, y + 1, hiveZ) == targetLogMeta)) {
                         // We just gotta make sure we're not also replacing a block that already exists, and there's
                         // nothing in front of where our nest will be.

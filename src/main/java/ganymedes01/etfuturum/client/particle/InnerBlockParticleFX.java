@@ -1,6 +1,7 @@
 package ganymedes01.etfuturum.client.particle;
 
 import net.minecraft.block.Block;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
@@ -16,6 +17,7 @@ public class InnerBlockParticleFX extends EtFuturumFXParticle {
 
     private Block spawnedIn;
     private int lastMeta;
+    private int lastUpdate = getClientTicks();
 
     public InnerBlockParticleFX(World world, double x, double y, double z) {
         super(world, x, y, z, 0, 0, 0, 80 + particleRand.nextInt(20), 4.5F, 0xFFFFFFFF, null, 1);
@@ -51,8 +53,18 @@ public class InnerBlockParticleFX extends EtFuturumFXParticle {
         super.renderParticle(tessellator, partialTicks, rx, rxz, rz, ryz, rxy);
     }
 
+    private static int getClientTicks() {
+        return Minecraft.getMinecraft().ingameGUI.getUpdateCounter();
+    }
+
+    /** With too many particles the game drops the oldest without marking them dead, they just get no more updates. */
+    public boolean isGone(World world) {
+        return isDead || worldObj != world || getClientTicks() - lastUpdate > 2;
+    }
+
     @Override
     public void onUpdate() {
+        lastUpdate = getClientTicks();
         this.prevPosX = this.posX;
         this.prevPosY = this.posY;
         this.prevPosZ = this.posZ;

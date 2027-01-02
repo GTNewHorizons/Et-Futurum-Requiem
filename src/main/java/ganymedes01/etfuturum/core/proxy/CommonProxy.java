@@ -87,7 +87,6 @@ import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 import ganymedes01.etfuturum.tileentities.TileEntityBlastFurnace;
 import ganymedes01.etfuturum.tileentities.TileEntityCauldronPotion;
 import ganymedes01.etfuturum.tileentities.TileEntityCaveVines;
-import ganymedes01.etfuturum.tileentities.TileEntityGateway;
 import ganymedes01.etfuturum.tileentities.TileEntityGlowLichen;
 import ganymedes01.etfuturum.tileentities.TileEntityNewBeacon;
 import ganymedes01.etfuturum.tileentities.TileEntityNewBrewingStand;
@@ -159,9 +158,6 @@ public class CommonProxy implements IGuiHandler {
         }
         if (ModBlocks.SCULK_CATALYST.isEnabled()) {
             GameRegistry.registerTileEntity(TileEntitySculkCatalyst.class, Utils.getUnlocalisedName("sculk_catalyst"));
-        }
-        if (ModBlocks.END_GATEWAY.isEnabled()) {
-            GameRegistry.registerTileEntity(TileEntityGateway.class, Utils.getUnlocalisedName("end_gateway"));
         }
         if (ModBlocks.SHULKER_BOX.isEnabled()) {
             GameRegistry.registerTileEntity(TileEntityShulkerBox.class, Utils.getUnlocalisedName("shulker_box"));

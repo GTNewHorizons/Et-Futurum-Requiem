@@ -120,7 +120,6 @@
 1.12.2	assets/minecraft/textures/entity/banner/triangles_top.png	assets/minecraft/textures/entity/banner/triangles_top.png
 1.12.2	assets/minecraft/textures/entity/bear/polarbear.png	assets/minecraft/textures/entity/bear/polarbear.png
 1.12.2	assets/minecraft/textures/entity/elytra.png	assets/minecraft/textures/entity/elytra.png
-1.12.2	assets/minecraft/textures/entity/end_gateway_beam.png	assets/minecraft/textures/entity/end_gateway_beam.png
 1.12.2	assets/minecraft/textures/entity/endermite.png	assets/minecraft/textures/entity/endermite.png
 1.12.2	assets/minecraft/textures/entity/guardian.png	assets/minecraft/textures/entity/guardian.png
 1.12.2	assets/minecraft/textures/entity/guardian_elder.png	assets/minecraft/textures/entity/guardian_elder.png
@@ -785,20 +784,6 @@
 1.20.1	data/minecraft/structures/fossil/spine_3_coal.nbt	data/structure/fossil/spine_3_coal.nbt
 1.20.1	data/minecraft/structures/fossil/spine_4.nbt	data/structure/fossil/spine_4.nbt
 1.20.1	data/minecraft/structures/fossil/spine_4_coal.nbt	data/structure/fossil/spine_4_coal.nbt
-1.20.1	data/minecraft/structures/nether_fossils/fossil_1.nbt	data/structure/nether_fossils/fossil_1.nbt
-1.20.1	data/minecraft/structures/nether_fossils/fossil_10.nbt	data/structure/nether_fossils/fossil_10.nbt
-1.20.1	data/minecraft/structures/nether_fossils/fossil_11.nbt	data/structure/nether_fossils/fossil_11.nbt
-1.20.1	data/minecraft/structures/nether_fossils/fossil_12.nbt	data/structure/nether_fossils/fossil_12.nbt
-1.20.1	data/minecraft/structures/nether_fossils/fossil_13.nbt	data/structure/nether_fossils/fossil_13.nbt
-1.20.1	data/minecraft/structures/nether_fossils/fossil_14.nbt	data/structure/nether_fossils/fossil_14.nbt
-1.20.1	data/minecraft/structures/nether_fossils/fossil_2.nbt	data/structure/nether_fossils/fossil_2.nbt
-1.20.1	data/minecraft/structures/nether_fossils/fossil_3.nbt	data/structure/nether_fossils/fossil_3.nbt
-1.20.1	data/minecraft/structures/nether_fossils/fossil_4.nbt	data/structure/nether_fossils/fossil_4.nbt
-1.20.1	data/minecraft/structures/nether_fossils/fossil_5.nbt	data/structure/nether_fossils/fossil_5.nbt
-1.20.1	data/minecraft/structures/nether_fossils/fossil_6.nbt	data/structure/nether_fossils/fossil_6.nbt
-1.20.1	data/minecraft/structures/nether_fossils/fossil_7.nbt	data/structure/nether_fossils/fossil_7.nbt
-1.20.1	data/minecraft/structures/nether_fossils/fossil_8.nbt	data/structure/nether_fossils/fossil_8.nbt
-1.20.1	data/minecraft/structures/nether_fossils/fossil_9.nbt	data/structure/nether_fossils/fossil_9.nbt
 1.20.1	data/minecraft/structures/ruined_portal/giant_portal_1.nbt	data/structure/ruined_portal/giant_portal_1.nbt
 1.20.1	data/minecraft/structures/ruined_portal/giant_portal_2.nbt	data/structure/ruined_portal/giant_portal_2.nbt
 1.20.1	data/minecraft/structures/ruined_portal/giant_portal_3.nbt	data/structure/ruined_portal/giant_portal_3.nbt
@@ -838,6 +823,10 @@
 1.21.10	assets/minecraft/textures/environment/end_flash.png	assets/minecraft/textures/environment/end_flash.png
 1.21.10	assets/minecraft/textures/item/music_disc_lava_chicken.png	assets/minecraft/textures/items/music_disc_lava_chicken.png
 1.21.10	assets/minecraft/textures/item/music_disc_tears.png	assets/minecraft/textures/items/music_disc_tears.png
+26.4	assets/minecraft/textures/entity/bee/bee_angry_baby.png	assets/minecraft/textures/entity/bee/bee_angry_baby.png
+26.4	assets/minecraft/textures/entity/bee/bee_angry_nectar_baby.png	assets/minecraft/textures/entity/bee/bee_angry_nectar_baby.png
+26.4	assets/minecraft/textures/entity/bee/bee_baby.png	assets/minecraft/textures/entity/bee/bee_baby.png
+26.4	assets/minecraft/textures/entity/bee/bee_nectar_baby.png	assets/minecraft/textures/entity/bee/bee_nectar_baby.png
 26.4	assets/minecraft/textures/item/music_disc_bounce.png	assets/minecraft/textures/items/music_disc_bounce.png
 26.4	assets/minecraft/textures/item/music_disc_flurry.png	assets/minecraft/textures/items/music_disc_flurry.png
 a1.2.6	terrain.png	assets/minecraft/textures/blocks/old_gravel.png	48,16

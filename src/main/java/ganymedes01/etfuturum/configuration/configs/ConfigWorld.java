@@ -48,7 +48,6 @@ public class ConfigWorld extends ConfigBase {
     public static int tileReplacementMode;
     public static int maxStonesPerCluster;
     public static int smallDebrisMax = 2;
-    public static boolean enableOceanMonuments;
     public static boolean enableShipwrecks;
     public static int shipwreckRarity;
     public static boolean enableRuinedPortals;
@@ -69,37 +68,21 @@ public class ConfigWorld extends ConfigBase {
     public static boolean bambooWorldgen;
     public static boolean dripstoneWorldgen;
 
-    public static int crimsonForestID;
-    public static int warpedForestID;
-    public static int soulSandValleyID;
-    public static int basaltDeltasID;
-
-    public static int netherWastesWeight;
-    public static int crimsonForestWeight;
-    public static int warpedForestWeight;
-    public static int soulSandValleyWeight;
-    public static int basaltDeltasWeight;
-
     public static boolean oldHuskSpawning;
     public static boolean oldStraySpawning;
 
     public static final String catClient = "client";
     public static final String catGeneration = "generation";
-    public static final String catBiomes = "biomes";
     public static final String catMisc = "miscellaneous";
 
     public ConfigWorld(File file) {
         super(file);
         setCategoryComment(catClient, "Client-side only effects.");
         setCategoryComment(catGeneration, "Generation settings.");
-        setCategoryComment(
-            catBiomes,
-            "Biome ID and weight settings. These do not disable the respective blocks, go to blocksitems.cfg to disable their blocks. Nether biomes can currently only be enabled via experiments.cfg");
         setCategoryComment(catMisc, "For things that affect the world but don't belong in any other category.");
 
         configCats.add(getCategory(catClient));
         configCats.add(getCategory(catGeneration));
-        configCats.add(getCategory(catBiomes));
         configCats.add(getCategory(catMisc));
     }
 
@@ -210,11 +193,6 @@ public class ConfigWorld extends ConfigBase {
             -1,
             1,
             "If 0, deepslate replaces all stone below the specified value, with a shattering effect near the top similar to bedrock. If 1, it generates in clusters using the deepslate cluster settings. -1 disables Et Futurum deepslate generation entirely.");
-        enableOceanMonuments = getBoolean(
-            "enableOceanMonuments",
-            catGeneration,
-            true,
-            "Note: Ocean monuments currently do not have guardians");
         enableShipwrecks = getBoolean("enableShipwrecks", catGeneration, true, "Generate shipwrecks in ocean biomes");
         shipwreckRarity = getInt(
             "shipwreckRarity",
@@ -382,71 +360,6 @@ public class ConfigWorld extends ConfigBase {
             catGeneration,
             true,
             "Whether dripstone and pointed dripstone naturally spawns in the overworld.");
-
-        crimsonForestID = getInt(
-            "crimsonForestID",
-            catBiomes,
-            200,
-            -1,
-            65536,
-            "Set to -1 to disable the generation of Crimson Forests. To use an ID above 255, EndlessIDs is required.");
-        warpedForestID = getInt(
-            "warpedForestID",
-            catBiomes,
-            201,
-            -1,
-            65536,
-            "Set to -1 to disable the generation of Warped Forests. To use an ID above 255, EndlessIDs is required.");
-        soulSandValleyID = getInt(
-            "soulSandValleyID",
-            catBiomes,
-            202,
-            -1,
-            65536,
-            "Set to -1 to disable the generation of Soul Sand Valleys. To use an ID above 255, EndlessIDs is required.");
-        basaltDeltasID = getInt(
-            "basaltDeltasID",
-            catBiomes,
-            203,
-            -1,
-            65536,
-            "Set to -1 to disable the generation of Basalt Deltas. To use an ID above 255, EndlessIDs is required.");
-
-        netherWastesWeight = getInt(
-            "netherWastesWeight",
-            catBiomes,
-            30,
-            1,
-            Byte.MAX_VALUE,
-            "How likely the Nether Wastes biome should generate compared to other Nether biomes.");
-        crimsonForestWeight = getInt(
-            "crimsonForestWeight",
-            catBiomes,
-            10,
-            1,
-            Byte.MAX_VALUE,
-            "How likely the Crimson Forest biome should generate compared to other Nether biomes.");
-        warpedForestWeight = getInt(
-            "warpedForestWeight",
-            catBiomes,
-            10,
-            1,
-            Byte.MAX_VALUE,
-            "How likely the Warped Forest biome should generate compared to other Nether biomes.");
-        soulSandValleyWeight = getInt(
-            "soulSandValleyWeight",
-            catBiomes,
-            10,
-            1,
-            Byte.MAX_VALUE,
-            "How likely the Soul Sand Valley biome should generate compared to other Nether biomes.");
-        basaltDeltasWeight = getInt(
-            "basaltDeltasWeight",
-            catBiomes,
-            10,
-            1,
-            Byte.MAX_VALUE,
-            "How likely the Basalt Deltas biome should generate compared to other Nether biomes.");
 
         tileReplacementMode = getInt(
             "tileReplacementMode",

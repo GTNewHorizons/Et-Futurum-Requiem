@@ -4,80 +4,70 @@ import java.util.Random;
 
 import net.minecraft.util.MathHelper;
 
+import ganymedes01.etfuturum.core.utils.RandomXoshiro256StarStar;
+
 /**
- * Tracks the periodic distant flash that briefly lights up The End's sky.
+ * When, where and how bright the End flashes. The world's time is cut into intervals with one flash each. The number of
+ * the interval is the seed of its flash, so everyone sees the same one.
  */
 public class EndFlashState {
 
-    public static final int SOUND_DELAY_IN_TICKS = 30;
-    private static final int FLASH_INTERVAL_IN_TICKS = 600;
-    private static final int MAX_FLASH_OFFSET_IN_TICKS = 200;
-    private static final int MIN_FLASH_DURATION_IN_TICKS = 100;
-    private static final int MAX_FLASH_DURATION_IN_TICKS = 380;
+    private static final int INTERVAL = 600;
 
-    private long flashSeed;
-    private int offset;
+    private long interval = -1;
+    private long lastFlash = -1;
+    private int time;
+
+    private int start;
     private int duration;
-    private float intensity;
-    private float oldIntensity;
     private float xAngle;
     private float yAngle;
 
-    public void tick(long gameTime) {
-        calculateFlashParameters(gameTime);
-        oldIntensity = intensity;
-        intensity = calculateIntensity(gameTime);
-    }
-
+    /**
+     * Forgets the last flash, so that one going on right now counts as starting.
+     */
     public void reset() {
-        flashSeed = -1L;
-        offset = 0;
-        duration = 0;
-        intensity = 0.0F;
-        oldIntensity = 0.0F;
-        xAngle = 0.0F;
-        yAngle = 0.0F;
+        lastFlash = -1;
     }
 
-    private void calculateFlashParameters(long gameTime) {
-        long newSeed = gameTime / FLASH_INTERVAL_IN_TICKS;
-        if (newSeed != flashSeed) {
-            Random rand = new Random(newSeed);
-            rand.nextFloat();
-            offset = MathHelper.getRandomIntegerInRange(rand, 0, MAX_FLASH_OFFSET_IN_TICKS);
-            duration = MathHelper.getRandomIntegerInRange(
-                rand,
-                MIN_FLASH_DURATION_IN_TICKS,
-                Math.min(MAX_FLASH_DURATION_IN_TICKS, FLASH_INTERVAL_IN_TICKS - offset));
-            xAngle = randomBetween(rand, -60.0F, 10.0F);
-            yAngle = randomBetween(rand, -180.0F, 180.0F);
-            flashSeed = newSeed;
+    /**
+     * @return whether a flash starts. Not again when the server sets the client's time back by a few ticks.
+     */
+    public boolean tick(long worldTime) {
+        time = (int) (worldTime % INTERVAL);
+        if (interval != worldTime / INTERVAL) {
+            interval = worldTime / INTERVAL;
+            Random rand = new RandomXoshiro256StarStar(interval);
+            start = rand.nextInt(201);
+            duration = 100 + rand.nextInt(281);
+            xAngle = -60 + rand.nextFloat() * 70;
+            yAngle = -180 + rand.nextFloat() * 360;
         }
-    }
-
-    private float calculateIntensity(long gameTime) {
-        long timeWithinInterval = gameTime % FLASH_INTERVAL_IN_TICKS;
-        return timeWithinInterval >= offset && timeWithinInterval <= offset + duration
-            ? MathHelper.sin((float) (timeWithinInterval - offset) * (float) Math.PI / duration)
-            : 0.0F;
-    }
-
-    private static float randomBetween(Random rand, float min, float max) {
-        return min + rand.nextFloat() * (max - min);
+        if (time < start - 20) {
+            lastFlash = -1;
+        }
+        if (getIntensity(0) > 0 && interval != lastFlash) {
+            lastFlash = interval;
+            return true;
+        }
+        return false;
     }
 
     public float getIntensity(float partialTicks) {
-        return oldIntensity + (intensity - oldIntensity) * partialTicks;
+        float age = time + partialTicks - start;
+        return age > 0 && age < duration ? MathHelper.sin(age / duration * (float) Math.PI) : 0;
     }
 
-    public boolean flashStartedThisTick() {
-        return intensity > 0.0F && oldIntensity <= 0.0F;
-    }
-
+    /**
+     * The rotationPitch of a player who looks at the flash.
+     */
     public float getXAngle() {
         return xAngle;
     }
 
+    /**
+     * The rotationYaw of a player who looks at the flash.
+     */
     public float getYAngle() {
         return yAngle;
     }

@@ -197,11 +197,7 @@ public class ConfigFunctions extends ConfigBase {
             catSettings,
             false,
             "Set to true to disable the fireproof item entity Netherite/ancient debris etc uses");
-        enableRecipeForPrismarine = getBoolean(
-            "enablePrismarineRecipes",
-            catSettings,
-            true,
-            "Recipe for prismarine if you want it without the temples, or want it craftable alongside temples.");
+        enableRecipeForPrismarine = getBoolean("enablePrismarineRecipes", catSettings, true, "Recipes for prismarine.");
         enableAutoAddSmoker = getBoolean(
             "enableAutoAddSmoker",
             catSettings,

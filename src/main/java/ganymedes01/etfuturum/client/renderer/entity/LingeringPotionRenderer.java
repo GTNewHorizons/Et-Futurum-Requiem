@@ -45,7 +45,7 @@ public class LingeringPotionRenderer extends RenderSnowball {
                 OpenGLHelper.colour(
                     stack.getItem()
                         .getColorFromItemStack(stack, pass));
-                renderIcon(icon);
+                func_77026_a(Tessellator.instance, icon); // Draws it facing the camera
                 OpenGLHelper.popMatrix();
             }
         }
@@ -53,24 +53,5 @@ public class LingeringPotionRenderer extends RenderSnowball {
         OpenGLHelper.colour(1, 1, 1);
         OpenGLHelper.disableRescaleNormal();
         OpenGLHelper.popMatrix();
-    }
-
-    private void renderIcon(IIcon icon) {
-        Tessellator tessellator = Tessellator.instance;
-
-        float minU = icon.getMinU();
-        float maxU = icon.getMaxU();
-        float minV = icon.getMinV();
-        float maxV = icon.getMaxV();
-
-        OpenGLHelper.rotate(180.0F - renderManager.playerViewY, 0.0F, 1.0F, 0.0F);
-        OpenGLHelper.rotate(-renderManager.playerViewX, 1.0F, 0.0F, 0.0F);
-        tessellator.startDrawingQuads();
-        tessellator.setNormal(0.0F, 1.0F, 0.0F);
-        tessellator.addVertexWithUV(-0.5F, -0.25F, 0.0D, minU, maxV);
-        tessellator.addVertexWithUV(0.5F, -0.25F, 0.0D, maxU, maxV);
-        tessellator.addVertexWithUV(0.5F, 0.75F, 0.0D, maxU, minV);
-        tessellator.addVertexWithUV(-0.5F, 0.75F, 0.0D, minU, minV);
-        tessellator.draw();
     }
 }

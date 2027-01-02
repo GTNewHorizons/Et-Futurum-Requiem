@@ -3,10 +3,7 @@
 **Download: [CurseForge](https://www.curseforge.com/minecraft/mc-mods/et-futurum-requiem/files)
 | [Modrinth](https://modrinth.com/mod/etfuturum/versions)**
 
-WARNING!
-
-Though this project is licensed under the LGPL-3.0 a lot of the code featured here is a direct copy or adaptation of
-Mojangs original code. So be careful with what you do with it.
+This project is licensed under the LGPL-3.0.
 
 This project is jss2a98aj's fork of KryptonCaptain's Et Futurum build, as well as a merge of my own (Roadhog460's)
 changes I made to Et Futurum and never published anywhere. Thanks to other incredible notable contributors such as

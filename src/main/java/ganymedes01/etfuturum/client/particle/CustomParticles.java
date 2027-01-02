@@ -4,7 +4,6 @@ import java.util.Random;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.EntityFX;
-import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
 import ganymedes01.etfuturum.core.utils.RandomXoshiro256StarStar;
@@ -71,53 +70,6 @@ public class CustomParticles {
 
     public static EntityFX spawnBeeNectarParticle(World world, double x, double y, double z) {
         EntityFX particle = new BeeNectarFX(world, x, y, z);
-        return spawnParticle(world, particle);
-    }
-
-    public static EntityFX spawnCrimsonSpore(World world, double x, double y, double z) {
-        double d0 = rand.nextFloat() * 0.5D * rand.nextFloat() * 0.1D * 5.0D;
-        EntityFX particle = new BiomeFX(
-            world,
-            x,
-            y,
-            z,
-            rand.nextGaussian() * 0.05D,
-            d0,
-            rand.nextGaussian() * 0.05D,
-            0.02F);
-        particle.setRBGColorF(0.9F, 0.4F, 0.5F);
-        return spawnParticle(world, particle);
-    }
-
-    public static EntityFX spawnWarpedSpore(World world, double x, double y, double z) {
-        double d0 = rand.nextFloat() * 0.5D * rand.nextFloat() * 0.1D * 5.0D;
-        EntityFX particle = new BiomeFX(
-            world,
-            x,
-            y,
-            z,
-            rand.nextGaussian() * 0.05D,
-            d0,
-            rand.nextGaussian() * 0.05D,
-            0.001F);
-        particle.setRBGColorF(0.1F, 0.1F, 0.3F);
-        return spawnParticle(world, particle);
-    }
-
-    public static EntityFX spawnAshParticle(World world, double x, double y, double z) {
-        double d0 = rand.nextFloat() * -1.9D * rand.nextFloat() * 0.1D;
-        double d1 = rand.nextFloat() * -0.5D * rand.nextFloat() * 0.1D * 5.0D;
-        double d2 = rand.nextFloat() * -1.9D * rand.nextFloat() * 0.1D;
-        EntityFX particle = new BiomeFX(
-            world,
-            x,
-            y,
-            z,
-            d0,
-            d1,
-            d2,
-            (float) MathHelper.getRandomDoubleInRange(rand, 0.001D, 0.02D));
-        particle.setRBGColorF(0.7294118F, 0.69411767F, 0.7607843F);
         return spawnParticle(world, particle);
     }
 

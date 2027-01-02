@@ -19,9 +19,9 @@ import net.minecraft.world.storage.ISaveHandler;
 import net.minecraft.world.storage.WorldInfo;
 
 import com.google.common.collect.Maps;
+import com.gtnewhorizon.gtnhlib.blockpos.BlockPos;
 
 import ganymedes01.etfuturum.api.mappings.RegistryMapping;
-import ganymedes01.etfuturum.core.utils.helpers.BlockPos;
 
 /**
  * Pulled from GregTech6 with permission from Greg, with modification to support fake block setting

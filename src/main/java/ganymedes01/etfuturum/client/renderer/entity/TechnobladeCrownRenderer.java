@@ -7,19 +7,24 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.util.ResourceLocation;
 
-import ganymedes01.etfuturum.client.model.ModelTechnobladeCrown;
-
 public class TechnobladeCrownRenderer extends RenderPig {
 
     private static final ResourceLocation pigTextures = new ResourceLocation("textures/entity/pig/pig.png");
 
     private static final ResourceLocation crownTexture = new ResourceLocation(
         "etfuturum:textures/entity/pig/technoblade_crown.png");
-    private final ModelBase crown = new ModelTechnobladeCrown();
+    /** The head of a slightly bigger pig. */
+    private final ModelPig crown = new ModelPig(0.5F);
     private ModelBase prevRenderPassModel;
 
     public TechnobladeCrownRenderer() {
         super(new ModelPig(), new ModelPig(0.5F), 0.7F);
+        crown.head.cubeList.remove(1); // The snout
+        crown.body.showModel = false;
+        crown.leg1.showModel = false;
+        crown.leg2.showModel = false;
+        crown.leg3.showModel = false;
+        crown.leg4.showModel = false;
     }
 
     @Override

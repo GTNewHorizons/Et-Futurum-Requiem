@@ -14,7 +14,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraft.world.gen.feature.WorldGenAbstractTree;
 import net.minecraftforge.common.EnumPlantType;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -121,13 +120,6 @@ public class BlockNetherFungus extends BlockBush implements ISubBlocksBlock, IGr
      */
     public void func_149853_b(World world, Random rand, int x, int y, int z) {
         boolean crimson = world.getBlockMetadata(x, y, z) == 0;
-        WorldGenAbstractTree fungus = new WorldGenHugeFungus(
-            true,
-            0,
-            crimson ? 0 : 1,
-            crimson ? ModBlocks.CRIMSON_STEM.get() : ModBlocks.WARPED_STEM.get(),
-            ModBlocks.NETHER_WART.get(),
-            true);
-        fungus.generate(world, rand, x, y, z);
+        new WorldGenHugeFungus(crimson).generate(world, rand, x, y, z);
     }
 }

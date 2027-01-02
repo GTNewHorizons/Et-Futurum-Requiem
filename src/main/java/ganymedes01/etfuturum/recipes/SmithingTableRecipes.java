@@ -1,7 +1,6 @@
 package ganymedes01.etfuturum.recipes;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 
 import net.minecraft.block.Block;
@@ -10,6 +9,7 @@ import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import net.minecraftforge.oredict.OreDictionary;
 
@@ -113,35 +113,32 @@ public class SmithingTableRecipes {
         private final ItemStack output;
 
         public SmithingTableRecipe(Object toolSlot, Object materialSlot, ItemStack result, boolean copy) {
-            copyNBT = copy;
-
+            input = asIngredient(toolSlot);
+            material = asIngredient(materialSlot);
             output = result;
+            copyNBT = copy;
+        }
 
-            Object[] recipe = new Object[] { toolSlot, materialSlot };
+        /** An item stack, or the ore dictionary's own list, so that ores registered later count too. */
+        private static Object asIngredient(Object given) {
+            if (given instanceof String) return OreDictionary.getOres((String) given);
+            if (given instanceof Block) return new ItemStack((Block) given, 1, OreDictionary.WILDCARD_VALUE);
+            if (given instanceof Item) return new ItemStack((Item) given);
+            if (given instanceof ItemStack) return ((ItemStack) given).copy();
+            throw new IllegalArgumentException(
+                "A smithing table recipe needs an item, a block, an item stack or an ore dictionary name, not "
+                    + given);
+        }
 
-            for (int idx = 0; idx < 2; idx++) {
-                Object in = recipe[idx];
-
-                if (in instanceof ItemStack) {
-                    recipe[idx] = ((ItemStack) in).copy();
-                } else if (in instanceof Item) {
-                    recipe[idx] = new ItemStack((Item) in);
-                } else if (in instanceof Block) {
-                    recipe[idx] = new ItemStack((Block) in, 1, OreDictionary.WILDCARD_VALUE);
-                } else if (in instanceof String) {
-                    recipe[idx] = OreDictionary.getOres((String) in);
-                } else {
-                    String ret = "Invalid smithing table recipe: ";
-                    for (Object tmp : recipe) {
-                        ret += tmp + ", ";
-                    }
-                    ret += output;
-                    throw new RuntimeException(ret);
-                }
+        @SuppressWarnings("unchecked")
+        private static boolean accepts(Object ingredient, ItemStack stack) {
+            if (ingredient instanceof ItemStack) {
+                return OreDictionary.itemMatches((ItemStack) ingredient, stack, false);
             }
-
-            input = recipe[0];
-            material = recipe[1];
+            for (ItemStack ore : (List<ItemStack>) ingredient) {
+                if (OreDictionary.itemMatches(ore, stack, false)) return true;
+            }
+            return false;
         }
 
         // TODO: Check if vanilla copies the whole tag compound or just the name and enchantments.
@@ -151,7 +148,9 @@ public class SmithingTableRecipes {
             if (copyNBT) {
                 ItemStack toCopy = var1.getStackInSlot(0);
                 if (toCopy.hasTagCompound()) {
-                    stack.setTagCompound(toCopy.getTagCompound());
+                    stack.setTagCompound(
+                        (NBTTagCompound) toCopy.getTagCompound()
+                            .copy());
                 }
                 if (toCopy.isItemStackDamageable() && stack.isItemStackDamageable()) {
                     stack.setItemDamage(toCopy.getItemDamage());
@@ -186,36 +185,7 @@ public class SmithingTableRecipes {
          */
         @Override
         public boolean matches(InventoryCrafting inv, World world) {
-            Object[] recipe = new Object[] { input, material };
-            for (int x = 0; x < 2; x++) {
-                Object target;
-
-                target = recipe[x];
-
-                ItemStack slot = inv.getStackInSlot(x);
-
-                if (target instanceof ItemStack) {
-                    if (!OreDictionary.itemMatches((ItemStack) target, slot, false)) {
-                        return false;
-                    }
-                } else if (target instanceof ArrayList) {
-                    boolean matched = false;
-
-                    @SuppressWarnings("unchecked")
-                    Iterator<ItemStack> itr = ((ArrayList<ItemStack>) target).iterator();
-                    while (itr.hasNext() && !matched) {
-                        matched = OreDictionary.itemMatches(itr.next(), slot, false);
-                    }
-
-                    if (!matched) {
-                        return false;
-                    }
-                } else if (target == null && slot != null) {
-                    return false;
-                }
-            }
-
-            return true;
+            return accepts(input, inv.getStackInSlot(0)) && accepts(material, inv.getStackInSlot(1));
         }
     }
 }

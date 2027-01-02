@@ -3,245 +3,202 @@ package ganymedes01.etfuturum.blocks;
 import java.util.Random;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.boss.EntityDragon;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.util.IIcon;
-import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import ganymedes01.etfuturum.EtFuturum;
 import ganymedes01.etfuturum.ModBlocks;
 import ganymedes01.etfuturum.core.utils.Utils;
 import ganymedes01.etfuturum.lib.Reference;
 import ganymedes01.etfuturum.lib.RenderIDs;
 
-public class BlockChorusFlower extends Block {
+/**
+ * The meta is the age: 0 to 4 grow, from 5 on the flower is dead.
+ */
+public class BlockChorusFlower extends BaseChorus {
 
+    private static final int DEAD = 5;
+
+    @SideOnly(Side.CLIENT)
     private IIcon deadIcon;
 
     public BlockChorusFlower() {
-        super(Material.plants);
-        setHardness(0.4F);
+        super("chorus_flower");
         setTickRandomly(true);
-        setStepSound(soundTypeWood);
-        setBlockTextureName("chorus_flower");
-        setBlockName(Utils.getUnlocalisedName("chorus_flower"));
-        setCreativeTab(EtFuturum.creativeTabBlocks);
     }
 
     @Override
-    public void onEntityCollidedWithBlock(World w, int x, int y, int z, Entity ent) {
-        if (ent instanceof EntityArrow) {
-            w.func_147480_a(x, y, z, true); // breakBlock
+    public boolean canBlockStay(World world, int x, int y, int z) {
+        Block below = world.getBlock(x, y - 1, z);
+        if (below == ModBlocks.CHORUS_PLANT.get() || BlockChorusPlant.canPlaceOn(below)) {
+            return true;
+        }
+        if (!world.isAirBlock(x, y - 1, z)) {
+            return false;
+        }
+        int plants = 0;
+        for (ForgeDirection side : Utils.HORIZONTAL_FORGE_DIRECTIONS) {
+            if (world.getBlock(x + side.offsetX, y, z + side.offsetZ) == ModBlocks.CHORUS_PLANT.get()) {
+                plants++;
+            } else if (!world.isAirBlock(x + side.offsetX, y, z + side.offsetZ)) {
+                return false;
+            }
+        }
+        return plants == 1;
+    }
+
+    @Override
+    public void updateTick(World world, int x, int y, int z, Random rand) {
+        if (!canBlockStay(world, x, y, z)) {
+            world.func_147480_a(x, y, z, false);
+            return;
+        }
+        int age = world.getBlockMetadata(x, y, z);
+        if (age >= DEAD || y + 1 >= world.getHeight() || !world.isAirBlock(x, y + 1, z)) {
+            return;
+        }
+
+        // A stem of 5 on ground counts as 4 without ground, both are too high to go on
+        int stem = 0;
+        while (stem < 4 && world.getBlock(x, y - 1 - stem, z) == ModBlocks.CHORUS_PLANT.get()) {
+            stem++;
+        }
+        boolean onGround = BlockChorusPlant.canPlaceOn(world.getBlock(x, y - 1 - stem, z));
+
+        int maxStem = onGround ? 5 : 4;
+        boolean goesUp = stem < 2 || rand.nextInt(maxStem) < maxStem - stem;
+        if (goesUp && world.isAirBlock(x, y + 2, z) && areSidesAir(world, x, y + 1, z, null)) {
+            world.setBlock(x, y, z, ModBlocks.CHORUS_PLANT.get());
+            placeNewFlower(world, x, y + 1, z, age);
+            return;
+        }
+
+        boolean branched = false;
+        if (age < DEAD - 1) {
+            int tries = rand.nextInt(4) + (onGround && stem > 0 ? 1 : 0);
+            for (int i = 0; i < tries; i++) {
+                ForgeDirection side = randomSide(rand);
+                if (canBranchTo(world, x, y, z, side)) {
+                    world.setBlock(x, y, z, ModBlocks.CHORUS_PLANT.get());
+                    placeNewFlower(world, x + side.offsetX, y, z + side.offsetZ, age + 1);
+                    branched = true;
+                }
+            }
+        }
+        if (!branched) {
+            world.setBlockMetadataWithNotify(x, y, z, DEAD, 3);
+            playSound(world, x, y, z, "death");
         }
     }
 
-    // Come back to: Make it so the dragon can destroy the fruits if the new end is on
-    @Override
-    public boolean canEntityDestroy(IBlockAccess world, int x, int y, int z, Entity entity) {
-        return !(entity instanceof EntityDragon);
+    private void placeNewFlower(World world, int x, int y, int z, int age) {
+        world.setBlock(x, y, z, this, age, 3);
+        playSound(world, x, y, z, "grow");
+    }
+
+    private static void playSound(World world, int x, int y, int z, String name) {
+        world
+            .playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, Reference.MCAssetVer + ":block.chorus_flower." + name, 1, 1);
+    }
+
+    private static ForgeDirection randomSide(Random rand) {
+        return Utils.HORIZONTAL_FORGE_DIRECTIONS[rand.nextInt(4)];
+    }
+
+    /**
+     * Is there room for a branch on this side of the top of a stem?
+     */
+    private static boolean canBranchTo(World world, int x, int y, int z, ForgeDirection side) {
+        x += side.offsetX;
+        z += side.offsetZ;
+        return world.isAirBlock(x, y, z) && world.isAirBlock(x, y - 1, z)
+            && areSidesAir(world, x, y, z, side.getOpposite());
+    }
+
+    private static boolean areSidesAir(World world, int x, int y, int z, ForgeDirection ignored) {
+        for (ForgeDirection side : Utils.HORIZONTAL_FORGE_DIRECTIONS) {
+            if (side != ignored && !world.isAirBlock(x + side.offsetX, y, z + side.offsetZ)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static boolean canPlantStay(World world, int x, int y, int z) {
+        return world.isAirBlock(x, y, z) && BlockChorusPlant.canPlaceOn(world.getBlock(x, y - 1, z));
+    }
+
+    /**
+     * Places a full-grown plant. Its branches stay less than {@code limit} blocks from the foot in x and in z.
+     */
+    public static void generatePlant(World world, int x, int y, int z, Random rand, int limit) {
+        generateStem(world, x, y, z, rand, x, z, limit, 0);
+    }
+
+    /**
+     * Flag 2 keeps the neighbours from being told, which could load more chunks.
+     *
+     * @param depth 0 for the main stem, 1 for its branches, 2 for their branches...
+     */
+    private static void generateStem(World world, int x, int y, int z, Random rand, int footX, int footZ, int limit,
+        int depth) {
+        boolean main = depth == 0;
+        world.setBlock(x, y, z, ModBlocks.CHORUS_PLANT.get(), 0, 2);
+        int top = y + rand.nextInt(4) + (main ? 2 : 1);
+        while (y < top) {
+            y++;
+            if (!world.isAirBlock(x, y, z) || !areSidesAir(world, x, y, z, null)) {
+                return;
+            }
+            world.setBlock(x, y, z, ModBlocks.CHORUS_PLANT.get(), 0, 2);
+        }
+
+        boolean branched = false;
+        if (depth < 4) {
+            int tries = rand.nextInt(4) + (main ? 1 : 0);
+            for (int i = 0; i < tries; i++) {
+                ForgeDirection side = randomSide(rand);
+                int branchX = x + side.offsetX;
+                int branchZ = z + side.offsetZ;
+                if (Math.abs(branchX - footX) < limit && Math.abs(branchZ - footZ) < limit
+                    && canBranchTo(world, x, y, z, side)) {
+                    generateStem(world, branchX, y, branchZ, rand, footX, footZ, limit, depth + 1);
+                    branched = true;
+                }
+            }
+        }
+        if (!branched) {
+            world.setBlock(x, y, z, ModBlocks.CHORUS_FLOWER.get(), DEAD, 2);
+        }
     }
 
     @Override
-    public int getRenderType() {
-        return RenderIDs.CHORUS_FLOWER;
-    }
-
-    @Override
-    public IIcon getIcon(int side, int meta) {
-        return meta >= 5 ? deadIcon : blockIcon;
+    public void onEntityCollidedWithBlock(World world, int x, int y, int z, Entity entity) {
+        if (!world.isRemote && entity instanceof EntityArrow) {
+            world.func_147480_a(x, y, z, true);
+        }
     }
 
     @Override
     @SideOnly(Side.CLIENT)
     public void registerBlockIcons(IIconRegister reg) {
-        super.registerBlockIcons(reg);
+        blockIcon = reg.registerIcon("chorus_flower");
         deadIcon = reg.registerIcon("chorus_flower_dead");
     }
 
     @Override
-    public void updateTick(World world, int x, int y, int z, Random rand) {
-        if (world.isRemote) return;
-        world.scheduleBlockUpdate(x, y, z, this, 5);
-        int meta = world.getBlockMetadata(x, y, z);
-        if (meta >= 5) return;
-
-        if (!canBlockStay(world, x, y, z)) world.func_147480_a(x, y, z, true); // breakBlock
-        else if (world.isAirBlock(x, y + 1, z)) {
-            boolean canGrowUp = false;
-            boolean isSegmentOnEndstone = false;
-            Block lowerBlock = world.getBlock(x, y - 1, z);
-            if (BlockChorusPlant.canPlaceOn(lowerBlock)) canGrowUp = true;
-            else if (lowerBlock == ModBlocks.CHORUS_PLANT.get()) {
-                int par8 = 1;
-                int height;
-                for (height = 0; height < 4; height++) {
-                    Block b = world.getBlock(x, y - (par8 + 1), z);
-                    if (b != ModBlocks.CHORUS_PLANT.get()) {
-                        if (BlockChorusPlant.canPlaceOn(b)) isSegmentOnEndstone = true;
-                        break;
-                    }
-                    par8++;
-                }
-
-                height = 4;
-                if (isSegmentOnEndstone) height++;
-
-                if (par8 < 2 || rand.nextInt(height) >= par8) canGrowUp = true;
-            } else if (lowerBlock.isAir(world, x, y - 1, z)) canGrowUp = true;
-
-            if (canGrowUp && areAllNeighborsEmpty(world, x, y + 1, z, ForgeDirection.DOWN)
-                && world.isAirBlock(x, y + 2, z)) {
-                world.setBlock(x, y, z, ModBlocks.CHORUS_PLANT.get());
-                setFlower(world, x, y + 1, z, meta);
-            } else if (meta < 4) {
-                int tries = rand.nextInt(4);
-                boolean grew = false;
-                if (isSegmentOnEndstone) tries++;
-                for (int i = 0; i < tries; i++) {
-                    ForgeDirection dir = ForgeDirection.VALID_DIRECTIONS[rand
-                        .nextInt(ForgeDirection.VALID_DIRECTIONS.length)];
-                    int xx = x + dir.offsetX;
-                    int yy = y + dir.offsetY;
-                    int zz = z + dir.offsetZ;
-                    if (world.isAirBlock(xx, yy, zz) && areAllNeighborsEmpty(world, xx, yy, zz, dir.getOpposite())) {
-                        setFlower(world, xx, yy, zz, meta + 1);
-                        grew = true;
-                    }
-                }
-                if (grew) world.setBlock(x, y, z, ModBlocks.CHORUS_PLANT.get(), 0, 3);
-                else setFlower(world, x, y, z, 5);
-            } else if (meta == 4) setFlower(world, x, y, z, 5);
-        }
-    }
-
-    private void setFlower(World world, int x, int y, int z, int age) {
-        world.setBlock(x, y, z, this, age, 3);
-        world.playSoundEffect(
-            x + 0.5D,
-            y + 0.5D,
-            z + 0.5D,
-            Reference.MCAssetVer + ":block.chorus_flower." + (age < 5 ? "grow" : "death"),
-            1,
-            1);
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(int side, int meta) {
+        return meta >= DEAD ? deadIcon : blockIcon;
     }
 
     @Override
-    public void onNeighborBlockChange(World world, int x, int y, int z, Block neighbour) {
-        if (!canBlockStay(world, x, y, z)) world.func_147480_a(x, y, z, false); // breakBlock
-    }
-
-    @Override
-    public boolean canBlockStay(World world, int x, int y, int z) {
-        return canPlantStay(world, x, y, z);
-    }
-
-    public static boolean canPlantStay(World world, int x, int y, int z) {
-        Block block = world.getBlock(x, y - 1, z);
-        if (block != ModBlocks.CHORUS_PLANT.get() && !BlockChorusPlant.canPlaceOn(block)) {
-            if (block.isAir(world, x, y - 1, z)) {
-                int adjecentCount = 0;
-                for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-                    Block adjecentBlock = world.getBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ);
-                    if (adjecentBlock == ModBlocks.CHORUS_PLANT.get()) adjecentCount++;
-                    else if (!adjecentBlock.isAir(world, x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ))
-                        return false;
-                }
-                return adjecentCount == 1;
-            }
-            return false;
-        }
-        return true;
-    }
-
-    public static boolean areAllNeighborsEmpty(World world, int x, int y, int z, ForgeDirection skip) {
-        ForgeDirection[] horizontal = { ForgeDirection.NORTH, ForgeDirection.SOUTH, ForgeDirection.WEST,
-            ForgeDirection.EAST };
-
-        for (ForgeDirection enumfacing : horizontal) {
-            if (enumfacing != skip
-                && !world.isAirBlock(x + enumfacing.offsetX, y + enumfacing.offsetY, z + enumfacing.offsetZ)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    public static void generatePlant(World worldIn, int x, int y, int z, Random rand, int p_185603_3_) {
-        worldIn.setBlock(x, y, z, ModBlocks.CHORUS_PLANT.get());
-        growTreeRecursive(worldIn, x, y, z, x, y, z, rand, p_185603_3_, 0);
-    }
-
-    private static void growTreeRecursive(World worldIn, int x, int y, int z, int x1, int y1, int z1, Random rand,
-        int p_185601_4_, int p_185601_5_) {
-        int i = rand.nextInt(4) + 1;
-
-        if (p_185601_5_ == 0) {
-            ++i;
-        }
-
-        for (int j = 0; j < i; ++j) {
-
-            if (!areAllNeighborsEmpty(worldIn, x, y + j + 1, z, null)) {
-                return;
-            }
-
-            worldIn.setBlock(x, y + j + 1, z, ModBlocks.CHORUS_PLANT.get());
-        }
-
-        boolean flag = false;
-
-        if (p_185601_5_ < 4) {
-            int l = rand.nextInt(4);
-
-            if (p_185601_5_ == 0) {
-                ++l;
-            }
-
-            for (int k = 0; k < l; ++k) {
-                ForgeDirection[] horizontal = { ForgeDirection.NORTH, ForgeDirection.SOUTH, ForgeDirection.WEST,
-                    ForgeDirection.EAST };
-                ForgeDirection ForgeDirection = horizontal[rand.nextInt(horizontal.length)];
-                // BlockPos blockpos1 = bp1.up(i).offset(ForgeDirection);
-                int bp1x = x + ForgeDirection.offsetX;
-                int bp1y = y + ForgeDirection.offsetY + i;
-                int bp1z = z + ForgeDirection.offsetZ;
-
-                if (Math.abs(bp1x - x1) < p_185601_4_ && Math.abs(bp1z - z1) < p_185601_4_
-                    && worldIn.isAirBlock(bp1x, bp1y, bp1z)
-                    && worldIn.isAirBlock(bp1x, bp1y - 1, bp1z)
-                    && areAllNeighborsEmpty(worldIn, bp1x, bp1y, bp1z, ForgeDirection.getOpposite())) {
-                    flag = true;
-                    worldIn.setBlock(bp1x, bp1y, bp1z, ModBlocks.CHORUS_PLANT.get());
-                    growTreeRecursive(worldIn, bp1x, bp1y, bp1z, x1, y1, z1, rand, p_185601_4_, p_185601_5_ + 1);
-                }
-            }
-        }
-
-        if (!flag) {
-            worldIn.setBlock(x, y + i, z, ModBlocks.CHORUS_FLOWER.get(), 5, 2);
-        }
-    }
-
-    @Override
-    public boolean renderAsNormalBlock() {
-        return false;
-    }
-
-    @Override
-    public boolean isOpaqueCube() {
-        return false;
-    }
-
-    @Override
-    public boolean canPlaceBlockAt(World world, int x, int y, int z) {
-        return canBlockStay(world, x, y, z);
+    public int getRenderType() {
+        return RenderIDs.CHORUS_FLOWER;
     }
 }

@@ -65,7 +65,6 @@ import ganymedes01.etfuturum.blocks.BlockDeepslate;
 import ganymedes01.etfuturum.blocks.BlockDirtPath;
 import ganymedes01.etfuturum.blocks.BlockDyedBed;
 import ganymedes01.etfuturum.blocks.BlockEndBricks;
-import ganymedes01.etfuturum.blocks.BlockEndGateway;
 import ganymedes01.etfuturum.blocks.BlockEndRod;
 import ganymedes01.etfuturum.blocks.BlockFletchingTable;
 import ganymedes01.etfuturum.blocks.BlockFrostedIce;
@@ -1515,7 +1514,6 @@ public enum ModBlocks {
     // Creative-only stuff
 
     NETHERITE_STAIRS(ConfigBlocksItems.enableNetherite, new BlockNetheriteStairs()),
-    END_GATEWAY(ConfigExperiments.endDimensionProvider, new BlockEndGateway()),
     LIGHT(ConfigBlocksItems.enableLightBlock, new BlockLight()),
     BARRIER(ConfigBlocksItems.enableBarrier, new BlockBarrier()),
 

@@ -9,7 +9,6 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import net.minecraft.block.Block;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemBlock;
@@ -21,7 +20,6 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.Vec3;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraftforge.common.BiomeDictionary;
@@ -30,7 +28,6 @@ import net.minecraftforge.oredict.OreDictionary;
 
 import org.apache.commons.lang3.ArrayUtils;
 
-import cpw.mods.fml.common.Loader;
 import ganymedes01.etfuturum.client.sound.ModSounds;
 import ganymedes01.etfuturum.compat.ModsList;
 import ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems;
@@ -41,15 +38,9 @@ import ganymedes01.etfuturum.spectator.SpectatorMode;
 
 public class Utils {
 
-    /**
-     * Note: Includes UNKNOWN, use ForgeDirection.VALID_DIRECTIONS to exclude it
-     */
-    public static final ForgeDirection[] FORGE_DIRECTIONS = ForgeDirection.values();
     public static final ForgeDirection[] HORIZONTAL_FORGE_DIRECTIONS = new ForgeDirection[] { ForgeDirection.NORTH,
         ForgeDirection.SOUTH, ForgeDirection.WEST, ForgeDirection.EAST };
     public static final EnumFacing[] ENUM_FACING_VALUES = EnumFacing.values();
-    public static final EnumFacing[] HORIZONTAL_ENUM_FACING = new EnumFacing[] { EnumFacing.NORTH, EnumFacing.SOUTH,
-        EnumFacing.WEST, EnumFacing.EAST };
     public static final float SQRT_2 = MathHelper.sqrt_float(2.0F);
 
     public static String getUnlocalisedName(String name) {
@@ -75,26 +66,8 @@ public class Utils {
         return type;
     }
 
-    public static String getBlockTexture(String name) {
-        return Reference.ITEM_BLOCK_TEXTURE_PATH + name;
-    }
-
-    public static String getItemTexture(String name) {
-        return Reference.ITEM_BLOCK_TEXTURE_PATH + name;
-    }
-
     public static ResourceLocation getResource(String path) {
         return new ResourceLocation(path);
-    }
-
-    public static String getConainerName(String name) {
-        return "container." + Reference.MOD_ID + "." + name;
-    }
-
-    public static String getModContainer() {
-        return Loader.instance()
-            .activeModContainer()
-            .getName();
     }
 
     @SuppressWarnings("unchecked")
@@ -147,14 +120,6 @@ public class Utils {
         return new UUID(tag.getLong("M"), tag.getLong("L"));
     }
 
-    public static float lerp(float delta, float start, float end) {
-        return start + delta * (end - start);
-    }
-
-    public static double lerp(double delta, double start, double end) {
-        return start + delta * (end - start);
-    }
-
     public static <T> T getRandom(List<T> list, Random rand) {
         return list.get(rand.nextInt(list.size()));
     }
@@ -177,47 +142,6 @@ public class Utils {
             return ConfigSounds.newBlockSounds ? type : ((ModSounds.CustomSound) type).getDisabledSound();
         }
         return type;
-    }
-
-    /**
-     * This has to exist BECAUSE THE EQUIVALENT FUNCTION FOR IT IS CLIENT SIDED FOR NO DAMN REASON
-     */
-    public static Vec3 getVec3FromEntity(Entity entity, float p_70666_1_) {
-        if (p_70666_1_ == 1.0F) {
-            return Vec3.createVectorHelper(entity.posX, entity.posY, entity.posZ);
-        } else {
-            double d0 = entity.prevPosX + (entity.posX - entity.prevPosX) * (double) p_70666_1_;
-            double d1 = entity.prevPosY + (entity.posY - entity.prevPosY) * (double) p_70666_1_;
-            double d2 = entity.prevPosZ + (entity.posZ - entity.prevPosZ) * (double) p_70666_1_;
-            return Vec3.createVectorHelper(d0, d1, d2);
-        }
-    }
-
-    public static int distManhattan(int x1, int y1, int z1, int x2, int y2, int z2) {
-        float f = (float) Math.abs(x2 - x1);
-        float f1 = (float) Math.abs(y2 - y1);
-        float f2 = (float) Math.abs(z2 - z1);
-        return (int) (f + f1 + f2);
-    }
-
-    /**
-     * Converts namespaced strings into a readable list. Used by the configs.
-     *
-     * @param names
-     * @return
-     */
-    public static String getNamesForConfig(String... names) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < names.length; i++) {
-            sb.append(", ");
-            if (i == names.length - 1) {
-                sb.append("and ");
-            }
-            sb.append(names[i].split("_")[0]);
-            sb.append(" ");
-            sb.append(names[i].split("_")[1]);
-        }
-        return sb.toString();
     }
 
     private static String betterFpsAlgo;

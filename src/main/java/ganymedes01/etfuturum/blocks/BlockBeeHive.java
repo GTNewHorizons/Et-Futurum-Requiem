@@ -1,11 +1,10 @@
 package ganymedes01.etfuturum.blocks;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Random;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockContainer;
+import net.minecraft.block.ITileEntityProvider;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.enchantment.EnchantmentHelper;
@@ -14,117 +13,209 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemShears;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.stats.StatList;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
+import net.minecraft.world.Explosion;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.event.ForgeEventFactory;
 
-import com.google.common.collect.Lists;
-
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import ganymedes01.etfuturum.EtFuturum;
 import ganymedes01.etfuturum.ModItems;
 import ganymedes01.etfuturum.client.particle.CustomParticles;
-import ganymedes01.etfuturum.core.utils.Utils;
-import ganymedes01.etfuturum.entities.EntityBee;
 import ganymedes01.etfuturum.lib.Reference;
 import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 
-public class BlockBeeHive extends BlockContainer {
+/** Meta 2-5 is the side of the front. 6 more if the hive is full of honey. */
+public class BlockBeeHive extends BaseBlock implements ITileEntityProvider {
 
-    protected IIcon bottomIcon;
-    protected IIcon topIcon;
-    protected IIcon frontIcon;
-    protected IIcon frontIconHoney;
+    private static final int FULL = 6;
+    private static final int HONEY_COLOR = 0xFFE79E16;
 
-    protected boolean isNest;
+    private boolean isNest;
+    private boolean burns;
+    @SideOnly(Side.CLIENT)
+    private IIcon top, bottom, front, frontHoney;
 
     public BlockBeeHive() {
         super(Material.wood);
-        setCreativeTab(EtFuturum.creativeTabBlocks);
-        setStepSound(Block.soundTypeWood);
+        setStepSound(soundTypeWood);
+        setToolClass("axe", 0);
     }
 
-    public BlockBeeHive setHiveType(String type, boolean efrprefix) {
-        setBlockName(efrprefix ? Utils.getUnlocalisedName(type) : type);
-        setBlockTextureName(type);
-        if (type.contains("nest")) {
-            setResistance(0.3F);
-            setHardness(0.3F);
-            isNest = true;
-        } else {
-            setResistance(0.6F);
-            setHardness(0.6F);
-        }
+    /** @param type beehive or bee_nest */
+    public BlockBeeHive setHiveType(String type, boolean burns) {
+        isNest = type.equals("bee_nest");
+        this.burns = burns;
+        setHardness(isNest ? 0.3F : 0.6F);
+        setNames(type);
         return this;
     }
 
-    @Override
-    public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase entity, ItemStack stack) {
-        int ordinal = MathHelper.floor_double((double) (entity.rotationYaw * 4.0F / 360.0F) + 0.5D) & 3;
-        switch (ordinal) {
-            case 0:
-                ordinal = 2;
-                break;
-            case 1:
-                ordinal = 5;
-                break;
-            case 2:
-                ordinal = 3;
-                break;
-            case 3:
-                ordinal = 4;
-                break;
-        }
-        world.setBlockMetadataWithNotify(x, y, z, ordinal, 2);
-        if (stack.hasTagCompound() && stack.getTagCompound()
-            .hasKey("BlockEntityTag")) {
-            NBTTagCompound compound = stack.getTagCompound()
-                .getCompoundTag("BlockEntityTag");
-            if (compound.hasKey("honeyLevel") && compound.getInteger("honeyLevel") == 5) {
-                updateHiveState(world, x, y, z, true);
-            }
-            TileEntity te = world.getTileEntity(x, y, z);
-            te.readFromNBT(compound);
-            te.xCoord = x;
-            te.yCoord = y;
-            te.zCoord = z;
-        }
+    public static ForgeDirection getFront(int meta) {
+        int side = meta % FULL;
+        return side < 2 ? ForgeDirection.SOUTH : ForgeDirection.getOrientation(side);
+    }
+
+    public static void showHoney(World world, int x, int y, int z, boolean full) {
+        int side = getFront(world.getBlockMetadata(x, y, z)).ordinal();
+        world.setBlockMetadataWithNotify(x, y, z, full ? side + FULL : side, 3);
     }
 
     @Override
-    public void onBlockAdded(World world, int x, int y, int z) {
-        TileEntityBeeHive te = ((TileEntityBeeHive) world.getTileEntity(x, y, z));
-        int meta = world.getBlockMetadata(x, y, z);
-        if (meta > 6 && te.getHoneyLevel() != 5) {
-            te.setHoneyLevel(5);
-        }
-        updateHiveState(world, x, y, z, te.getHoneyLevel() == 5);
-        super.onBlockAdded(world, x, y, z);
-    }
-
-    public static void updateHiveState(World world, int x, int y, int z, boolean full) {
-        if (world.getChunkFromBlockCoords(x, z).isChunkLoaded) {
-            int meta = world.getBlockMetadata(x, y, z);
-            if (full && meta < 6) {
-                world.setBlockMetadataWithNotify(x, y, z, MathHelper.clamp_int(meta + 6, 8, 11), 2);
-            } else if (!full && meta > 5) {
-                world.setBlockMetadataWithNotify(x, y, z, MathHelper.clamp_int(meta - 6, 2, 5), 2);
-            }
-        }
-    }
-
-    @Override
-    public TileEntity createNewTileEntity(World worldIn, int meta) {
+    public TileEntity createNewTileEntity(World world, int meta) {
         return new TileEntityBeeHive();
     }
+
+    private static TileEntityBeeHive getHive(IBlockAccess world, int x, int y, int z) {
+        return world.getTileEntity(x, y, z) instanceof TileEntityBeeHive hive ? hive : null;
+    }
+
+    @Override
+    public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
+        int[] sides = { 2, 5, 3, 4 };
+        int turn = MathHelper.floor_double(placer.rotationYaw * 4 / 360 + 0.5D) & 3;
+        world.setBlockMetadataWithNotify(x, y, z, sides[turn], 2);
+        TileEntityBeeHive hive = getHive(world, x, y, z);
+        if (!world.isRemote && hive != null && stack.hasTagCompound()) {
+            hive.readContents(
+                stack.getTagCompound()
+                    .getCompoundTag("BlockEntityTag"));
+            hive.setHoneyLevel(hive.getHoneyLevel()); // shows it
+        }
+    }
+
+    // Taking honey
+
+    @Override
+    public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX,
+        float hitY, float hitZ) {
+        ItemStack held = player.getCurrentEquippedItem();
+        if (held == null) {
+            return false;
+        }
+        boolean shears = held.getItem() instanceof ItemShears && ModItems.HONEYCOMB.isEnabled();
+        boolean bottle = held.getItem() == Items.glass_bottle && ModItems.HONEY_BOTTLE.isEnabled();
+        if (!shears && !bottle) {
+            return false;
+        }
+        if (world.isRemote) {
+            return world.getBlockMetadata(x, y, z) >= FULL;
+        }
+        TileEntityBeeHive hive = getHive(world, x, y, z);
+        if (hive == null || hive.getHoneyLevel() < TileEntityBeeHive.MAX_HONEY) {
+            return false;
+        }
+        if (shears) {
+            held.damageItem(1, player);
+            dropBlockAsItem(world, x, y, z, ModItems.HONEYCOMB.newItemStack(3));
+            playSound(world, x, y, z, "block.beehive.shear");
+        } else {
+            fillBottle(player, held);
+            playSound(world, x, y, z, "item.bottle.fill");
+        }
+        if (!hive.isSmoked()) {
+            hive.letAllOut(player);
+        }
+        hive.setHoneyLevel(0);
+        return true;
+    }
+
+    private static void fillBottle(EntityPlayer player, ItemStack bottles) {
+        ItemStack honey = ModItems.HONEY_BOTTLE.newItemStack();
+        if (!player.capabilities.isCreativeMode && --bottles.stackSize <= 0) {
+            player.setCurrentItemOrArmor(0, honey);
+        } else if (!player.inventory.addItemStackToInventory(honey)) {
+            player.dropPlayerItemWithRandomChoice(honey, false);
+        }
+    }
+
+    private static void playSound(World world, int x, int y, int z, String name) {
+        world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, Reference.MCAssetVer + ":" + name, 1, 1);
+    }
+
+    // Breaking. Whoever is still in the hive when the block goes away comes out in breakBlock.
+
+    /** Without the item the bees have to come out. */
+    private static boolean canDropItem(World world) {
+        return world.getGameRules()
+            .getGameRuleBooleanValue("doTileDrops");
+    }
+
+    @Override
+    public boolean removedByPlayer(World world, EntityPlayer player, int x, int y, int z, boolean willHarvest) {
+        if (willHarvest) {
+            return true; // harvestBlock still needs the hive and removes it
+        }
+        TileEntityBeeHive hive = getHive(world, x, y, z);
+        if (!world.isRemote && hive != null) {
+            if (!player.capabilities.isCreativeMode) {
+                hive.letAllOut(player);
+            } else if (canDropItem(world) && !(hive.hasNoBees() && hive.getHoneyLevel() == 0)) {
+                dropBlockAsItem(world, x, y, z, hive.takeAsItem());
+            }
+        }
+        return super.removedByPlayer(world, player, x, y, z, false);
+    }
+
+    @Override
+    public void harvestBlock(World world, EntityPlayer player, int x, int y, int z, int meta) {
+        TileEntityBeeHive hive = getHive(world, x, y, z);
+        if (hive != null && EnchantmentHelper.getSilkTouchModifier(player) && canDropItem(world)) {
+            player.addStat(StatList.mineBlockStatArray[getIdFromBlock(this)], 1);
+            player.addExhaustion(0.025F);
+            ArrayList<ItemStack> drops = new ArrayList<>();
+            drops.add(hive.takeAsItem());
+            ForgeEventFactory.fireBlockHarvesting(drops, world, this, x, y, z, meta, 0, 1, true, player);
+            for (ItemStack drop : drops) {
+                dropBlockAsItem(world, x, y, z, drop);
+            }
+        } else {
+            super.harvestBlock(world, player, x, y, z, meta);
+            if (hive != null) {
+                hive.letAllOut(player);
+            }
+        }
+        if (hive != null) {
+            world.setBlockToAir(x, y, z);
+        }
+    }
+
+    @Override
+    public void onBlockExploded(World world, int x, int y, int z, Explosion explosion) {
+        super.onBlockExploded(world, x, y, z, explosion);
+        if (!world.isRemote) {
+            TileEntityBeeHive.angerBeesAround(world, x, y, z);
+        }
+    }
+
+    @Override
+    public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
+        TileEntityBeeHive hive = getHive(world, x, y, z);
+        // Forge puts back the old block when a mod doesn't allow placing the hive. The bees are still in the item then.
+        if (!world.isRemote && hive != null && !world.restoringBlockSnapshots) {
+            hive.letAllOut();
+        }
+        world.func_147453_f(x, y, z, block); // comparators
+        super.breakBlock(world, x, y, z, block, meta);
+    }
+
+    /** Explosions don't destroy the item. */
+    @Override
+    public void dropBlockAsItemWithChance(World world, int x, int y, int z, int meta, float chance, int fortune) {
+        super.dropBlockAsItemWithChance(world, x, y, z, meta, 1, fortune);
+    }
+
+    @Override
+    public int quantityDropped(Random random) {
+        return isNest ? 0 : 1;
+    }
+
+    // Comparator and fire
 
     @Override
     public boolean hasComparatorInputOverride() {
@@ -133,231 +224,55 @@ public class BlockBeeHive extends BlockContainer {
 
     @Override
     public int getComparatorInputOverride(World world, int x, int y, int z, int side) {
-        TileEntity tile = world.getTileEntity(x, y, z);
-        if (tile instanceof TileEntityBeeHive) {
-            return ((TileEntityBeeHive) tile).getHoneyLevel();
-        }
-        return 0;
+        TileEntityBeeHive hive = getHive(world, x, y, z);
+        return hive == null ? 0 : hive.getHoneyLevel();
     }
 
-    /**
-     * Gets the block's texture. Args: side, meta
-     */
     @Override
-    public IIcon getIcon(int side, int meta) {
-        switch (side) {
-            case 0:
-                return bottomIcon;
-            case 1:
-                return topIcon;
-            default:
-                return (side == meta % 6) || (side == 3 && meta == 0) ? meta > 5 ? frontIconHoney : frontIcon
-                    : blockIcon;
+    public int getFlammability(IBlockAccess world, int x, int y, int z, ForgeDirection face) {
+        return !burns ? 0 : isNest ? 30 : 5;
+    }
+
+    @Override
+    public int getFireSpreadSpeed(IBlockAccess world, int x, int y, int z, ForgeDirection face) {
+        return burns ? 20 : 0;
+    }
+
+    // Look
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void randomDisplayTick(World world, int x, int y, int z, Random random) {
+        if (world.getBlockMetadata(x, y, z) >= FULL && random.nextFloat() < 0.7F
+            && world.getBlock(x, y - 1, z)
+                .getCollisionBoundingBoxFromPool(world, x, y - 1, z) == null) {
+            CustomParticles.spawnDrippingParticleWithSound(
+                world,
+                x + random.nextFloat(),
+                y - 0.05D,
+                z + random.nextFloat(),
+                Reference.MCAssetVer + ":block.beehive.drip",
+                HONEY_COLOR);
         }
     }
 
     @Override
     @SideOnly(Side.CLIENT)
-    public void registerBlockIcons(IIconRegister reg) {
-        blockIcon = reg.registerIcon(getTextureName() + "_side");
-        frontIcon = reg.registerIcon(getTextureName() + "_front");
-        frontIconHoney = reg.registerIcon(getTextureName() + "_front_honey");
-        if (getTextureName().contains("nest")) {
-            topIcon = reg.registerIcon(getTextureName() + "_top");
-            bottomIcon = reg.registerIcon(getTextureName() + "_bottom");
-        } else {
-            topIcon = bottomIcon = reg.registerIcon(getTextureName() + "_end");
+    public IIcon getIcon(int side, int meta) {
+        if (side == getFront(meta).ordinal()) {
+            return meta >= FULL ? frontHoney : front;
         }
-    }
-
-    private void angerNearbyBees(World p_226881_1_, int x, int y, int z) {
-        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1)
-            .expand(8.0D, 6.0D, 8.0D);
-        List<EntityBee> list = p_226881_1_.getEntitiesWithinAABB(EntityBee.class, box);
-        if (!list.isEmpty()) {
-            List<EntityPlayer> list1 = p_226881_1_.getEntitiesWithinAABB(EntityPlayer.class, box);
-            int i = list1.size();
-            for (EntityBee beeentity : list) {
-                if (beeentity.getAttackTarget() == null) {
-                    beeentity.setBeeAttacker(list1.get(p_226881_1_.rand.nextInt(i)));
-                }
-            }
-        }
-
-    }
-
-    private void dropHoneyComb(World worldIn, int x, int y, int z) {
-        dropBlockAsItem(worldIn, x, y, z, ModItems.HONEYCOMB.newItemStack(3));
+        return side == 0 ? bottom : side == 1 ? top : blockIcon;
     }
 
     @Override
-    public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float subX,
-        float subY, float subZ) {
-        ItemStack itemstack = player.getHeldItem();
-        TileEntity te = world.getTileEntity(x, y, z);
-        if (!(te instanceof TileEntityBeeHive)) return false;
-        boolean flag = false;
-        if (world.getBlockMetadata(x, y, z) > 6 && itemstack != null) {
-            if (itemstack.getItem() instanceof ItemShears) {
-                world.playSoundAtEntity(player, Reference.MCAssetVer + ":block.beehive.shear", 1.0F, 1.0F);
-                dropHoneyComb(world, x, y, z);
-                itemstack.damageItem(1, player);
-                flag = true;
-            } else if (itemstack.getItem() == Items.glass_bottle) {
-                itemstack.stackSize--;
-                world.playSoundAtEntity(player, Reference.MCAssetVer + ":item.bottle.fill", 1.0F, 1.0F);
-                ItemStack bottle = ModItems.HONEY_BOTTLE.newItemStack();
-                if (itemstack.stackSize == 0) {
-                    player.setCurrentItemOrArmor(0, bottle);
-                } else if (!player.inventory.addItemStackToInventory(bottle)) {
-                    player.entityDropItem(bottle, 0);
-                }
-
-                flag = true;
-            }
-        }
-
-        if (flag) {
-            if (!TileEntityBeeHive.isLitCampfireBelow(world, x, y, z, 5)) {
-                if (this.hasBees((TileEntityBeeHive) te)) {
-                    this.angerNearbyBees(world, x, y, z);
-                }
-
-                this.takeHoney((TileEntityBeeHive) te, player, TileEntityBeeHive.State.EMERGENCY);
-            } else {
-                this.takeHoney((TileEntityBeeHive) te);
-                // if (player instanceof ServerEntityPlayer) {
-                // CriteriaTriggers.SAFELY_HARVEST_HONEY.test((ServerEntityPlayer)player, pos, itemstack1);
-                // }
-            }
-            updateHiveState(world, x, y, z, false);
-            return true;
-        } else {
-            return super.onBlockActivated(world, x, y, z, player, side, subX, subY, subZ);
-        }
-    }
-
-    private boolean hasBees(TileEntityBeeHive hive) {
-        return !hive.hasNoBees();
-    }
-
-    public void takeHoney(TileEntityBeeHive hive, EntityPlayer playerIn, TileEntityBeeHive.State stateIn) {
-        this.takeHoney(hive);
-        hive.angerBees(playerIn, stateIn);
-    }
-
-    public void takeHoney(TileEntityBeeHive hive) {
-        hive.setHoneyLevel(0);
-    }
-
-    @Override
-    public void randomDisplayTick(World world, int x, int y, int z, Random random) {
-        if (world.getBlockMetadata(x, y, z) > 5) {
-            if (!world.getBlock(x, y - 1, z)
-                .isOpaqueCube()) {
-                for (int i = 0; i < random.nextInt(1) + 1; ++i) {
-                    if (random.nextFloat() > 0.3F) {
-                        CustomParticles.spawnDrippingParticleWithSound(
-                            world,
-                            world.rand.nextDouble() + x,
-                            y,
-                            world.rand.nextDouble() + z,
-                            Reference.MCAssetVer + ":block.beehive.drip",
-                            0xFF8E6D14);
-                    }
-                }
-            }
-        }
-    }
-
-    @Override
-    public void onBlockHarvested(World world, int x, int y, int z, int meta, EntityPlayer player) {
-        if (!world.isRemote) {
-            TileEntity tileentity = world.getTileEntity(x, y, z);
-            if (tileentity instanceof TileEntityBeeHive beehivetileentity) {
-                boolean silk = EnchantmentHelper.getSilkTouchModifier(player);
-                int fortune = EnchantmentHelper.getFortuneModifier(player);
-                boolean empty = beehivetileentity.hasNoBees() && beehivetileentity.getHoneyLevel() == 0;
-                if ((!empty && player.capabilities.isCreativeMode) || silk) {
-                    ArrayList<ItemStack> itemStacks = getDrops(world, x, y, z, meta, fortune);
-                    ForgeEventFactory
-                        .fireBlockHarvesting(itemStacks, world, this, x, y, z, meta, fortune, 1.0F, silk, player);
-                    for (ItemStack stack : itemStacks) {
-                        dropBlockAsItem(world, x, y, z, stack);
-                    }
-                } else if (!beehivetileentity.hasNoBees()) {
-                    angerNearbyBees(world, x, y, z);
-                    beehivetileentity.angerBees(player, TileEntityBeeHive.State.EMERGENCY);
-                }
-                beehivetileentity.destroyAllBees(); // Deletes all bees from the hive so breakBlock doesn't release
-                                                    // duplicate bees
-            }
-        }
-
-        super.onBlockHarvested(world, x, y, z, meta, player);
-    }
-
-    @Override
-    public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
-        TileEntity te = world.getTileEntity(x, y, z);
-        if (te instanceof TileEntityBeeHive) {
-            ((TileEntityBeeHive) te).angerBees(null, TileEntityBeeHive.State.EMERGENCY);
-        }
-        super.breakBlock(world, x, y, z, block, meta);
-    }
-
-    @Override
-    public void harvestBlock(World worldIn, EntityPlayer player, int x, int y, int z, int meta) {}
-
-    @Override
-    public ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int metadata, int fortune) {
-        return Lists.newArrayList(createHiveStack(world.getTileEntity(x, y, z)));
-    }
-
-    private ItemStack createHiveStack(TileEntity te) {
-        ItemStack itemStack = new ItemStack(this);
-        if (te instanceof TileEntityBeeHive) {
-            NBTTagCompound compoundnbt = new NBTTagCompound();
-            int honeyLevel = ((TileEntityBeeHive) te).getHoneyLevel();
-            boolean hasBees = !((TileEntityBeeHive) te).hasNoBees();
-            if (hasBees) {
-                compoundnbt.setTag("Bees", ((TileEntityBeeHive) te).getBees());
-            }
-            if (honeyLevel > 0) {
-                compoundnbt.setInteger("honeyLevel", honeyLevel);
-            }
-            if (!compoundnbt.tagMap.isEmpty()) {
-                itemStack.setTagInfo("BlockEntityTag", compoundnbt);
-            }
-        }
-        return itemStack;
-    }
-
-    @Override
-    public void onPostBlockPlaced(World world, int x, int y, int z, int meta) {
-        TileEntity tileentity = world.getTileEntity(x, y, z);
-        if (tileentity instanceof TileEntityBeeHive) {
-            EnumFacing facing = EnumFacing.getFront(meta % 6);
-            if (world.getBlock(x + facing.getFrontOffsetX(), y, z + facing.getFrontOffsetZ())
-                .getMaterial() == Material.fire) {
-                ((TileEntityBeeHive) tileentity).angerBees(null, TileEntityBeeHive.State.EMERGENCY);
-            }
-        }
-        super.onPostBlockPlaced(world, x, y, z, meta);
-    }
-
-    @Override
-    public boolean isFlammable(IBlockAccess aWorld, int aX, int aY, int aZ, ForgeDirection aSide) {
-        return true;
-    }
-
-    @Override
-    public int getFlammability(IBlockAccess aWorld, int aX, int aY, int aZ, ForgeDirection aSide) {
-        return isNest ? 30 : 5;
-    }
-
-    @Override
-    public int getFireSpreadSpeed(IBlockAccess aWorld, int aX, int aY, int aZ, ForgeDirection aSide) {
-        return 20;
+    @SideOnly(Side.CLIENT)
+    public void registerBlockIcons(IIconRegister register) {
+        String name = getTextureName();
+        blockIcon = register.registerIcon(name + "_side");
+        front = register.registerIcon(name + "_front");
+        frontHoney = register.registerIcon(name + "_front_honey");
+        top = register.registerIcon(name + (isNest ? "_top" : "_end"));
+        bottom = register.registerIcon(name + (isNest ? "_bottom" : "_end"));
     }
 }

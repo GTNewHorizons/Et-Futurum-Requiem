@@ -35,7 +35,6 @@ public class ExternalContent {
         TCON_SEARED_BLOCK("TConstruct", "SearedBlock"),
 
         NATURA_HEAT_SAND("Natura", "heatsand"),
-        NATURA_TAINTED_SOIL("Natura", "soil.tainted"),
 
         NETHERLICIOUS_NETHER_GRAVEL("netherlicious", "Nether_Gravel"),
         NETHERLICIOUS_SOUL_SOIL("netherlicious", "SoulSoil"),
